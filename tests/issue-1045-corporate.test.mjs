@@ -95,4 +95,6 @@ test('lead-mail.php: письмо на LEAD_MAIL_TO, Reply-To — email клие
   assert.match(a.body, /Задача:\r\n10 серверов\r\nзакрытый контур/)
   assert.ok(!a.body.includes('Телефон'), 'пустое поле попало в письмо')
   assert.ok(!b.headers.includes('Reply-To: @anna_tg'), 'Telegram-ник ушёл в Reply-To')
+  assert.ok(!res.sent[2].headers.includes('Bcc:'), 'Bcc на адрес получателя — письмо дважды')
+  assert.match(res.sent[3].headers, /Bcc: boss@example\.org/)
 })
