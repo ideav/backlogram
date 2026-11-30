@@ -25,6 +25,7 @@ import {
   formatPrice,
   offerPath,
   PRICES_VALID_UNTIL,
+  CORPORATE_OFFER,
 } from '../src/data/services.mjs'
 import { PRIVACY_OPERATOR } from '../src/data/privacy.mjs'
 import { EMPTY_ROOT, rootWithMain } from './lib/root-main.mjs'
@@ -70,6 +71,16 @@ const servicesHtml = SERVICES.map((s) => {
       </section>`
 }).join('')
 
+// Плашка «Корпоративным клиентам и партнёрам» (#1045): без цены, ссылка на якорь,
+// который в SPA открывает отдельную форму.
+const corporateHtml = `
+      <section class="us-prerender__service" id="${escape(CORPORATE_OFFER.id)}">
+        <h2>${escape(CORPORATE_OFFER.title)}</h2>
+        <p>${escape(CORPORATE_OFFER.lead)}</p>
+        <ul>${CORPORATE_OFFER.features.map((f) => `<li>${escape(f)}</li>`).join('')}</ul>
+        <p><a class="us-prerender__cta" href="#${escape(CORPORATE_OFFER.id)}">${escape(CORPORATE_OFFER.cta)}</a></p>
+      </section>`
+
 const orderHtml = ORDER_STEPS.map((step, i) => `
       <section class="us-prerender__group">
         <h3>${i + 1}. ${escape(step.h)}</h3>
@@ -84,6 +95,7 @@ const bodyHtml = `
     <p class="us-prerender__lead">${escape(SERVICES_META.lead)}</p>
   </header>
   ${servicesHtml}
+  ${corporateHtml}
   <h2>Как заказать и оплатить</h2>
   ${orderHtml}
   <h2>Продавец услуг</h2>

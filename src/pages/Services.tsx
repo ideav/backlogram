@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { CheckCircle2, Clock, Send, Mail, Phone, ArrowRight } from 'lucide-react'
 import Breadcrumbs from '../components/Breadcrumbs'
+import CorporateOffer from '../components/CorporateOffer'
 import { SERVICES_META, SERVICES, ORDER_STEPS, formatPrice } from '../data/services'
 import { PRIVACY_OPERATOR } from '../data/privacy'
 
@@ -119,6 +120,9 @@ export default function Services() {
               </div>
             ))}
           </div>
+
+          {/* Вечные лицензии и партнёрство — без цены, своя форма (issue #1045). */}
+          <CorporateOffer anchor className="mt-12" />
         </div>
       </section>
 

@@ -40,3 +40,17 @@ export const PRICES_VALID_UNTIL: string
 /** Путь для Offer.url: `/#…` → якорь услуги на /uslugi.html. */
 export function offerPath(service: ServiceItem): string
 export function formatPrice(price: number): string
+
+export interface CorporateOffer {
+  id: string
+  source: string
+  title: string
+  lead: string
+  features: string[]
+  cta: string
+  formTitle: string
+  taskPlaceholder: string
+  submit: string
+  success: string
+}
+export const CORPORATE_OFFER: CorporateOffer

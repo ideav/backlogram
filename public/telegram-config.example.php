@@ -64,6 +64,8 @@ define('SMARTCAPTCHA_SERVER_KEY',   'ysc2_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 // define('INTAKE_MAIL_BCC',       '');            // копия себе — контроль отправки
 // define('INTAKE_MAIL_TRANSPORT', 'mail');        // mail | file (сухой прогон)
 // define('INTAKE_MAIL_FILE',      '/tmp/intake-mail.log'); // куда писать при transport=file
+// Копия корпоративных заявок (source=corporate, #1045) — на этот адрес:
+// define('LEAD_MAIL_TO',          'abc@integram.io');
 
 // ── Мост к сборщику (@Integrammbot забирает работу сам) ──────────────────────
 // Держать ТОЛЬКО в окружении. Не задан — excel-to-app-build.php отвечает 503.
