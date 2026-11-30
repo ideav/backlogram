@@ -50,7 +50,21 @@ function hasIdbCookie(): boolean {
 }
 
 // onSent — колбэк успешной отправки: страница засчитывает свою цель (focus_click на «Фокусе»).
-export default function LeadForm({ source, onSent }: { source?: string; onSent?: () => void }) {
+// submitLabel / taskPlaceholder / successText — тексты формы под другой сценарий
+// (корпоративный запрос, #1045); по умолчанию — «Отправить на оценку».
+// serverSource — поле `source` для telegram-notify.php: подпись источника в
+// Telegram, а для `corporate` — ещё и письмо на почту (#1045). Без него поле
+// не шлётся, как и раньше.
+type LeadFormProps = {
+  source?: string
+  serverSource?: string
+  onSent?: () => void
+  submitLabel?: string
+  taskPlaceholder?: string
+  successText?: string
+}
+
+export default function LeadForm({ source, serverSource, onSent, submitLabel, taskPlaceholder, successText }: LeadFormProps) {
   const [formState, setFormState] = React.useState<FormState>('idle')
   const [errorMsg, setErrorMsg]   = React.useState('')
   const [consentChecked, setConsentChecked] = React.useState(false)
@@ -125,6 +139,7 @@ export default function LeadForm({ source, onSent }: { source?: string; onSent?:
     data.set('company', (form.elements.namedItem('company') as HTMLInputElement).value)
     data.set('contact', (form.elements.namedItem('contact') as HTMLInputElement).value)
     data.set('task',    (form.elements.namedItem('task')    as HTMLTextAreaElement).value)
+    if (serverSource) data.set('source', serverSource)
     for (const f of attachedFiles) data.append('files[]', f, f.name)
 
     if (CAPTCHA_CLIENT_KEY && !idbCookieFound) {
@@ -186,7 +201,7 @@ export default function LeadForm({ source, onSent }: { source?: string; onSent?:
               rows={6}
               onInput={() => setIsCaptchaRequested(true)}
               className="w-full bg-transparent px-4 pt-3 pb-1 text-slate-800 dark:text-slate-100 outline-none resize-none block"
-              placeholder="Опишите задачу своими словами: что учитываете, где сейчас живут данные, что должно получиться. Можно приложить Excel, ТЗ или скриншоты."
+              placeholder={taskPlaceholder ?? 'Опишите задачу своими словами: что учитываете, где сейчас живут данные, что должно получиться. Можно приложить Excel, ТЗ или скриншоты.'}
             />
             {attachedFiles.length > 0 && (
               <ul className="flex flex-wrap gap-2 px-3 pb-2">
@@ -248,7 +263,7 @@ export default function LeadForm({ source, onSent }: { source?: string; onSent?:
         {formState === 'success' && (
           <div className="flex items-center gap-2 text-green-500 dark:text-green-400 text-sm font-medium">
             <CheckCircle2 size={16} />
-            Заявка отправлена! Мы свяжемся с вами в течение 24 часов.
+            {successText ?? 'Заявка отправлена! Мы свяжемся с вами в течение 24 часов.'}
           </div>
         )}
         {formState === 'error' && (
@@ -283,7 +298,7 @@ export default function LeadForm({ source, onSent }: { source?: string; onSent?:
           disabled={formState === 'sending' || formState === 'success' || !consentChecked}
           className="w-full py-3 sm:py-4 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-xl shadow-lg shadow-blue-600/20 transition-all flex items-center justify-center gap-2"
         >
-          {formState === 'sending' ? 'Отправка...' : 'Отправить на оценку'}
+          {formState === 'sending' ? 'Отправка...' : (submitLabel ?? 'Отправить на оценку')}
           {formState !== 'sending' && <Send size={18} />}
         </button>
       </form>

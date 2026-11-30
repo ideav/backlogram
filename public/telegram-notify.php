@@ -16,6 +16,8 @@ require_once __DIR__ . '/intake-shared.php';
 require_once __DIR__ . '/courses-register.php';
 // Письма участникам эфира: подтверждение сразу после регистрации (напоминания — efir-reminders.php, cron).
 require_once __DIR__ . '/efir-mail.php';
+// Копия заявки на почту для корпоративной формы (issue #1045).
+require_once __DIR__ . '/lead-mail.php';
 
 // ── Same-host verification ────────────────────────────────────────────────────
 // Compare the HTTP_REFERER origin against the current server host.
@@ -97,6 +99,7 @@ $SOURCE_LABELS = [
     'partners'            => 'Партнёрам: заявка на партнёрство',
     'kurs'                => 'Курсы (ideav.ru/kurs): заявка на курс',
     'efir'                => 'Эфир «ИИ-агенты на предприятии»: регистрация',
+    'corporate'           => 'Корпоративным клиентам и партнёрам: вечные лицензии',
 ];
 $source_label = $SOURCE_LABELS[$source] ?? $source;
 
@@ -238,6 +241,27 @@ if (in_array($source, $REGISTRATION_SOURCES, true)) {
         }
         efir_send_confirmation($regMailDir, $coursesRecord);
         courses_register_safe($coursesRecord);
+    });
+}
+
+// ── Копия на почту (issue #1045) ─────────────────────────────────────────────
+// Корпоративный запрос дублируется письмом — после ответа посетителю, как и
+// письма эфира: почта не должна задерживать форму. Сбой — строка в error_log,
+// заявка всё равно уходит в Telegram.
+if (in_array($source, lead_mail_sources(), true)) {
+    $leadMailFields = [
+        'Имя'      => $name,
+        'Компания' => $company,
+        'Контакт'  => $contact,
+        'Телефон'  => $phone,
+        'Задача'   => $task,
+        'Файлы'    => $attachments ? count($attachments) . ' шт — в Telegram-чате заявок' : '',
+    ];
+    register_shutdown_function(function () use ($source_label, $leadMailFields, $contact) {
+        if (function_exists('fastcgi_finish_request')) {
+            fastcgi_finish_request();
+        }
+        lead_mail_send($source_label, $leadMailFields, $contact);
     });
 }
 

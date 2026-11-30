@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, CheckCircle2, ExternalLink, Mail, MessageSquare } from 'lucide-react'
 import Breadcrumbs from '../components/Breadcrumbs'
 import LeadForm from '../components/LeadForm'
+import CorporateOffer from '../components/CorporateOffer'
 import { SITE, SITE_SECTIONS, CLOUD_PLANS, CLOUD_NOTE, CONTACTS, siteSectionBySlug } from '../data/siteSections'
 import type { SectionBlock, SectionCase, SectionCta, SectionItem, SectionLink } from '../data/siteSections'
 import { SERVICES, formatPrice } from '../data/services'
@@ -201,6 +202,8 @@ function Pricing({ b }: { b: Extract<SectionBlock, { type: 'pricing' }> }) {
           </div>
         </>
       )}
+      {/* Вечные лицензии и партнёрство — своя форма (issue #1045). */}
+      <CorporateOffer className="mt-10" />
     </>
   )
 }
