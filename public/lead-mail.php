@@ -57,6 +57,10 @@ if (!function_exists('lead_mail_send')) {
         }
         $mail = lead_mail_build($sourceLabel, $fields);
         $opts = [];
+        // Bcc-копия контура (INTAKE_MAIL_BCC) на тот же адрес — второе письмо в тот же ящик.
+        if (strcasecmp(trim((string) intake_config('INTAKE_MAIL_BCC', '')), $to) === 0) {
+            $opts['bcc'] = '';
+        }
         $contact = trim($contact);
         if ($contact !== '' && intake_is_email($contact)) {
             $opts['reply_to'] = $contact;

@@ -13,4 +13,10 @@ $ok1 = lead_mail_send('Корпоративным клиентам и партн
 $ok2 = lead_mail_send('Корпоративным клиентам и партнёрам: вечные лицензии', [
     'Контакт' => '@anna_tg',
 ], '@anna_tg', $mailer);
+// Bcc на тот же адрес, что и получатель, — копии нет; на другой — есть.
+putenv('INTAKE_MAIL_BCC=SALES@example.org');
+$ok3 = lead_mail_send('x', ['Контакт' => 'a@b.cd'], '', $mailer);
+putenv('INTAKE_MAIL_BCC=boss@example.org');
+$ok4 = lead_mail_send('x', ['Контакт' => 'a@b.cd'], '', $mailer);
+putenv('INTAKE_MAIL_BCC');
 echo json_encode(['ok' => [$ok1, $ok2], 'sent' => $sent, 'sources' => lead_mail_sources()], JSON_UNESCAPED_UNICODE);
