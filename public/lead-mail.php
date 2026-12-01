@@ -8,7 +8,8 @@
  * зависел от одного канала.
  *
  * Адрес получателя — LEAD_MAIL_TO (telegram-config.php или окружение),
- * по умолчанию abc@integram.io — контакт оператора из реквизитов сайта.
+ * по умолчанию abc@integram.io — контакт оператора из реквизитов сайта;
+ * копия всегда уходит и на INTAKE_MAIL_DUPLICATE_TO (drynny@mail.ru, #1050).
  * Отправка — через intake_mail_send() (MIME-тема, фолд строк под лимит exim).
  */
 
@@ -51,21 +52,18 @@ if (!function_exists('lead_mail_send')) {
      */
     function lead_mail_send(string $sourceLabel, array $fields, string $contact = '', ?callable $mailer = null): bool {
         $to = lead_mail_to();
-        if (!intake_is_email($to)) {
+        if (!intake_mail_recipients($to)) {
             error_log('lead-mail: LEAD_MAIL_TO is not an email, mail skipped');
             return false;
         }
         $mail = lead_mail_build($sourceLabel, $fields);
         $opts = [];
-        // Bcc-копия контура (INTAKE_MAIL_BCC) на тот же адрес — второе письмо в тот же ящик.
-        if (strcasecmp(trim((string) intake_config('INTAKE_MAIL_BCC', '')), $to) === 0) {
-            $opts['bcc'] = '';
-        }
         $contact = trim($contact);
         if ($contact !== '' && intake_is_email($contact)) {
             $opts['reply_to'] = $contact;
         }
-        $ok = intake_mail_send($to, $mail['subject'], $mail['body'], $opts, $mailer);
+        // Каждому адресу LEAD_MAIL_TO и дублю INTAKE_MAIL_DUPLICATE_TO (#1050).
+        $ok = intake_mail_send_operators($to,$mail['subject'], $mail['body'], $opts, $mailer);
         if (!$ok) {
             error_log('lead-mail: not sent (' . $sourceLabel . ')');
         }

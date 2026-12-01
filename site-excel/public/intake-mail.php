@@ -58,6 +58,46 @@ if (!defined('INTAKE_MAIL_LOADED')) {
     }
 
     /**
+     * Кому слать письмо оператору (issue #1050): адреса из $list через запятую
+     * плюс дубль INTAKE_MAIL_DUPLICATE_TO (по умолчанию drynny@mail.ru) —
+     * ящик abc@integram.io не читают. Дубль добавляется поверх живых конфигов,
+     * где LEAD_MAIL_TO/ORDER_EMAIL_TO заданы одним адресом. Значение «off»
+     * (любой не-адрес) дубль выключает. Не-адреса отбрасываются, повторы схлопываются.
+     *
+     * @return string[]
+     */
+    function intake_mail_recipients(string $list): array {
+        $parts = explode(',', $list . ',' . (string) intake_config('INTAKE_MAIL_DUPLICATE_TO', 'drynny@mail.ru'));
+        $out = [];
+        foreach ($parts as $addr) {
+            $addr = trim($addr);
+            if (intake_is_email($addr)) {
+                $out[strtolower($addr)] = $addr;
+            }
+        }
+        return array_values($out);
+    }
+
+    /**
+     * Отправить письмо оператору на все адреса intake_mail_recipients() —
+     * отдельным письмом каждому, чтобы отказ одного ящика не ронял второй.
+     * true — ушло хотя бы на один адрес.
+     */
+    function intake_mail_send_operators(string $list, string $subject, string $body, array $opts = [], ?callable $mailer = null): bool {
+        $recipients = intake_mail_recipients($list);
+        // Bcc-копия контура на адрес, который и так в получателях, — второе письмо в тот же ящик.
+        $bcc = strtolower(trim((string) ($opts['bcc'] ?? intake_config('INTAKE_MAIL_BCC', ''))));
+        if ($bcc !== '' && in_array($bcc, array_map('strtolower', $recipients), true)) {
+            $opts['bcc'] = '';
+        }
+        $ok = false;
+        foreach ($recipients as $to) {
+            $ok = intake_mail_send($to, $subject, $body, $opts, $mailer) || $ok;
+        }
+        return $ok;
+    }
+
+    /**
      * MIME-кодировать значение заголовка (RFC 2047), если в нём есть не-ASCII.
      *
      * Кодированное слово не должно превышать 75 символов, поэтому текст режется
@@ -99,7 +139,8 @@ if (!defined('INTAKE_MAIL_LOADED')) {
     function intake_mail_build(string $subject, array $opts = []): array {
         $from     = intake_mail_header_value((string) ($opts['from']      ?? intake_config('INTAKE_MAIL_FROM', 'welcome@ideav.ru')));
         $fromName = intake_mail_header_value((string) ($opts['from_name'] ?? intake_config('INTAKE_MAIL_FROM_NAME', 'Интеграм')));
-        $replyTo  = intake_mail_header_value((string) ($opts['reply_to']  ?? intake_config('INTAKE_MAIL_REPLY_TO', 'abc@integram.io')));
+        // Ответ клиента — на оба ящика оператора (issue #1050): abc@integram.io не читают.
+        $replyTo  = intake_mail_header_value((string) ($opts['reply_to']  ?? intake_config('INTAKE_MAIL_REPLY_TO', 'abc@integram.io, drynny@mail.ru')));
         $bcc      = intake_mail_header_value((string) ($opts['bcc']       ?? intake_config('INTAKE_MAIL_BCC', '')));
 
         $headers = [];
@@ -402,7 +443,7 @@ TEXT;
             . str_repeat('—', 60) . "\n\n"
             . (string) ($meta['body'] ?? '(тело заявки не прочиталось)');
 
-        return intake_mail_send(
+        return intake_mail_send_operators(
             intake_alert_recipient(),
             "Заявка не доставлена: спул $where",
             $body
