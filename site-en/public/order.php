@@ -46,6 +46,17 @@ function order_config(string $name, ?string $default = null): ?string {
     return $default;
 }
 
+/** Mail recipients: ORDER_EMAIL_TO plus the ORDER_EMAIL_DUPLICATE copy (default drynny@mail.ru, issue #1050). */
+function order_mail_recipients(?string $to): ?string {
+    if ($to === null) {
+        return null;
+    }
+    $list = array_filter(array_map('trim', explode(',', $to . ',' . order_config('ORDER_EMAIL_DUPLICATE', 'drynny@mail.ru'))));
+    // 'off' and other non-addresses are dropped.
+    $list = array_filter($list, static fn(string $a): bool => filter_var($a, FILTER_VALIDATE_EMAIL) !== false);
+    return $list ? implode(', ', array_unique(array_map('strtolower', $list))) : null;
+}
+
 function order_respond(int $status, array $payload): void {
     http_response_code($status);
     echo json_encode($payload);
@@ -141,7 +152,7 @@ $body = implode("\n", $lines);
 
 $sent = false;
 
-$to = order_config('ORDER_EMAIL_TO');
+$to = order_mail_recipients(order_config('ORDER_EMAIL_TO'));
 if ($to !== null) {
     $from    = order_config('ORDER_EMAIL_FROM', 'noreply@' . $server_host);
     $headers = [

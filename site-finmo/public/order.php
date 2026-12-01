@@ -39,6 +39,17 @@ function order_config(string $name, ?string $default = null): ?string {
     return $default;
 }
 
+/** Получатели почты: ORDER_EMAIL_TO плюс дубль ORDER_EMAIL_DUPLICATE (по умолчанию drynny@mail.ru, issue #1050). */
+function order_mail_recipients(?string $to): ?string {
+    if ($to === null) {
+        return null;
+    }
+    $list = array_filter(array_map('trim', explode(',', $to . ',' . order_config('ORDER_EMAIL_DUPLICATE', 'drynny@mail.ru'))));
+    // 'off' и прочие не-адреса отбрасываются.
+    $list = array_filter($list, static fn(string $a): bool => filter_var($a, FILTER_VALIDATE_EMAIL) !== false);
+    return $list ? implode(', ', array_unique(array_map('strtolower', $list))) : null;
+}
+
 function order_respond(int $status, array $payload): void {
     http_response_code($status);
     echo json_encode($payload, JSON_UNESCAPED_UNICODE);
@@ -83,7 +94,7 @@ function order_tg_send(string $text): bool {
 }
 
 function order_mail_send(string $subject, string $body): bool {
-    $to = order_config('ORDER_EMAIL_TO');
+    $to = order_mail_recipients(order_config('ORDER_EMAIL_TO'));
     if ($to === null) {
         return false;
     }

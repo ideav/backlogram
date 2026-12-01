@@ -73,7 +73,7 @@ test('telegram-notify.php: источник corporate подписан и дуб
   assert.ok(block.indexOf('fastcgi_finish_request') < block.indexOf('lead_mail_send('), 'письмо до ответа посетителю')
   assert.ok(src.indexOf('lead_mail_sources()') < src.indexOf('intake_spool_save('), 'письмо не зарегистрировано до выхода в обходном пути')
   const lib = read('public/lead-mail.php')
-  assert.ok(lib.includes('intake_mail_send('))
+  assert.ok(lib.includes('intake_mail_send_operators('))
   assert.ok(!/\bmail\s*\(/.test(lib.replace(/intake_mail_send\(/g, '').replace(/lead_mail\w*\(/g, '')), 'прямой вызов mail()')
   assert.ok(read('public/telegram-config.example.php').includes("'LEAD_MAIL_TO'"))
 })
@@ -82,7 +82,7 @@ test('lead-mail.php: письмо на LEAD_MAIL_TO, Reply-To — email клие
   const lint = spawnSync('php', ['-l', join(root, 'public/lead-mail.php')], { encoding: 'utf8' })
   assert.equal(lint.status, 0, lint.stdout + lint.stderr)
   const r = spawnSync('php', [join(root, 'tests/fixtures/lead-mail-run.php')], {
-    encoding: 'utf8', env: { ...process.env, LEAD_MAIL_TO: 'sales@example.org' },
+    encoding: 'utf8', env: { ...process.env, LEAD_MAIL_TO: 'sales@example.org', INTAKE_MAIL_DUPLICATE_TO: 'off' },
   })
   assert.equal(r.status, 0, r.stderr)
   const res = JSON.parse(r.stdout)
@@ -97,4 +97,32 @@ test('lead-mail.php: письмо на LEAD_MAIL_TO, Reply-To — email клие
   assert.ok(!b.headers.includes('Reply-To: @anna_tg'), 'Telegram-ник ушёл в Reply-To')
   assert.ok(!res.sent[2].headers.includes('Bcc:'), 'Bcc на адрес получателя — письмо дважды')
   assert.match(res.sent[3].headers, /Bcc: boss@example\.org/)
+})
+
+test('lead-mail.php: копия заявки и на drynny@mail.ru (#1050)', { skip }, () => {
+  const run = (env) => {
+    const r = spawnSync('php', [join(root, 'tests/fixtures/lead-mail-run.php')], { encoding: 'utf8', env: { ...process.env, ...env } })
+    assert.equal(r.status, 0, r.stderr)
+    return JSON.parse(r.stdout).sent
+  }
+  // Живой конфиг задаёт LEAD_MAIL_TO одним адресом — дубль всё равно уходит.
+  const sent = run({ LEAD_MAIL_TO: 'abc@integram.io' })
+  assert.deepEqual(sent.slice(0, 2).map((m) => m.to), ['abc@integram.io', 'drynny@mail.ru'])
+  assert.match(sent[1].headers, /Reply-To: anna@example.com/)
+  // Список через запятую, повтор дубля не плодит второе письмо.
+  const list = run({ LEAD_MAIL_TO: 'sales@example.org, DRYNNY@mail.ru' })
+  assert.deepEqual(list.slice(0, 2).map((m) => m.to), ['sales@example.org', 'drynny@mail.ru'])
+  assert.notEqual(list[2].to, 'drynny@mail.ru')
+})
+
+test('Reply-To писем клиентам по умолчанию — оба ящика (#1050)', () => {
+  assert.ok(read('public/intake-mail.php').includes("'INTAKE_MAIL_REPLY_TO', 'abc@integram.io, drynny@mail.ru'"))
+})
+
+test('order.php лендингов: ORDER_EMAIL_TO + дубль drynny@mail.ru (#1050)', () => {
+  for (const f of ['site-en/public/order.php', 'site-finmo/public/order.php', 'site-mvp/public/order.php']) {
+    const src = read(f)
+    assert.ok(src.includes("$to = order_mail_recipients(order_config('ORDER_EMAIL_TO'));"), f)
+    assert.ok(src.includes("order_config('ORDER_EMAIL_DUPLICATE', 'drynny@mail.ru')"), f)
+  }
 })

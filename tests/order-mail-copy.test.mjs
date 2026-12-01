@@ -18,19 +18,21 @@ import { fileURLToPath } from 'node:url'
 
 const landingDir = fileURLToPath(new URL('../site-excel/public', import.meta.url))
 
-function mailCopy(env, name) {
+function mailCopies(env, name) {
   const dir = mkdtempSync(join(tmpdir(), 'order-mail-copy-'))
   const file = join(dir, 'mail.jsonl')
   try {
     execFileSync('php', ['-r', `require 'order-lib.php'; order_mail_copy('Заявка с лендинга', '${name}', str_repeat('длинная строка ', 200), 'excel-to-app.ru');`], {
       cwd: landingDir,
-      env: { ...process.env, INTAKE_MAIL_TRANSPORT: 'file', INTAKE_MAIL_FILE: file, ORDER_EMAIL_FROM: '', ...env },
+      env: { ...process.env, INTAKE_MAIL_TRANSPORT: 'file', INTAKE_MAIL_FILE: file, ORDER_EMAIL_FROM: '', INTAKE_MAIL_DUPLICATE_TO: 'off', ...env },
     })
-    return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8').trim()) : null
+    return existsSync(file) ? readFileSync(file, 'utf8').trim().split(/\r?\n/).map((l) => JSON.parse(l)) : []
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
 }
+
+const mailCopy = (env, name) => mailCopies(env, name)[0] ?? null
 
 const decode = (subject) =>
   subject.split(/\s+/).map((part) => Buffer.from(part.replace(/^=\?UTF-8\?B\?|\?=$/g, ''), 'base64').toString('utf8')).join('')
@@ -48,4 +50,9 @@ test('дубль идёт от welcome@ideav.ru, тема с именем, ст�
 
 test('без ORDER_EMAIL_TO дубля нет', () => {
   assert.equal(mailCopy({ ORDER_EMAIL_TO: '' }, 'Иван'), null)
+})
+
+test('дубль уходит и на drynny@mail.ru (#1050)', () => {
+  const mails = mailCopies({ ORDER_EMAIL_TO: 'abc@integram.io', INTAKE_MAIL_DUPLICATE_TO: '' }, 'Иван')
+  assert.deepEqual(mails.map((m) => m.to), ['abc@integram.io', 'drynny@mail.ru'])
 })

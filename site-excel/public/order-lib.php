@@ -191,7 +191,8 @@ if (!defined('ORDER_LIB_LOADED')) {
         if (!function_exists('intake_mail_send')) {
             require_once __DIR__ . '/order-intake.php';
         }
-        intake_mail_send($to, $subject, $body, [
+        // Каждому адресу ORDER_EMAIL_TO и дублю INTAKE_MAIL_DUPLICATE_TO (#1050).
+        intake_mail_send_operators($to, $subject, $body, [
             'from'      => order_config('ORDER_EMAIL_FROM', 'welcome@ideav.ru'),
             'from_name' => 'Excel-лендинг',
             'reply_to'  => '',
