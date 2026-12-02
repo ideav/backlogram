@@ -103,6 +103,14 @@ if ($trap !== '') {
 if ($contact === '') {
     order_respond(400, ['ok' => false, 'error' => 'Укажите контакт — почту, телефон или телеграм, куда ответить.']);
 }
+// Битый адрес почты («mail.кг» вместо «mail.ru», python2node#1545) не
+// принимаем: он не проходит как email, заявка уходит мимо подтверждения,
+// и прислать результат некуда. Человек исправит адрес, пока он на странице.
+require_once __DIR__ . '/order-intake.php';
+$contact_typo = intake_email_typo($contact);
+if ($contact_typo !== null) {
+    order_respond(400, ['ok' => false, 'error' => $contact_typo]);
+}
 if ($consent === '') {
     order_respond(400, ['ok' => false, 'error' => 'Без согласия на обработку данных отправить нельзя.']);
 }
