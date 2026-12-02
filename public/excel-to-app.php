@@ -107,6 +107,11 @@ if (!intake_rate_limit($clientIp, $rateMax, $rateWindow, $rateDir)) {
 if ($contact === '') {
     intake_respond(400, ['ok' => false, 'error' => 'Укажите контакт (Email или Telegram), чтобы мы могли прислать результат.']);
 }
+// Битый адрес почты («mail.кг» вместо «mail.ru», python2node#1545).
+$contactTypo = intake_email_typo($contact);
+if ($contactTypo !== null) {
+    intake_respond(400, ['ok' => false, 'error' => $contactTypo]);
+}
 
 // ── Collect uploaded files ────────────────────────────────────────────────────
 $maxBytes   = (int) intake_config('INTAKE_UPLOAD_MAX_BYTES', (string) (10 * 1024 * 1024));

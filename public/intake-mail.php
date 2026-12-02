@@ -50,6 +50,57 @@ if (!defined('INTAKE_MAIL_LOADED')) {
     }
 
     /**
+     * Страж битого адреса почты (python2node#1545).
+     *
+     * «anna@mail.кг» — это «mail.ru», набранный в русской раскладке. filter_var
+     * такой адрес не принимает, intake_is_email() отвечает «не email», и заявка
+     * молча уходит ручным путём мимо подтверждения, а ответить человеку некуда.
+     *
+     * Возвращает текст ошибки для формы или null, если контакт не похож на
+     * испорченную почту: телефон, «@телеграм», рабочий адрес, «почта или
+     * телеграм» через пробел (такие идут ручным путём, как раньше) и адрес на
+     * кириллическом домене вроде почта.рф.
+     */
+    function intake_email_typo(string $contact): ?string {
+        $contact = trim($contact);
+        $at = strrpos($contact, '@');
+        if ($at === false || $at === 0 || preg_match('/\s/u', $contact)
+            || intake_is_email($contact)) {
+            return null;
+        }
+        $local  = substr($contact, 0, $at);
+        $domain = substr($contact, $at + 1);
+        // Настоящий кириллический домен (почта.рф, сайт.рус): filter_var его
+        // не знает, а ошибкой это не считаем.
+        if (preg_match('/^[\p{Cyrillic}0-9-]+(\.[\p{Cyrillic}0-9-]+)*\.(рф|рус|москва|онлайн|сайт|орг|бел|укр|қаз|срб)$/u',
+                mb_strtolower($domain, 'UTF-8'))) {
+            return null;
+        }
+        if (preg_match('/\p{Cyrillic}/u', $domain)) {
+            // Буквы русской раскладки → клавиши той же позиции в латинской.
+            $map = [
+                'й' => 'q', 'ц' => 'w', 'у' => 'e', 'к' => 'r', 'е' => 't', 'н' => 'y',
+                'г' => 'u', 'ш' => 'i', 'щ' => 'o', 'з' => 'p', 'ф' => 'a', 'ы' => 's',
+                'в' => 'd', 'а' => 'f', 'п' => 'g', 'р' => 'h', 'о' => 'j', 'л' => 'k',
+                'д' => 'l', 'я' => 'z', 'ч' => 'x', 'с' => 'c', 'м' => 'v', 'и' => 'b',
+                'т' => 'n', 'ь' => 'm', 'ю' => '.',
+            ];
+            $fixed = strtr(mb_strtolower($domain, 'UTF-8'), $map);
+            // Подсказываем только известный почтовый домен: «яндекс.кг» в
+            // раскладке даёт бессмыслицу, и предлагать её человеку незачем.
+            $known = ['mail.ru', 'bk.ru', 'inbox.ru', 'list.ru', 'internet.ru', 'yandex.ru',
+                'ya.ru', 'yandex.com', 'rambler.ru', 'gmail.com', 'icloud.com', 'outlook.com',
+                'hotmail.com', 'yahoo.com', 'proton.me'];
+            if (in_array($fixed, $known, true) && intake_is_email($local . '@' . $fixed)) {
+                return 'Похоже, адрес почты набран в русской раскладке. Может быть, '
+                    . $local . '@' . $fixed . '? Исправьте адрес и отправьте ещё раз.';
+            }
+        }
+        return 'Проверьте адрес почты: в «' . $contact
+            . '» ошибка, письмо с результатом до вас не дойдёт.';
+    }
+
+    /**
      * Кому слать письмо оператору (issue #1050): адреса из $list через запятую
      * плюс дубль INTAKE_MAIL_DUPLICATE_TO (по умолчанию drynny@mail.ru) —
      * ящик abc@integram.io не читают. Дубль добавляется поверх живых конфигов,
