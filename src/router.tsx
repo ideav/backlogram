@@ -3,6 +3,7 @@ import { createBrowserRouter } from 'react-router-dom'
 import Home from './pages/Home'
 import { USE_CASES } from './data/usecases'
 import { LOSS_LANDINGS } from './data/lossLandings'
+import { AD_LANDINGS } from './data/adLandings'
 import { AI_PAGES } from './data/aiPages'
 import { SITE_SECTIONS } from './data/siteSections'
 import App from './App'
@@ -51,6 +52,7 @@ const UseCaseLanding = lazy(() => import('./pages/UseCaseLanding'))
 const UseCaseHub = lazy(() => import('./pages/UseCaseHub'))
 const LossLanding = lazy(() => import('./pages/LossLanding'))
 const FocusLanding = lazy(() => import('./pages/FocusLanding'))
+const AdLanding = lazy(() => import('./pages/AdLanding'))
 const Privacy = lazy(() => import('./pages/Privacy'))
 const Terms = lazy(() => import('./pages/Terms'))
 // ideav/courses#3: оферты партнёра и адепта, описание взаимодействия.
@@ -321,6 +323,11 @@ export const router = createBrowserRouter([
       // Один шаблон посадочной для Директа с подменой заголовка (python2node#1233).
       { path: 'reshenie.html', element: <FocusLanding /> },
       { path: 'reshenie', element: <FocusLanding /> },
+      // Рекламные лендинги «Автоматизация по вашим правилам», варианты для A/B (backlogram#1062).
+      ...AD_LANDINGS.flatMap((l) => [
+        { path: `${l.slug}.html`, element: <AdLanding slug={l.slug} /> },
+        { path: l.slug, element: <AdLanding slug={l.slug} /> },
+      ]),
       // Посадочные с калькулятором потерь + служебная /cost-of-inaction (python2node#1203).
       ...LOSS_LANDINGS.flatMap((p) => [
         { path: `${p.slug}.html`, element: <LossLanding slug={p.slug} /> },
