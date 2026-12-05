@@ -1,5 +1,5 @@
 // Кампании «Мини-курс лендинг»: рекламные лендинги бесплатного мини-курса excel-to-app.ru/kurs/lp-*.html,
-// кабинет excel-to-app, оплата за подтверждённую запись kurs_mini_ok, ежедневно 7–23 мск.
+// кабинет excel-to-app, оплата за course_signup (первый вход ученика на портал), ежедневно 7–23 мск.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
@@ -21,8 +21,8 @@ test('пять лендингов — пять кампаний, посадоч�
   for (const g of groups) assert.equal(g.path, `/kurs/lp-${g.slug}.html`)
 })
 
-test('оплата за kurs_mini_ok, ежедневно 7–23 мск, только поиск', () => {
-  assert.equal(P.goalName, 'kurs_mini_ok')
+test('оплата за course_signup, ежедневно 7–23 мск, только поиск', () => {
+  assert.equal(P.goalName, 'course_signup')
   const hours = Array.from({ length: 24 }, (_, h) => (h >= 7 && h < 23 ? 100 : 0)).join(',')
   for (const c of campaigns) {
     assert.match(c.Name, /^Мини-курс лендинг .+ поиск день$/)
@@ -32,7 +32,7 @@ test('оплата за kurs_mini_ok, ежедневно 7–23 мск, толь
   }
 })
 
-test('в ссылках нет utm_term: в нём код записи мини-курса', () => {
+test('в ссылках мини-курса нет utm_term', () => {
   for (const g of groups) {
     for (const ad of adsFor(g.utm, site, P, g)) {
       assert.ok(ad.Href.startsWith(`${site}${g.path}?utm_source=yandex&`), ad.Href)

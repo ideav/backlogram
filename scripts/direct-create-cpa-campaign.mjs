@@ -492,14 +492,15 @@ PROFILES.ad = {
 /**
  * «Мини-курс лендинг»: рекламные лендинги бесплатного мини-курса excel-to-app.ru/kurs/lp-*.html
  * (ideav/courses, приёмы zerocoder.ru). Кабинет excel-to-app (бонус привязан к домену),
- * счётчик школы 114076360, оплата за kurs_mini_ok 679570724 — её ставит spasibo.html только
- * после того, как check.php нашёл запись в GetCourse. Без utm_term (код записи).
+ * счётчик школы 114076360, оплата за course_signup 722942595 — первый вход ученика на портал
+ * ideav.ru/courses (crm#5933), без входа через Яндекс или почту с капчей её не получить.
+ * Без utm_term: так ссылки старой кампании мини-курса и новых совпадают по меткам.
  */
 PROFILES['mini-lp'] = {
   title: 'Мини-курс лендинг',
   slug: 'kurs-lp',
   path: '/kurs/',
-  goalName: 'kurs_mini_ok',
+  goalName: 'course_signup',
   strategy: 'conversions',
   cpaRub: 150,
   weeklyRub: 1000,
@@ -586,7 +587,7 @@ export function href(campaignSlug, siteUrl = cfg.siteUrl, profile = PROFILE, gro
     'utm_medium=cpc',
     `utm_campaign=${group?.utm ?? campaignSlug}${VARIANT ? `-${VARIANT.toLowerCase()}` : ''}`,
     'utm_content={ad_id}',
-    // В ссылках мини-курса utm_term не ставим: туда mini-token.js пишет код записи (ideav/courses #21).
+    // В ссылках мини-курса utm_term не ставим (профиль mini-lp, флаг noUtmTerm).
     ...(profile.noUtmTerm ? [] : ['utm_term={keyword}']),
   ].join('&')
   // Путь с параметрами (#933: /reshenie.html?f=sklad) — UTM дописываются через &.
