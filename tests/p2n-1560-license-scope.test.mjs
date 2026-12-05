@@ -15,6 +15,7 @@ test('окно описывает оба варианта: сервер и пр�
   assert.deepEqual(L.variants.map((v) => v.name), ['Один сервер', 'Один проект'])
   const [server, project] = L.variants.map((v) => v.points.join(' '))
   assert.match(server, /второго сервера нужна вторая лицензия/)
+  assert.match(server, /Серверы сред/)
   assert.match(project, /любое число серверов/)
   assert.match(project, /отпуск/)
   assert.ok(L.faq.length >= 3)
