@@ -456,6 +456,40 @@ PROFILES.solutions = {
 }
 
 /**
+ * «Лендинг» (рекламные лендинги bl#1062 и bl#1068, шаблон AdLanding): по кампании
+ * на каждую из девяти страниц, одна группа с длинным хвостом фраз — такие запросы
+ * дешевле общих. Платим за ad_lp_cta — нажатие кнопки заявки или отправку формы
+ * человеком (src/lib/humanGoal.ts; бот уходит в ad_lp_cta_blocked). Только поиск,
+ * ежедневно 7:00–23:00 мск (решение владельца 05.12.2026). Без imagesDir: картинка объявлению на поиске не нужна.
+ */
+PROFILES.ad = {
+  title: 'Лендинг',
+  slug: 'lp',
+  path: '/avtomatizaciya-po-vashim-pravilam.html',
+  goalName: 'ad_lp_cta',
+  strategy: 'conversions',
+  cpaRub: 150,
+  weeklyRub: 1000,
+  goalValueRub: 0,
+  clickCeilingRub: { search: 40, network: 10 },
+  campaignPerGroup: true,
+  places: ['search'],
+  shifts: ['day'],
+  days: [1, 2, 3, 4, 5, 6, 7],
+  dayHours: { from: 7, to: 23 },
+  keywordFiles: [marketing('ad-landings.keywords.json')],
+  adsFile: marketing('ad-landings.ads.json'),
+  negativesFile: marketing('ad-landings.negatives.json'),
+  ads: [],
+  sitelinks: [
+    { Title: 'Оставить заявку', Description: 'Расскажите о задаче — покажем демо на ваших данных', anchor: 'lead' },
+    { Title: 'Кейсы внедрений', Description: 'Обезличенные проекты: с чего начали и что подключили', path: '/avtomatizaciya-biznesa.html', anchor: 'cases' },
+    { Title: 'Каталог решений', Description: 'WFM, BI, MDM, Service Desk, MES и другие системы', path: '/solutions/catalog' },
+  ],
+  callouts: ['Демо за 45 минут', 'На ваших данных', 'Интеграция с 1С', 'Можно на своих серверах'],
+}
+
+/**
  * Копии кампаний профиля с другой стратегией (02.11.2026): STRATEGY=conversions
  * ставит оплату за конверсии (GOAL_ID, CPA_RUB) профилю с кликами, VARIANT
  * помечает копию — « · <VARIANT>» в имени кампании и «-<variant>» в
