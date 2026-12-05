@@ -35,3 +35,15 @@ test('лендинг excel-to-app: в карточке лицензии нет �
   const card = src.slice(src.indexOf("title: 'Локальная лицензия (on-premise)'"))
   assert.doesNotMatch(card.slice(0, 800), /серверов под среды|Любые коннекторы/)
 })
+
+test('лендинг excel-to-app: «одну установку» в карточке лицензии открывает окно', () => {
+  const src = readFileSync(new URL('../site-excel/src/content.ts', import.meta.url), 'utf8')
+  const card = src.slice(src.indexOf("title: 'Локальная лицензия (on-premise)'")).slice(0, 800)
+  assert.match(card, /'Действует на одну установку'/)
+  assert.match(card, /scopeLink: true/)
+  const pricing = readFileSync(new URL('../site-excel/src/Pricing.tsx', import.meta.url), 'utf8')
+  assert.match(pricing, /plan\.scopeLink \? <LicenseScopeText/)
+  const dlg = readFileSync(new URL('../site-excel/src/LicenseScopeDialog.tsx', import.meta.url), 'utf8')
+  assert.match(dlg, /src\/data\/services\.mjs/)
+  assert.match(dlg, /L\.environments\.text/)
+})

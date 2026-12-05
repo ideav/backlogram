@@ -12,6 +12,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { PRICING_GROUPS, type Plan } from './content'
+import { LicenseScopeText } from './LicenseScopeDialog'
 
 // Сами цены живут в content.ts: оттуда их берут и карточки ниже, и
 // `/pricing.md` с `/llms.txt`, которые собираются при сборке (issue #626).
@@ -59,7 +60,7 @@ function PlanCard({ plan, onOrder }: { plan: Plan; onOrder: (plan: string) => vo
         {plan.items.map(item => (
           <li key={item} className="flex items-start gap-2 text-sm text-slate-700">
             <CheckCircle2 size={18} className="text-emerald-500 shrink-0 mt-px" />
-            <span>{item}</span>
+            {plan.scopeLink ? <LicenseScopeText text={item} /> : <span>{item}</span>}
           </li>
         ))}
       </ul>
