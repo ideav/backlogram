@@ -43,6 +43,8 @@ export interface LicenseScope {
   phrase: string
   title: string
   lead: string
+  /** Серверы сред сверх прода (dev, uat, ci…), ideav/backlogram#1073. */
+  environments: { max: number; names: string[]; text: string }
   variants: { name: string; points: string[]; fit: string }[]
   faq: { q: string; a: string }[]
 }

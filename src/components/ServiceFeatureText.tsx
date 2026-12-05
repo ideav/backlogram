@@ -87,6 +87,11 @@ function LicenseScopeDialog({ onClose }: { onClose: () => void }) {
           })}
         </div>
 
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 p-5 mb-6">
+          <h3 className="font-bold mb-2 text-slate-900 dark:text-white">Серверы сред кроме прод — до {L.environments.max}</h3>
+          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{L.environments.text}</p>
+        </div>
+
         <h3 className="font-bold mb-3 text-slate-900 dark:text-white">Частые вопросы</h3>
         <dl className="space-y-3">
           {L.faq.map((f) => (
