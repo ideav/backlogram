@@ -490,6 +490,40 @@ PROFILES.ad = {
 }
 
 /**
+ * «Мини-курс лендинг»: рекламные лендинги бесплатного мини-курса excel-to-app.ru/kurs/lp-*.html
+ * (ideav/courses, приёмы zerocoder.ru). Кабинет excel-to-app (бонус привязан к домену),
+ * счётчик школы 114076360, оплата за course_signup 722942595 — первый вход ученика на портал
+ * ideav.ru/courses (crm#5933), без входа через Яндекс или почту с капчей её не получить.
+ * Без utm_term: так ссылки старой кампании мини-курса и новых совпадают по меткам.
+ */
+PROFILES['mini-lp'] = {
+  title: 'Мини-курс лендинг',
+  slug: 'kurs-lp',
+  path: '/kurs/',
+  goalName: 'course_signup',
+  strategy: 'conversions',
+  cpaRub: 150,
+  weeklyRub: 1000,
+  goalValueRub: 0,
+  clickCeilingRub: { search: 30, network: 10 },
+  campaignPerGroup: true,
+  noUtmTerm: true,
+  places: ['search'],
+  shifts: ['day'],
+  days: [1, 2, 3, 4, 5, 6, 7],
+  dayHours: { from: 7, to: 23 },
+  keywordFiles: [marketing('mini-lp.keywords.json')],
+  adsFile: marketing('mini-lp.ads.json'),
+  negativesFile: marketing('mini-lp.negatives.json'),
+  ads: [],
+  sitelinks: [
+    { Title: 'Записаться бесплатно', Description: 'Доступ к урокам придёт на почту, карта не нужна', anchor: 'pay-mini' },
+    { Title: 'О мини-курсе', Description: 'Первое web-приложение из Excel за вечер: 7 уроков', path: '/kurs/' },
+  ],
+  callouts: ['Бесплатно', '7 коротких уроков', '2–3 часа', 'Без программирования'],
+}
+
+/**
  * Копии кампаний профиля с другой стратегией (02.11.2026): STRATEGY=conversions
  * ставит оплату за конверсии (GOAL_ID, CPA_RUB) профилю с кликами, VARIANT
  * помечает копию — « · <VARIANT>» в имени кампании и «-<variant>» в
@@ -553,7 +587,8 @@ export function href(campaignSlug, siteUrl = cfg.siteUrl, profile = PROFILE, gro
     'utm_medium=cpc',
     `utm_campaign=${group?.utm ?? campaignSlug}${VARIANT ? `-${VARIANT.toLowerCase()}` : ''}`,
     'utm_content={ad_id}',
-    'utm_term={keyword}',
+    // В ссылках мини-курса utm_term не ставим (профиль mini-lp, флаг noUtmTerm).
+    ...(profile.noUtmTerm ? [] : ['utm_term={keyword}']),
   ].join('&')
   // Путь с параметрами (#933: /reshenie.html?f=sklad) — UTM дописываются через &.
   const target = group?.path ?? profile.path
