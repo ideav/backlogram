@@ -132,6 +132,9 @@ test('следующий эфир настраивается конфигом (E
   assert.ok(ov.ics.includes('LOCATION:https://telemost.yandex.ru/j/other'))
   assert.equal(ov.uid, 'efir-20270114@ideav.ru')
   assert.equal(ov.ics_url, 'https://ideav.ru/ai-transform/efir-2027-01-14.ics')
+  // #1077: абзац подготовки — свой у каждого эфира
+  assert.ok(ov.confirm.includes('Приготовьте таблицу Excel.'))
+  assert.ok(!ov.confirm.includes('Что взять с собой'))
 })
 
 function getFreePort() {

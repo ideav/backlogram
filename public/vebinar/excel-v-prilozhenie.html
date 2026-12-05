@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Бесплатный вебинар: ИИ-агент за время эфира превращает таблицу Excel в рабочее приложение с базой данных. 17 декабря, 11:00 (МСК), 60 минут.">
+<meta property="og:title" content="Вебинар: из Excel в приложение за один эфир">
+<meta property="og:description" content="На 10-й минуте отдаём таблицу ИИ-агенту, на 45-й открываем готовое приложение. Бесплатно, онлайн.">
+<title>Вебинар «Из Excel в приложение за один эфир» — бесплатная регистрация</title>
+<link rel="canonical" href="https://ideav.ru/vebinar/excel-v-prilozhenie.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Страница записи на вебинар (#1077): по образцу вебинарных лендингов —
+   первый экран с датой, таймером и формой, ниже программа по минутам. */
+:root {
+  --bg: #f5f7fb; --surface: #ffffff; --ink: #121a2b; --muted: #5a6577; --line: #dce2ec;
+  --accent: #2557d6; --accent-2: #19a463; --accent-soft: #e6edfc; --accent-ink: #ffffff;
+  --hero-1: #071437; --hero-2: #12307f; --hero-3: #1f8a5b; --ok: #187a4a; --ok-soft: #dff3e8;
+  --f-body: "Onest", "Segoe UI", Arial, sans-serif; --f-mono: "IBM Plex Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #0e131c; --surface: #161e2b; --ink: #e7ecf4; --muted: #9ba7b8; --line: #2a3546;
+  --accent: #6f9cff; --accent-2: #46c98a; --accent-soft: #1c2a47; --accent-ink: #0b1220;
+  --ok: #5fcb92; --ok-soft: #163325; color-scheme: dark } }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.55 var(--f-body); margin: 0; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 18px; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0; font-weight: 700; }
+.topbar a { color: #fff; }
+.topbar .tg { font-weight: 500; font-size: 14px; opacity: 0.85; }
+/* Первый экран */
+.hero { color: #fff; background: radial-gradient(circle at 85% 15%, rgba(70, 201, 138, 0.35), transparent 45%),
+  linear-gradient(135deg, var(--hero-1), var(--hero-2) 60%, var(--hero-3)); padding-bottom: 56px; }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 36px; align-items: start; padding-top: 28px; }
+@media (max-width: 920px) { .hero-grid { grid-template-columns: minmax(0, 1fr); } }
+.badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.badge .dot { width: 8px; height: 8px; border-radius: 50%; background: #46c98a; box-shadow: 0 0 0 4px rgba(70, 201, 138, 0.3); }
+h1 { font-size: clamp(30px, 4.6vw, 50px); line-height: 1.07; font-weight: 800; letter-spacing: -0.02em; margin: 18px 0 16px; text-wrap: balance; }
+h1 em { font-style: normal; color: #7ee2ad; }
+.hero .lead { font-size: 18px; color: rgba(255, 255, 255, 0.86); max-width: 56ch; margin: 0 0 22px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+.chip { font: 600 14px/1.2 var(--f-mono); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 10px; padding: 9px 12px; color: #fff; }
+.chip.solid { background: #fff; color: var(--hero-1); border-color: #fff; }
+a.chip:hover { text-decoration: none; background: rgba(255, 255, 255, 0.12); }
+.count { display: flex; gap: 10px; margin-bottom: 24px; }
+.count div { background: rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 10px 12px; min-width: 70px; text-align: center; }
+.count b { display: block; font: 600 26px/1.1 var(--f-mono); }
+.count span { font-size: 12px; color: rgba(255, 255, 255, 0.75); }
+.promise { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+.promise li { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; }
+.promise li::before { content: "✓"; color: #7ee2ad; font-weight: 800; }
+/* Форма */
+.card { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 18px; padding: 24px; box-shadow: 0 24px 60px rgba(4, 12, 40, 0.35); }
+.card h2 { font-size: 22px; margin: 0 0 4px; }
+.card .sub { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+form { display: grid; gap: 12px; }
+.field { display: grid; gap: 4px; }
+.field span { font-size: 13px; color: var(--muted); }
+input, select { width: 100%; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; font: 500 15px/1.3 var(--f-body); }
+input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 480px) { .row { grid-template-columns: 1fr; } }
+button, .btn { display: inline-flex; justify-content: center; align-items: center; gap: 8px; background: var(--accent-2); color: #fff; border: 0; border-radius: 12px;
+  padding: 14px 22px; font: 700 16px/1 var(--f-body); cursor: pointer; box-shadow: 0 10px 24px rgba(25, 164, 99, 0.35); }
+button:hover, .btn:hover { filter: brightness(1.07); text-decoration: none; }
+button:disabled { opacity: 0.55; cursor: default; }
+.fine { font-size: 12.5px; color: var(--muted); margin: 0; }
+#captcha-box { min-height: 44px; }
+.msg { border-radius: 10px; padding: 10px 12px; font-size: 14px; display: none; }
+.msg.err { display: block; background: var(--accent-soft); color: var(--ink); }
+.done { display: none; gap: 10px; }
+.done .ok { background: var(--ok-soft); color: var(--ok); border-radius: 10px; padding: 12px; font-weight: 700; }
+/* Секции */
+section.block { padding: 56px 0 8px; }
+.eyebrow { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+h2.title { font-size: clamp(24px, 3.2vw, 34px); line-height: 1.15; font-weight: 800; letter-spacing: -0.01em; margin: 0 0 12px; text-wrap: balance; }
+.intro { color: var(--muted); max-width: 68ch; margin: 0 0 26px; }
+.timeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding: 0; margin: 0; list-style: none; }
+@media (max-width: 860px) { .timeline { grid-template-columns: minmax(0, 1fr); } }
+.timeline li { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; position: relative; }
+.timeline li.key { border: 2px solid var(--accent-2); }
+.timeline .min { font: 600 13px/1 var(--f-mono); color: var(--accent); background: var(--accent-soft); border-radius: 8px; padding: 6px 8px; display: inline-block; margin-bottom: 12px; }
+.timeline li.key .min { background: var(--ok-soft); color: var(--ok); }
+.timeline h3 { font-size: 17px; margin: 0 0 6px; }
+.timeline p { margin: 0; color: var(--muted); font-size: 14.5px; }
+.levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 860px) { .levels { grid-template-columns: minmax(0, 1fr); } }
+.level { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; display: grid; gap: 10px; align-content: start; }
+.level .step { font: 600 12px/1 var(--f-mono); color: var(--muted); }
+.level h3 { font-size: 18px; margin: 0; }
+.level ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--muted); font-size: 14.5px; }
+.who { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 860px) { .who { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .who { grid-template-columns: minmax(0, 1fr); } }
+.who div { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+.who h3 { font-size: 16px; margin: 0 0 6px; }
+.who p { margin: 0; color: var(--muted); font-size: 14.5px; }
+.bring { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; align-items: center;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface)); border: 1px solid var(--line); border-radius: 20px; padding: 28px; }
+@media (max-width: 860px) { .bring { grid-template-columns: minmax(0, 1fr); } }
+.bring ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.paths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 860px) { .paths { grid-template-columns: minmax(0, 1fr); } }
+.paths div { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+.paths b { display: block; font-size: 22px; margin-bottom: 6px; }
+.paths p { margin: 0; color: var(--muted); font-size: 14.5px; }
+.faq { display: grid; gap: 10px; max-width: 860px; }
+.faq details { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; }
+.faq summary { cursor: pointer; font-weight: 700; }
+.faq p { margin: 10px 0 0; color: var(--muted); }
+.final { text-align: center; padding: 56px 0; }
+footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; padding: 20px 0 40px; display: grid; gap: 6px; }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <nav class="topbar"><a href="/">Интеграм</a><a class="tg" href="/excel-to-app.html">Excel → приложение</a></nav>
+    <div class="hero-grid">
+      <div>
+        <span class="badge"><span class="dot" aria-hidden="true"></span>Бесплатный онлайн-вебинар</span>
+        <h1>Из Excel в приложение <em>за один эфир</em></h1>
+        <p class="lead">На 10-й минуте отдаём ИИ-агенту настоящую таблицу Excel. На 45-й открываем приложение, которое он из неё собрал: база данных, связи, рабочие места. Пока агент работает — показываем, что умеют такие приложения.</p>
+        <div class="chips">
+          <span class="chip solid" id="when-date">Четверг, 17 декабря 2026</span>
+          <span class="chip">11:00–12:00 МСК</span>
+          <span class="chip">60 минут</span>
+          <a class="chip" href="excel-v-prilozhenie-2026-12-17.ics" download>В календарь (.ics)</a>
+        </div>
+        <div class="count" id="count" aria-label="До начала вебинара" hidden>
+          <div><b id="c-d">0</b><span>дней</span></div>
+          <div><b id="c-h">0</b><span>часов</span></div>
+          <div><b id="c-m">0</b><span>минут</span></div>
+        </div>
+        <ul class="promise">
+          <li>Приложение собирается вживую, на ваших глазах</li>
+          <li>Знать программирование не нужно</li>
+          <li>Запись и ссылки — всем зарегистрированным</li>
+        </ul>
+      </div>
+      <div class="card" id="reg-card">
+        <h2 id="reg-h">Записаться бесплатно</h2>
+        <p class="sub">Ссылку на эфир пришлём на почту, напомним за сутки и за час.</p>
+        <form id="reg" novalidate aria-labelledby="reg-h">
+          <div class="field"><span>Имя и фамилия *</span><input name="name" required autocomplete="name"></div>
+          <div class="field"><span>Почта *</span><input name="email" type="email" required autocomplete="email"></div>
+          <div class="row">
+            <div class="field"><span>Телефон</span><input name="phone" type="tel" autocomplete="tel"></div>
+            <div class="field"><span>Компания</span><input name="company" autocomplete="organization"></div>
+          </div>
+          <div class="field"><span>Где сейчас ведёте учёт</span>
+            <select name="tool">
+              <option value="">— выберите —</option>
+              <option>Excel</option><option>Google Таблицы</option><option>1С</option>
+              <option>CRM</option><option>На бумаге</option><option>Другое</option>
+            </select>
+          </div>
+          <div id="captcha-box"></div>
+          <button type="submit" id="go">Записаться на вебинар</button>
+          <div class="msg" id="err" role="alert"></div>
+          <p class="fine">Нажимая кнопку, вы соглашаетесь с <a href="/privacy.html">политикой конфиденциальности</a>.</p>
+        </form>
+        <div class="done" id="done">
+          <div class="ok">Вы записаны</div>
+          <p class="fine" id="done-note">Письмо со ссылкой на эфир уже в пути. Хотите, чтобы на вебинаре собрали приложение из вашей таблицы? Ответьте на письмо и приложите файл.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="block" aria-labelledby="plan-h">
+    <p class="eyebrow">Программа</p>
+    <h2 class="title" id="plan-h">Что произойдёт за 60 минут</h2>
+    <p class="intro">Таблица уходит ИИ-агенту на 10-й минуте и возвращается приложением на 45-й. Между этим — примеры от простого к сложному.</p>
+    <ol class="timeline">
+      <li><span class="min">00:00–10:00</span><h3>Таблица дня</h3><p>Разбираем настоящий Excel: листы, дубли, формулы, статусы цветом. Формулируем задачу для агента.</p></li>
+      <li class="key"><span class="min">10:00</span><h3>Старт агента</h3><p>Отправляем таблицу в бота @Integrammbot. Включаем таймер до результата.</p></li>
+      <li><span class="min">10:00–45:00</span><h3>Пока агент работает</h3><p>Три блока примеров — от простого к сложному. Два раза заглядываем к агенту: что он уже сделал.</p></li>
+      <li class="key"><span class="min">45:00–60:00</span><h3>Результат и вопросы</h3><p>Открываем готовое приложение, вводим запись вживую. Отвечаем на вопросы из чата.</p></li>
+    </ol>
+  </section>
+
+  <section class="block" aria-labelledby="levels-h">
+    <p class="eyebrow">Пока агент работает</p>
+    <h2 class="title" id="levels-h">35 минут: от простого к ИИ в рабочем приложении</h2>
+    <div class="levels">
+      <div class="level">
+        <span class="step">БЛОК 1 · 10:00–18:00</span>
+        <h3>Простые примеры</h3>
+        <ul>
+          <li>Справочник клиентов вместо листа с дублями</li>
+          <li>Заявки со статусами и историей изменений</li>
+          <li>Склад: приход и расход, остаток считается сам</li>
+        </ul>
+      </div>
+      <div class="level">
+        <span class="step">БЛОК 2 · 20:00–30:00</span>
+        <h3>Связи, расчёты, роли</h3>
+        <ul>
+          <li>Заказ → позиции → материалы вместо трёх листов и ВПР</li>
+          <li>Сроки, суммы и дефицит считаются в базе</li>
+          <li>Мастер, снабженец и руководитель видят своё</li>
+          <li>Форма для цеха на телефоне, уведомления в Telegram</li>
+        </ul>
+      </div>
+      <div class="level">
+        <span class="step">БЛОК 3 · 32:00–43:00</span>
+        <h3>ИИ-агент внутри приложения</h3>
+        <ul>
+          <li>Агент разбирает производственный план и предлагает, как сократить переналадки</li>
+          <li>Читает код и объясняет, как работает любой экран</li>
+          <li>Видит структуру базы, запросы и связи</li>
+          <li>Находит ошибки, меняет код и тестирует изменения</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="who-h">
+    <p class="eyebrow">Для кого</p>
+    <h2 class="title" id="who-h">Кому будет полезно</h2>
+    <div class="who">
+      <div><h3>Владельцам бизнеса</h3><p>Учёт держится на таблицах и на одном человеке, который в них разбирается.</p></div>
+      <div><h3>Руководителям отделов и производства</h3><p>Заказы, заявки и план живут в Excel, сводку собирают вручную.</p></div>
+      <div><h3>Тем, кто отвечает за автоматизацию</h3><p>Нужно быстро показать руководству, как будет выглядеть система.</p></div>
+      <div><h3>Тем, кто выбирает CRM или ERP</h3><p>Хочется увидеть систему под свой процесс до покупки готовой коробки.</p></div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="bring-h">
+    <div class="bring">
+      <div>
+        <p class="eyebrow">Ваша таблица в эфире</p>
+        <h2 class="title" id="bring-h">Пришлите свой Excel — соберём приложение из него</h2>
+        <p class="intro" style="margin:0">Одну из присланных таблиц возьмём для показа. Перед эфиром спросим согласие владельца; данные можно заменить на учебные.</p>
+      </div>
+      <ol>
+        <li>Запишитесь на вебинар через форму.</li>
+        <li>Ответьте на письмо-подтверждение и приложите таблицу.</li>
+        <li>Если выберем вашу — напишем до эфира и согласуем показ.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="next-h">
+    <p class="eyebrow">После вебинара</p>
+    <h2 class="title" id="next-h">Как сделать то же со своей таблицей</h2>
+    <div class="paths">
+      <div><b>Бесплатно</b><p>Отправьте Excel в <a href="https://t.me/Integrammbot">@Integrammbot</a> или через форму на <a href="/excel-to-app.html">странице Excel → приложение</a>. Через ~45 минут придёт ссылка на базу с вашими данными.</p></div>
+      <div><b>14 дней</b><p>Пробный период: работайте в получившемся приложении своей командой.</p></div>
+      <div><b>20 000 ₽</b><p>Разбор процесса: два интервью с сотрудниками и техническое задание на систему — роли, статусы, рабочие места, приёмка.</p></div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="faq-h">
+    <p class="eyebrow">Вопросы</p>
+    <h2 class="title" id="faq-h">Частые вопросы</h2>
+    <div class="faq">
+      <details><summary>Сколько стоит участие?</summary><p>Вебинар бесплатный. Нужна только регистрация — на почту придёт ссылка.</p></details>
+      <details><summary>Где проходит эфир?</summary><p>В Яндекс Телемосте. Он открывается в браузере на компьютере или телефоне, регистрироваться в нём не нужно.</p></details>
+      <details><summary>Нужно ли уметь программировать?</summary><p>Нет. Вебинар рассчитан на тех, кто работает с таблицами. Всё, что показываем, настраивается в самом приложении.</p></details>
+      <details><summary>Будет ли запись?</summary><p>Да. Запись и ссылки из эфира придут на почту всем зарегистрированным, в том числе тем, кто не смог подключиться.</p></details>
+      <details><summary>Что, если агент не успеет к 45-й минуте?</summary><p>Покажем такой же прогон, сделанный перед эфиром, по истории чата с ботом. Ссылку на базу из эфира пришлём письмом, когда агент закончит.</p></details>
+      <details><summary>Мою таблицу увидят все участники?</summary><p>Только если вы согласитесь. Перед эфиром напишем владельцу выбранной таблицы и согласуем показ; данные можно заменить на учебные.</p></details>
+    </div>
+  </section>
+
+  <section class="final">
+    <h2 class="title">17 декабря, 11:00 МСК — начинаем с вашей таблицы</h2>
+    <p class="intro" style="margin:0 auto 22px">Запишитесь, чтобы получить ссылку на эфир и запись.</p>
+    <a class="btn" href="#reg-card">Записаться бесплатно</a>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap" style="display:grid;gap:6px">
+    <div>Вопросы: <a href="mailto:care@integram.io">care@integram.io</a> · <a href="tel:+79955060167">+7 995 506-01-67</a> · <a href="https://t.me/qdmadept">Telegram</a></div>
+    <div>АО «Интеграм», ИНН 9716002710 · <a href="/">ideav.ru</a> · <a href="/privacy.html">Политика конфиденциальности</a></div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+  // Начало эфира — то же, что EFIR_DATE / EFIR_TIME в telegram-config.php на сервере
+  // и в файле календаря рядом со страницей. Меняется в трёх местах вместе.
+  var START = new Date('2026-12-17T11:00:00+03:00').getTime();
+  var count = document.getElementById('count');
+
+  function tick() {
+    var left = START - Date.now();
+    if (left <= 0) { count.hidden = true; return; }
+    count.hidden = false;
+    var m = Math.floor(left / 60000);
+    document.getElementById('c-d').textContent = String(Math.floor(m / 1440));
+    document.getElementById('c-h').textContent = String(Math.floor(m / 60) % 24);
+    document.getElementById('c-m').textContent = String(m % 60);
+  }
+  tick();
+  setInterval(tick, 30000);
+
+  // Приём регистрации — как на странице эфира ai-transform/efir.html:
+  // telegram-notify.php ведёт список участников, шлёт письмо и напоминания.
+  // У вошедших в Интеграм (cookie idb_*) капчи нет, остальным — SmartCaptcha.
+  var SITEKEY = 'ysc1_2EhhILbwBUoENgVrsbujEEPhih5dgPfh4Rs2WfImcd89ae95';
+  var hasIdb = document.cookie.split(';').some(function (c) { return c.trim().indexOf('idb_') === 0; });
+  var form = document.getElementById('reg');
+  var errBox = document.getElementById('err');
+  var captchaBox = document.getElementById('captcha-box');
+  var go = document.getElementById('go');
+  var widgetId = null;
+  var captchaToken = '';
+
+  function showErr(text) { errBox.textContent = text; errBox.className = 'msg err'; }
+
+  function initCaptcha() {
+    if (hasIdb || widgetId !== null || !window.smartCaptcha) return;
+    widgetId = window.smartCaptcha.render(captchaBox, {
+      sitekey: SITEKEY,
+      callback: function (token) { captchaToken = token; },
+      'expired-callback': function () { captchaToken = ''; },
+      'error-callback': function () { captchaToken = ''; }
+    });
+  }
+
+  if (hasIdb) {
+    captchaBox.style.display = 'none';
+  } else if (window.smartCaptcha) {
+    initCaptcha();
+  } else {
+    var s = document.createElement('script');
+    s.src = 'https://smartcaptcha.yandexcloud.net/captcha.js';
+    s.defer = true;
+    s.onload = initCaptcha;
+    document.head.appendChild(s);
+  }
+
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    errBox.className = 'msg';
+    var name = form.elements.name.value.trim();
+    var email = form.elements.email.value.trim();
+    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      showErr('Укажите имя и почту — на неё придёт ссылка на эфир.');
+      return;
+    }
+    if (!hasIdb && !captchaToken) {
+      showErr('Подтвердите, что вы не робот.');
+      return;
+    }
+    var payload = {
+      source: 'vebinar-excel',
+      name: name,
+      contact: email,
+      phone: form.elements.phone.value.trim(),
+      company: form.elements.company.value.trim(),
+      tool: form.elements.tool.value,
+      captcha_token: captchaToken
+    };
+    go.disabled = true;
+    fetch('/telegram-notify.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (r) {
+      return r.json().catch(function () { return null; });
+    }).then(function (res) {
+      if (!res || res.ok !== true) {
+        var e = new Error('bad response');
+        e.serverText = res && res.error;
+        throw e;
+      }
+      // Цель регистрации на эфир efir_reg — общая для эфиров; вебинар отличается параметром.
+      if (window.ym) ym(108758829, 'reachGoal', 'efir_reg', { webinar: 'excel' });
+      form.style.display = 'none';
+      document.getElementById('done').style.display = 'grid';
+      document.getElementById('done-note').textContent = 'Письмо со ссылкой на эфир уже летит на ' + email
+        + '. Хотите, чтобы на вебинаре собрали приложение из вашей таблицы? Ответьте на письмо и приложите файл.';
+    }).catch(function (e) {
+      go.disabled = false;
+      // Токен капчи одноразовый: сервер его уже проверил, для повтора нужен новый.
+      captchaToken = '';
+      if (widgetId !== null && window.smartCaptcha) window.smartCaptcha.reset(widgetId);
+      var fallback = 'Напишите нам: care@integram.io или +7 995 506-01-67 — запишем вручную.';
+      showErr(e && e.serverText ? e.serverText + ' ' + fallback : 'Не получилось отправить заявку. ' + fallback);
+    });
+  });
+})();
+</script>
+<script type="text/javascript">
+  (function(m,e,t,r,i,k,a){
+    m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+    m[i].l=1*new Date();
+    for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+    k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+  })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=108758829', 'ym');
+  ym(108758829, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+</body>
+</html>

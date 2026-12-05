@@ -23,3 +23,4 @@
 *.woff2 binary
 *.xlsx binary
 public/ai-transform/*.ics -text
+public/vebinar/*.ics -text
