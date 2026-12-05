@@ -15,7 +15,8 @@ test('условие о серверах сред: до 5, идентичны п
 
 test('карточка, окно и FAQ не противоречат условию', () => {
   const lic = SERVICES.find((s) => s.id === L.serviceId)
-  assert.ok(lic.features.some((f) => /до 5 серверов под среды/.test(f)))
+  // Владелец 06.12: в карточке пункта нет, условие живёт только в окне.
+  assert.ok(!lic.features.some((f) => /серверов под среды|коннектор/i.test(f)))
   const testFaq = L.faq.find((f) => /тестовый сервер/.test(f.q))
   assert.match(testFaq.a, /^Нет\./)
   assert.doesNotMatch(L.faq.map((f) => f.a).join(' '), /постоянный второй сервер требует второй лицензии/)
@@ -29,8 +30,20 @@ test('помощь и база знаний упоминают серверы с
   assert.match(kb, /до 5 серверов под другие среды/)
 })
 
-test('лендинг excel-to-app: в карточке лицензии есть пункт о серверах сред', () => {
+test('лендинг excel-to-app: в карточке лицензии нет пункта о серверах сред', () => {
   const src = readFileSync(new URL('../site-excel/src/content.ts', import.meta.url), 'utf8')
   const card = src.slice(src.indexOf("title: 'Локальная лицензия (on-premise)'"))
-  assert.match(card.slice(0, 800), /до 5 серверов под среды кроме прод/)
+  assert.doesNotMatch(card.slice(0, 800), /серверов под среды|Любые коннекторы/)
+})
+
+test('лендинг excel-to-app: «одну установку» в карточке лицензии открывает окно', () => {
+  const src = readFileSync(new URL('../site-excel/src/content.ts', import.meta.url), 'utf8')
+  const card = src.slice(src.indexOf("title: 'Локальная лицензия (on-premise)'")).slice(0, 800)
+  assert.match(card, /'Действует на одну установку'/)
+  assert.match(card, /scopeLink: true/)
+  const pricing = readFileSync(new URL('../site-excel/src/Pricing.tsx', import.meta.url), 'utf8')
+  assert.match(pricing, /plan\.scopeLink \? <LicenseScopeText/)
+  const dlg = readFileSync(new URL('../site-excel/src/LicenseScopeDialog.tsx', import.meta.url), 'utf8')
+  assert.match(dlg, /src\/data\/services\.mjs/)
+  assert.match(dlg, /L\.environments\.text/)
 })
