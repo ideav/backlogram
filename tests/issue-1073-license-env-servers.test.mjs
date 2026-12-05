@@ -28,3 +28,9 @@ test('помощь и база знаний упоминают серверы с
   const kb = readFileSync(new URL('../src/data/knowledgeBase.ts', import.meta.url), 'utf8')
   assert.match(kb, /до 5 серверов под другие среды/)
 })
+
+test('лендинг excel-to-app: в карточке лицензии есть пункт о серверах сред', () => {
+  const src = readFileSync(new URL('../site-excel/src/content.ts', import.meta.url), 'utf8')
+  const card = src.slice(src.indexOf("title: 'Локальная лицензия (on-premise)'"))
+  assert.match(card.slice(0, 800), /до 5 серверов под среды кроме прод/)
+})
