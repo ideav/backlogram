@@ -37,6 +37,16 @@ export const SERVICES: ServiceItem[]
 export const ORDER_STEPS: OrderStep[]
 /** Дата в формате YYYY-MM-DD для JSON-LD Offer.priceValidUntil. */
 export const PRICES_VALID_UNTIL: string
+
+export interface LicenseScope {
+  serviceId: string
+  phrase: string
+  title: string
+  lead: string
+  variants: { name: string; points: string[]; fit: string }[]
+  faq: { q: string; a: string }[]
+}
+export const LICENSE_SCOPE: LicenseScope
 /** Путь для Offer.url: `/#…` → якорь услуги на /uslugi.html. */
 export function offerPath(service: ServiceItem): string
 export function formatPrice(price: number): string

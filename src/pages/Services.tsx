@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { CheckCircle2, Clock, Send, Mail, Phone, ArrowRight } from 'lucide-react'
 import Breadcrumbs from '../components/Breadcrumbs'
 import CorporateOffer from '../components/CorporateOffer'
+import ServiceFeatureText from '../components/ServiceFeatureText'
 import { SERVICES_META, SERVICES, ORDER_STEPS, formatPrice } from '../data/services'
 import { PRIVACY_OPERATOR } from '../data/privacy'
 
@@ -89,7 +90,7 @@ export default function Services() {
                   {s.features.map((item, i) => (
                     <li key={i} className="flex items-center gap-3 text-sm text-slate-500 dark:text-slate-400">
                       <CheckCircle2 size={14} className="text-blue-500 shrink-0" />
-                      {item}
+                      <ServiceFeatureText serviceId={s.id} text={item} />
                     </li>
                   ))}
                 </ul>
