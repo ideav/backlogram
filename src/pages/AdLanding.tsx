@@ -66,6 +66,15 @@ function Hero({ lp, onCta }: { lp: AdLandingData; onCta: Cta }) {
             {lp.h1[0]}<br /><span className="text-sky-300">{lp.h1[1]}</span>
           </motion.h1>
           <p className="text-lg text-blue-50/90 leading-relaxed mb-8">{lp.lead}</p>
+          {lp.hooks && (
+            <ul className="grid gap-2 mb-8">
+              {lp.hooks.map((h) => (
+                <li key={h} className="flex items-start gap-2 font-semibold">
+                  <CheckCircle2 size={20} className="text-emerald-300 shrink-0 mt-0.5" aria-hidden="true" /> {h}
+                </li>
+              ))}
+            </ul>
+          )}
           <div className="flex flex-wrap gap-3 mb-8">
             <button type="button" onClick={() => onCta('hero')} className={BTN}>
               Получить демо за 45 минут <ArrowRight size={18} />
