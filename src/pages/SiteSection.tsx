@@ -4,6 +4,7 @@ import { ArrowRight, CheckCircle2, ExternalLink, Mail, MessageSquare } from 'luc
 import Breadcrumbs from '../components/Breadcrumbs'
 import LeadForm from '../components/LeadForm'
 import CorporateOffer from '../components/CorporateOffer'
+import ServiceFeatureText from '../components/ServiceFeatureText'
 import { SITE, SITE_SECTIONS, CLOUD_PLANS, CLOUD_NOTE, CONTACTS, siteSectionBySlug } from '../data/siteSections'
 import type { SectionBlock, SectionCase, SectionCta, SectionItem, SectionLink } from '../data/siteSections'
 import { SERVICES, formatPrice } from '../data/services'
@@ -165,7 +166,7 @@ function Pricing({ b }: { b: Extract<SectionBlock, { type: 'pricing' }> }) {
               <ul className="space-y-2 mb-6 flex-1">
                 {s.features.map((f) => (
                   <li key={f} className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
-                    <CheckCircle2 size={14} className="text-blue-500 mt-1 shrink-0" />{f}
+                    <CheckCircle2 size={14} className="text-blue-500 mt-1 shrink-0" /><span><ServiceFeatureText serviceId={s.id} text={f} /></span>
                   </li>
                 ))}
               </ul>
