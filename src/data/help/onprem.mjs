@@ -3,6 +3,8 @@
 // docs/kb/files.md («Задачи cron», «Обновление из репозитория»), index.php (LOGS_DIR, журналы
 // <db>_log.jsonl / <db>_sql.jsonl); страница ideav.ru/self-hosting.html; src/data/terms.mjs (п. 16),
 // src/data/partner-docs.mjs, src/data/home-faq.mjs; текст задачи #1419 (опыт эксплуатации с 2006 года).
+import { LICENSE_SCOPE } from '../services.mjs'
+
 export const SECTION = {
   id: 'onprem',
   title: 'Своя установка (on-premise)',
@@ -339,6 +341,7 @@ export const SECTION = {
       blocks: [
         { t: 'list', items: [
           'неограниченное количество записей и пользователей;',
+          'действует на одну установку — один сервер или один проект (см. ниже);',
           'полный функционал интеграций и любые коннекторы;',
           'подходит для требований информационной безопасности и импортозамещения.',
         ] },
@@ -346,6 +349,37 @@ export const SECTION = {
       links: [
         { href: '/knowledge-base/18-on-premise-procurement', text: 'База знаний: on-premise и реестр Минцифры' },
         { href: '/help.html#onprem-experts', text: 'Помощь: кто сопровождает платформу' },
+        { href: '/help.html#onprem-license-scope', text: 'Помощь: что покрывает одна лицензия' },
+      ],
+    },
+    {
+      id: 'onprem-license-scope',
+      title: 'Одна установка: сервер или проект',
+      ask: [
+        'на сколько серверов действует лицензия',
+        'можно ли поставить на второй сервер',
+        'установить в каждом филиале',
+      ],
+      tags: ['лицензия', 'on-premise', 'сервер', 'проект', 'филиалы', 'установка'],
+      level: 'start',
+      summary: 'Локальная лицензия действует на одну установку: один сервер с любым числом проектов или один проект на любом числе серверов.',
+      blocks: [
+        { t: 'p', text: LICENSE_SCOPE.lead.replace(/^[^.]*\.\s*/, '') },
+        { t: 'table', head: ['', ...LICENSE_SCOPE.variants.map((v) => v.name)], rows: [
+          ['Что покрывает', 'Все проекты и базы на одном сервере', 'Одну задачу на любом числе серверов'],
+          ['Пользователи и объём данных', 'Не ограничены', 'Не ограничены'],
+          ['Что за рамками', 'Второй сервер', 'Другой проект'],
+          ['Кому подходит', ...LICENSE_SCOPE.variants.map((v) => v.fit.replace(/^Подходит, когда /, 'Когда '))],
+        ] },
+        ...LICENSE_SCOPE.variants.flatMap((v) => [
+          { t: 'p', text: `Вариант «${v.name}»:` },
+          { t: 'list', items: v.points },
+        ]),
+        { t: 'table', head: ['Вопрос', 'Ответ'], rows: LICENSE_SCOPE.faq.map((f) => [f.q, f.a]) },
+      ],
+      links: [
+        { href: '/uslugi.html#license', text: 'Услуги и цены: локальная лицензия' },
+        { href: '/help.html#onprem-license', text: 'Помощь: локальная лицензия' },
       ],
     },
   ],
