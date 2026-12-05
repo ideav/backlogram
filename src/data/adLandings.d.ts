@@ -43,6 +43,8 @@ export interface AdLanding {
   kicker: string
   h1: [string, string]
   lead: string
+  /** Короткие «крючки» под лидом (триггерные фразы, python2node#1547). */
+  hooks?: string[]
   shot: { image: string; width: number; height: number; title: string }
   blocks: AdBlock[]
 }

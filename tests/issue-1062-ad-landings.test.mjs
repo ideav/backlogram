@@ -89,3 +89,15 @@ test('маршруты, сборка, подписи заявок; noindex-ст�
     assert.ok(!llms.includes(l.slug), `${l.slug} в llms.txt`)
   }
 })
+
+test('крючки первого экрана (python2node#1547): 2–4 коротких фразы, без процентов', () => {
+  const withHooks = AD_LANDINGS.filter((l) => l.hooks)
+  assert.ok(withHooks.length >= 5, 'варианты с триггерными фразами')
+  for (const l of withHooks) {
+    assert.ok(l.hooks.length >= 2 && l.hooks.length <= 4, `${l.id}: ${l.hooks.length} крючков`)
+    for (const h of l.hooks) {
+      assert.ok(h.length <= 48, `${l.id}: длинный крючок «${h}»`)
+      assert.doesNotMatch(h, /%/, `${l.id}: процент в крючке`)
+    }
+  }
+})
