@@ -27,7 +27,7 @@ test('кампания на каждый рекламный лендинг, по
   }
 })
 
-test('поиск, будни днём, оплата за ad_lp_cta 150 ₽, лимит 1000 ₽ в неделю', () => {
+test('поиск, ежедневно 7–23 мск, оплата за ad_lp_cta 150 ₽, лимит 1000 ₽ в неделю', () => {
   assert.equal(P.goalName, AD_GOAL)
   assert.equal(P.cpaRub, 150)
   assert.equal(P.weeklyRub, 1000)
@@ -35,6 +35,9 @@ test('поиск, будни днём, оплата за ad_lp_cta 150 ₽, ли
     assert.match(c.Name, /^Лендинг .+ поиск день$/)
     assert.equal(c.TextCampaign.BiddingStrategy.Network.BiddingStrategyType, 'SERVING_OFF')
     assert.equal(c.TextCampaign.BiddingStrategy.Search.BiddingStrategyType, 'PAY_FOR_CONVERSION')
+    assert.equal(c.TimeZone, 'Europe/Moscow')
+    const hours = Array.from({ length: 24 }, (_, h) => (h >= 7 && h < 23 ? 100 : 0)).join(',')
+    assert.deepEqual(c.TimeTargeting.Schedule.Items, [1, 2, 3, 4, 5, 6, 7].map(d => `${d},${hours}`))
   }
 })
 

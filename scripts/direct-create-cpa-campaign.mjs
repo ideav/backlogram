@@ -460,7 +460,7 @@ PROFILES.solutions = {
  * на каждую из девяти страниц, одна группа с длинным хвостом фраз — такие запросы
  * дешевле общих. Платим за ad_lp_cta — нажатие кнопки заявки или отправку формы
  * человеком (src/lib/humanGoal.ts; бот уходит в ad_lp_cta_blocked). Только поиск,
- * будни днём. Без imagesDir: картинка объявлению на поиске не нужна.
+ * ежедневно 7:00–23:00 мск (решение владельца 05.12.2026). Без imagesDir: картинка объявлению на поиске не нужна.
  */
 PROFILES.ad = {
   title: 'Лендинг',
@@ -475,8 +475,8 @@ PROFILES.ad = {
   campaignPerGroup: true,
   places: ['search'],
   shifts: ['day'],
-  days: [1, 2, 3, 4, 5],
-  dayHours: { from: 8, to: 20 },
+  days: [1, 2, 3, 4, 5, 6, 7],
+  dayHours: { from: 7, to: 23 },
   keywordFiles: [marketing('ad-landings.keywords.json')],
   adsFile: marketing('ad-landings.ads.json'),
   negativesFile: marketing('ad-landings.negatives.json'),
