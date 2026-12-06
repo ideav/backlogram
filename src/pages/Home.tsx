@@ -34,16 +34,18 @@ const ROUTE_ICONS = { excel: FileSpreadsheet, business: Briefcase, developer: Co
 export const MOVED_ANCHORS: Record<string, string> = {
   'excel-promo': '/zamena-excel.html',
   problem: '/avtomatizaciya-biznesa.html#problem',
-  'for-whom': '/avtomatizaciya-biznesa.html#for-whom',
-  process: '/avtomatizaciya-biznesa.html#pilot',
+  'for-whom': '/avtomatizaciya-biznesa.html#cases',
+  // crm#5954: #pilot и #team сняты — схема работы теперь в #problem.
+  process: '/avtomatizaciya-biznesa.html#problem',
   analysts: '/zamena-excel.html#no-code',
-  ai: '/avtomatizaciya-biznesa.html#ai',
+  // crm#5954: #ai и #integration слиты в блок «Технологии, интеграции и безопасность».
+  ai: '/avtomatizaciya-biznesa.html#integration',
   integration: '/avtomatizaciya-biznesa.html#integration',
   cases: '/avtomatizaciya-biznesa.html#cases',
   'project-types': '/avtomatizaciya-biznesa.html#project-types',
   solutions: '/zamena-excel.html#solutions',
   pricing: '/avtomatizaciya-biznesa.html#pricing',
-  team: '/avtomatizaciya-biznesa.html#team',
+  team: '/avtomatizaciya-biznesa.html#problem',
   try: '/razrabotchikam.html#start',
   'cloud-tariffs': '/zamena-excel.html#pricing',
 }

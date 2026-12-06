@@ -71,7 +71,8 @@ export const footerNavGroups = [
       { name: 'Технология', href: '/#technology' },
       // #827: схема работы и примеры переехали в раздел «Автоматизация бизнеса»,
       // цены — в разделы и на /uslugi.html.
-      { name: 'Схема работы', href: '/avtomatizaciya-biznesa.html#pilot' },
+      // crm#5954: схема работы — три шага #problem (блок #pilot снят).
+      { name: 'Схема работы', href: '/avtomatizaciya-biznesa.html#problem' },
       { name: 'Примеры', href: '/avtomatizaciya-biznesa.html#cases' },
       // #578: каталог услуг с ценами — сигнал «сайта услуг» для Яндекса.
       { name: 'Услуги и цены', href: '/uslugi.html' },

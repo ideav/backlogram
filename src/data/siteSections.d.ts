@@ -43,6 +43,24 @@ interface BlockBase {
 export type SectionBlock =
   | (BlockBase & { type: 'features'; items: SectionItem[]; note?: string })
   | (BlockBase & { type: 'steps'; steps: { title: string; text: string }[]; result?: string })
+  // crm#5954: плитки «иконка + название + стрелка»; описание — для пререндера.
+  | (BlockBase & {
+      type: 'tiles'
+      items: (SectionItem & { icon: 'users' | 'headset' | 'database' | 'panel' | 'chart' | 'box' | 'coins' | 'doc' | 'idcard'; href: string })[]
+    })
+  // crm#5954: карточки с иллюстрациями + плашка реестра ПО.
+  | (BlockBase & {
+      type: 'tech'
+      cards: { art: 'integrations' | 'hosting' | 'security' | 'ai'; title: string; text: string; href?: string; linkText?: string }[]
+      registry: { title: string; text: string; href: string }
+    })
+  // #1095: шаги с иллюстрациями и полоса выгод под ними.
+  | (BlockBase & {
+      type: 'flow'
+      steps: { art: 'brief' | 'build' | 'result'; title: string; text: string }[]
+      gainsTitle: string
+      gains: { icon: 'calendar' | 'sliders' | 'brain'; title: string; text?: string }[]
+    })
   | (BlockBase & { type: 'cases'; cases: SectionCase[] })
   | (BlockBase & { type: 'industries'; tags: string[]; items: SectionItem[] })
   | (BlockBase & { type: 'usecases' })
@@ -81,7 +99,10 @@ export interface SiteSection {
   /** Необязательная третья кнопка hero (#1026). */
   cta3?: SectionCta
   blocks: SectionBlock[]
-  faq: { q: string; a: string }[]
+  /** Подзаголовок FAQ (crm#5954). */
+  faqLead?: string
+  /** list/after — маркированный список и абзац после него; icon — фирменная метка вопроса (crm#5954). */
+  faq: { q: string; a: string; list?: string[]; after?: string; icon?: 'ai' | 'qdm' }[]
 }
 
 export const SITE: string
