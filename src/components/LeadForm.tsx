@@ -62,9 +62,11 @@ type LeadFormProps = {
   submitLabel?: string
   taskPlaceholder?: string
   successText?: string
+  // Текст для поля «Задача» (например, итог калькулятора): подставляется при смене nonce.
+  prefill?: { text: string; nonce: number }
 }
 
-export default function LeadForm({ source, serverSource, onSent, submitLabel, taskPlaceholder, successText }: LeadFormProps) {
+export default function LeadForm({ source, serverSource, onSent, submitLabel, taskPlaceholder, successText, prefill }: LeadFormProps) {
   const [formState, setFormState] = React.useState<FormState>('idle')
   const [errorMsg, setErrorMsg]   = React.useState('')
   const [consentChecked, setConsentChecked] = React.useState(false)
@@ -75,6 +77,13 @@ export default function LeadForm({ source, serverSource, onSent, submitLabel, ta
   const captchaContainerRef = React.useRef<HTMLDivElement>(null)
   const captchaWidgetIdRef = React.useRef<number | null>(null)
   const fileInputRef = React.useRef<HTMLInputElement>(null)
+  const taskRef = React.useRef<HTMLTextAreaElement>(null)
+
+  React.useEffect(() => {
+    if (!prefill || !taskRef.current) return
+    taskRef.current.value = prefill.text
+    setIsCaptchaRequested(true)
+  }, [prefill?.nonce])
 
   function addFiles(list: FileList | null) {
     if (!list || list.length === 0) return
@@ -198,6 +207,7 @@ export default function LeadForm({ source, serverSource, onSent, submitLabel, ta
           <div className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl focus-within:border-blue-500 transition-all overflow-hidden">
             <textarea
               name="task"
+              ref={taskRef}
               rows={6}
               onInput={() => setIsCaptchaRequested(true)}
               className="w-full bg-transparent px-4 pt-3 pb-1 text-slate-800 dark:text-slate-100 outline-none resize-none block"

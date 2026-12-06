@@ -152,6 +152,7 @@ export const staticExtraLinks = [
   { name: 'Финансовый учёт', href: '/finansovyy-uchet.html' },
   { name: 'Кадровый учёт', href: '/kadrovyy-uchet.html' },
   { name: 'CRM: учёт клиентов', href: '/crm-uchet-klientov.html' },
+  { name: 'Переезд с Битрикс24', href: '/pereezd-s-bitrix24.html' },
   { name: 'Учёт договоров', href: '/uchet-dogovorov.html' },
   { name: 'Управленческий учёт', href: '/upravlencheskiy-uchet.html' },
   { name: 'Движение ТМЦ и ДС', href: '/dvizhenie-tmc-i-ds.html' },
