@@ -16,6 +16,7 @@ import { SECTION as automation } from './help/automation.mjs'
 import { SECTION as api } from './help/api.mjs'
 import { SECTION as recipes } from './help/recipes.mjs'
 import { SECTION as onprem } from './help/onprem.mjs'
+import { SECTION as architecture } from './help/architecture.mjs'
 // Приёмы из рабочих баз (backlogram#955), обезличенные; разложены по id раздела.
 import { PRACTICE } from './help/practice.mjs'
 
@@ -35,7 +36,7 @@ export const HELP_META = {
   // Даты для datePublished/dateModified и строки «Обновлено» (backlogram#959):
   // updated двигать при содержательной правке разделов, не при каждой сборке.
   published: '2026-11-21',
-  updated: '2026-11-27',
+  updated: '2026-12-06',
   // До ~158 символов — пиксельный лимит сниппета (issue #516).
   description:
     'Как сделать в Интеграме (Integram) структуру, запросы, шаблоны, роли, кнопки и интеграции — по шагам, с примерами. Консультант и поиск по всем приёмам.',
@@ -90,6 +91,11 @@ const SECTION_SEO = {
     description:
       'API Интеграма (Integram): первый вызов, токен для интеграции, чтение и запись записей, коннекторы к Битрикс24, 1С и Google Sheets, ИИ-агенты — по шагам.',
   },
+  architecture: {
+    pageTitle: 'Как строить приложение в Интеграме правильно: правила',
+    description:
+      'Правила для приложений на Интеграме (Integram): не все записи в списке, фильтр и сортировка в запросе, задвоенные суммы, ошибки, пакетная запись, права.',
+  },
   onprem: {
     pageTitle: 'Своя установка Интеграма (on-premise): договор, бэкапы',
     description:
@@ -101,7 +107,7 @@ const SECTION_SEO = {
 export const helpSectionPath = (id) => `/help/${id}.html`
 
 /** Порядок разделов. Рецепты — первыми: с них начинают на встрече. */
-const ORDER = [recipes, structure, data, queries, templater, access, automation, api, onprem]
+const ORDER = [recipes, structure, data, queries, templater, access, automation, api, architecture, onprem]
 
 /** id раздела, которому принадлежит якорь (id приёма начинается с «<раздел>-»), или null. */
 export function helpSectionOf(anchor) {
