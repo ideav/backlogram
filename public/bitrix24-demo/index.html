@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Как будет выглядеть ваш Битрикс24 в Integram — демо | Интеграм</title>
+<meta name="description" content="Подключите свой Битрикс24 по входящему вебхуку или откройте демо-данные: канбан по воронкам, графики, сводная таблица и ИИ-консультант. Данные идут прямо в ваш браузер, на сервер ничего не передаётся.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://ideav.ru/bitrix24-demo/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Как будет выглядеть ваш Битрикс24 в Integram">
+<meta property="og:description" content="Демо переезда с Битрикс24: канбан, аналитика, сводная таблица, ИИ-консультант. Данные остаются в вашем браузере.">
+<meta property="og:url" content="https://ideav.ru/bitrix24-demo/">
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <a class="logo" href="https://ideav.ru/" aria-label="Интеграм — на главную">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="#1f56c4"/><path d="M8 7h10M13 7v12M8 19h10" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>
+      <span>Интеграм</span>
+    </a>
+    <a class="btn btn-cta" id="cta-top" href="/pereezd-s-bitrix24.html#zayavka" data-from="top">Перенести по-настоящему</a>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+
+  <!-- Старт -->
+  <section id="view-start" class="view">
+    <p class="kicker">Демо переезда с Битрикс24</p>
+    <h1>Как будет выглядеть ваш Битрикс24 в Integram</h1>
+    <p class="lead">Воронки, сделки, графики и сводные таблицы — за минуту и без регистрации. Посмотрите на демо-данных или подключите свой портал: покажем ваши сделки в новом интерфейсе.</p>
+
+    <div class="privacy" role="note">
+      <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5l-8-3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <p>Данные идут из вашего Битрикс24 прямо в этот браузер. На сервер ideav.ru ничего не передаётся и не сохраняется. Закроете вкладку — данные исчезнут. Вебхук можно удалить сразу после просмотра.</p>
+    </div>
+
+    <div class="fork">
+      <button type="button" class="card" id="pick-webhook">
+        <span class="card-ico">🔌</span>
+        <strong>Подключить свой Битрикс24</strong>
+        <span>Вставьте адрес входящего вебхука — загрузим воронки, сделки, контакты, компании, сотрудников и задачи. Только чтение.</span>
+        <span class="card-go">Подключить →</span>
+      </button>
+      <button type="button" class="card" id="pick-sample">
+        <span class="card-ico">✨</span>
+        <strong>Посмотреть на демо-данных</strong>
+        <span>Вымышленная компания: 3 воронки, около 400 сделок за год, 7 менеджеров. Откроется сразу.</span>
+        <span class="card-go">Открыть демо →</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Подключение -->
+  <section id="view-connect" class="view" hidden>
+    <button type="button" class="back" data-back>← Назад</button>
+    <h2>Подключение Битрикс24</h2>
+    <div class="privacy small" role="note"><p>Адрес вебхука не отправляется на наш сервер и нигде не сохраняется: запросы идут из вашего браузера напрямую в ваш портал.</p></div>
+    <div class="connect-grid">
+      <ol class="steps">
+        <li>В Битрикс24 откройте <b>Разработчикам → Другое → Входящий вебхук</b>.</li>
+        <li>Нажмите «Добавить вебхук» и в блоке «Назначить права» отметьте <b>crm</b>, <b>task</b> и <b>user</b> (достаточно чтения).</li>
+        <li>Скопируйте «URL для вызова REST» — адрес вида <code>https://ваш-портал.bitrix24.ru/rest/1/xxxxxxxx/</code> — и вставьте ниже.</li>
+        <li>Когда посмотрите демо, удалите вебхук в том же разделе.</li>
+      </ol>
+      <div class="panel">
+        <div id="webhook-form">
+          <label for="webhook-url">Адрес входящего вебхука</label>
+          <div class="pw">
+            <input id="webhook-url" type="password" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://ваш-портал.bitrix24.ru/rest/1/xxxxxxxx/" aria-describedby="webhook-err">
+            <button type="button" class="btn btn-ghost" id="webhook-toggle" aria-pressed="false">показать</button>
+          </div>
+          <p class="err" id="webhook-err" role="alert" hidden></p>
+          <button type="button" class="btn btn-primary" id="webhook-go">Загрузить данные</button>
+        </div>
+        <p class="note">Вебхук создаёт администратор портала или сотрудник с разрешением «Интеграции» (Настройки → Безопасность). Если раздела «Разработчикам» нет — обратитесь к администратору.</p>
+        <p class="note">Читаем только: списки воронок, стадий, сделок, лидов, контактов, компаний, сотрудников и задач. Ничего не создаём и не меняем. Загружаем до 5 000 сделок; запросы идут не чаще 2 в секунду, поэтому большой портал грузится минуту-две.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Загрузка -->
+  <section id="view-loading" class="view" hidden>
+    <h2>Загружаем данные из Битрикс24…</h2>
+    <p class="note">Данные попадают только в эту вкладку. Не закрывайте её до конца загрузки.</p>
+    <ul class="progress" id="progress"></ul>
+    <p class="wait" id="wait-note" hidden></p>
+    <p class="err" id="load-err" role="alert" hidden></p>
+    <div class="row">
+      <button type="button" class="btn btn-ghost" id="load-cancel">Отменить</button>
+      <button type="button" class="btn btn-primary" id="load-retry" hidden>Вернуться к вводу адреса</button>
+    </div>
+  </section>
+
+  <!-- Приложение -->
+  <section id="view-app" class="view" hidden>
+    <div class="appbar">
+      <span class="badge" id="data-badge"></span>
+      <span class="appnote" id="data-note"></span>
+      <button type="button" class="btn btn-ghost sm" id="reset">Выбрать другие данные</button>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Разделы демо">
+      <button type="button" role="tab" data-tab="kanban" aria-selected="true">Канбан</button>
+      <button type="button" role="tab" data-tab="charts" aria-selected="false">Аналитика</button>
+      <button type="button" role="tab" data-tab="pivot" aria-selected="false">Сводная таблица</button>
+      <button type="button" role="tab" data-tab="ai" aria-selected="false">ИИ-консультант</button>
+    </nav>
+    <div id="tab-kanban" class="tabpane" role="tabpanel"></div>
+    <div id="tab-charts" class="tabpane" role="tabpanel" hidden></div>
+    <div id="tab-pivot" class="tabpane" role="tabpanel" hidden></div>
+    <div id="tab-ai" class="tabpane" role="tabpanel" hidden></div>
+    <aside class="cta-box">
+      <div><strong>Понравилось?</strong> Перенесём ваш Битрикс24 в Integram по-настоящему: с историей, файлами и правами доступа.</div>
+      <a class="btn btn-primary" id="cta-bottom" href="/pereezd-s-bitrix24.html#zayavka" data-from="bottom">Перенести по-настоящему</a>
+    </aside>
+  </section>
+</main>
+
+<dialog id="move-dlg">
+  <form method="dialog" id="move-form">
+    <h3>Перенести сделку</h3>
+    <p class="dlg-title" id="move-title"></p>
+    <label>Воронка <select id="move-pipe"></select></label>
+    <label>Стадия <select id="move-stage"></select></label>
+    <p class="note">В демо изменения не сохраняются и в Битрикс24 не пишутся — сделка переедет только на этой странице.</p>
+    <div class="row">
+      <button type="button" class="btn btn-ghost" id="move-cancel">Отмена</button>
+      <button type="submit" class="btn btn-primary" value="ok">Перенести</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="sample-data.js"></script>
+<script src="analytics.js"></script>
+<script src="bitrix.js"></script>
+<script src="app.js"></script>
+<script>
+  /* Метрика без Вебвизора: webvisor:false — поле вебхука и данные портала не записываются. */
+  (function(m,e,t,r,i,k,a){
+    m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+    m[i].l=1*new Date();
+    for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+    k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+  })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=108758829', 'ym');
+  ym(108758829, 'init', {ssr:true, webvisor:false, clickmap:false, trackLinks:true, accurateTrackBounce:true, referrer: document.referrer, url: location.href});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/108758829" style="position:absolute; left:-9999px;" alt=""></div></noscript>
+</body>
+</html>
