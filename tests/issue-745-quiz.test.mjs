@@ -22,6 +22,7 @@ import {
   USER_COUNTS,
   FEATURES,
   analyzeEstimate,
+  ESTIMATE_TIERS,
 } from '../src/data/quizCalc.mjs'
 
 // fileURLToPath, а не url.pathname: pathname на Windows даёт «/C:/…» и ломает resolve.
@@ -63,23 +64,57 @@ test('hero несёт призыв из задачи «в 4 раза дешев�
   assert.match(out, /<h1>[^<]*в[\u00A0 ]4[\u00A0 ]раза дешевле и быстрее заказной разработки<\/h1>/)
 })
 
-// ── 2. Логика оценки: пороги и вилки из заготовки ────────────────────────
-test('analyzeEstimate: минимум — Базовый, обвеска с крупной командой — Расширенный', () => {
+// ── 2. Логика оценки: рыночные вилки (python2node#1567) ──────────────────
+test('analyzeEstimate: голая система — Старт, типовой проект — Стандарт, всё сразу — Индивидуальный', () => {
   const base = analyzeEstimate({ systemType: SYSTEM_TYPES[0].value, userCount: '1', features: [] })
-  assert.equal(base.category, 'Базовый')
-  assert.match(base.cost, /75 000/)
+  assert.equal(base.category, 'Старт')
+  assert.match(base.cost, /90 000/)
 
-  // Между ними: CRM + личные кабинеты — уже Стандарт (порог 5 сущностей/2 форм).
-  const mid = analyzeEstimate({ systemType: 'Учет клиентов (CRM)', userCount: '1', features: ['Личные кабинеты для входа (логин/пароль)'] })
+  // Типовой заказ: CRM с кабинетами и уведомлениями — в середине рынка.
+  const mid = analyzeEstimate({
+    systemType: 'Учет клиентов (CRM)',
+    userCount: '2-10',
+    features: ['Личные кабинеты для входа (логин/пароль)', 'Автоматические уведомления (Email / Telegram)'],
+  })
   assert.equal(mid.category, 'Стандарт')
+  assert.match(mid.cost, /150 000 – 250 000/)
+
+  // Таблицы и файлы есть на платформе из коробки — цену не двигают.
+  const boxed = analyzeEstimate({
+    systemType: SYSTEM_TYPES[0].value,
+    features: ['Таблицы с поиском, сортировкой и фильтрами', 'Возможность загружать/скачивать файлы'],
+  })
+  assert.equal(boxed.category, 'Старт')
 
   const heavy = analyzeEstimate({
-    systemType: SYSTEM_TYPES[0].value,
+    systemType: 'Склад, заказы, поставщики',
     userCount: USER_COUNTS[3].value,
     features: FEATURES.map((f) => f.value),
   })
-  assert.equal(heavy.category, 'Расширенный')
+  assert.equal(heavy.category, 'Индивидуальный')
   assert.ok(heavy.features.length <= 5, 'список функций в результате не раздувается')
+})
+
+test('analyzeEstimate: размер команды на цену не влияет', () => {
+  for (const t of SYSTEM_TYPES) {
+    const cats = USER_COUNTS.map(
+      (u) => analyzeEstimate({ systemType: t.value, userCount: u.value, features: [FEATURES[0].value] }).category,
+    )
+    assert.equal(new Set(cats).size, 1, `«${t.label}»: категория зависит от размера команды`)
+  }
+})
+
+test('analyzeEstimate: вилки идут по возрастанию и все достижимы', () => {
+  const seen = new Set()
+  for (const t of SYSTEM_TYPES) {
+    for (let mask = 0; mask < 1 << FEATURES.length; mask++) {
+      const features = FEATURES.filter((_, i) => (mask >> i) & 1).map((f) => f.value)
+      seen.add(analyzeEstimate({ systemType: t.value, features }).category)
+    }
+  }
+  assert.deepEqual([...seen].sort(), ESTIMATE_TIERS.map((t) => t.category).sort())
+  const lows = ESTIMATE_TIERS.map((t) => Number(t.cost.match(/\d[\d ]*/)[0].replace(/ /g, '')))
+  assert.deepEqual(lows, [...lows].sort((a, b) => a - b))
 })
 
 test('каждый вариант вопросов несёт ключевое слово, по которому считает оценка', () => {
