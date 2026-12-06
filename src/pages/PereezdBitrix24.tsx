@@ -39,6 +39,51 @@ function setMeta(selector: string, attr: 'name' | 'property', key: string, conte
   el.setAttribute('content', content)
 }
 
+// Картинка hero (crm#5950): экран CRM Интеграма в рамке окна, слева в него «въезжают» данные из Битрикс24.
+// Скриншот — обрезка public/uc-crm.png; карточки — HTML, чтобы работали тёмная тема и типографика.
+const MOVED = ['Клиенты и компании', 'Сделки и воронки', 'История и задачи']
+
+function HeroArt() {
+  return (
+    <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15 }}
+      className="relative mx-auto w-full max-w-xl lg:max-w-none pl-6 sm:pl-10 pb-8" aria-hidden="true">
+      <div className="absolute -inset-6 -z-10 rounded-[3rem] bg-gradient-to-br from-blue-500/20 via-indigo-500/10 to-sky-400/20 blur-2xl" />
+      <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white shadow-2xl shadow-blue-900/15 lg:[transform:perspective(1600px)_rotateY(-8deg)_rotateX(3deg)]">
+        <div className="flex items-center gap-1.5 px-3 py-2 bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+          <span className="w-2.5 h-2.5 rounded-full bg-red-400" />
+          <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+          <span className="ml-3 flex-1 truncate rounded-md bg-white dark:bg-slate-950 px-2 py-0.5 text-[11px] text-slate-400">ideav.ru/ваша-crm</span>
+        </div>
+        <img src="/pereezd-hero.webp" width={1000} height={678} alt="" loading="eager" decoding="async" className="block w-full h-auto" />
+      </div>
+
+      <div className="absolute left-0 top-8 sm:top-10 w-48 sm:w-56 p-3 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-xl">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Из Битрикс24</p>
+        <ul className="space-y-1.5">
+          {MOVED.map((m) => (
+            <li key={m} className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">
+              <CheckCircle2 size={16} className="shrink-0 text-emerald-500" />{m}
+            </li>
+          ))}
+        </ul>
+        <div className="mt-3 h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+          <motion.div initial={{ width: '8%' }} animate={{ width: '100%' }} transition={{ duration: 1.6, delay: 0.4, ease: 'easeOut' }}
+            className="h-full rounded-full bg-gradient-to-r from-blue-500 to-emerald-500" />
+        </div>
+      </div>
+
+      <div className="absolute right-2 sm:right-4 bottom-0 flex items-center gap-3 px-4 py-3 rounded-2xl bg-blue-600 text-white shadow-xl shadow-blue-600/30">
+        <ArrowRight size={20} className="shrink-0" />
+        <div>
+          <p className="text-sm font-bold leading-tight">Перенос данных бесплатно</p>
+          <p className="text-xs text-blue-100 leading-tight">ничего не выбрасываем</p>
+        </div>
+      </div>
+    </motion.div>
+  )
+}
+
 // Сегменты столбцов: Б24 — серые, Integram — синие; подписи строк даёт таблица рядом.
 const SEG_B24 = ['#475569', '#64748b', '#94a3b8', '#cbd5e1']
 const SEG_IG = ['#1d4ed8', '#2563eb', '#60a5fa', '#bfdbfe']
@@ -112,7 +157,8 @@ export default function PereezdBitrix24() {
   return (
     <div className="overflow-hidden">
       <section className="pt-28 pb-12 lg:pt-36 lg:pb-14 border-b border-slate-200 dark:border-slate-900">
-        <div className={WRAP}>
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid gap-12 lg:gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] items-center">
+        <div>
           <p className="text-sm font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-3">{PEREZD_SEO.kicker}</p>
           <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
             className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight mb-5">
@@ -125,6 +171,8 @@ export default function PereezdBitrix24() {
             <a href="#kalkulyator" className={BTN}>Посчитать экономию <ArrowRight size={18} /></a>
             <a href={PEREZD_DEMO_URL} onClick={onDemo} className={BTN2}>Посмотреть на своих данных</a>
           </div>
+        </div>
+        <HeroArt />
         </div>
       </section>
 
