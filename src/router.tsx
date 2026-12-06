@@ -11,6 +11,7 @@ import App from './App'
 // Главная и layout грузятся сразу (самый частый вход). Остальные страницы —
 // по требованию (code-splitting), чтобы начальный бандл не тянул код всех
 // разделов и первый экран открывался быстрее (issue #451).
+const PereezdBitrix24 = lazy(() => import('./pages/PereezdBitrix24'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 const Success = lazy(() => import('./pages/Success'))
 const Fail = lazy(() => import('./pages/Fail'))
@@ -116,6 +117,14 @@ export const router = createBrowserRouter([
       {
         path: 'informatsionnaya-sistema',
         element: <InformationSystem />,
+      },
+      {
+        path: 'pereezd-s-bitrix24.html',
+        element: <PereezdBitrix24 />,
+      },
+      {
+        path: 'pereezd-s-bitrix24',
+        element: <PereezdBitrix24 />,
       },
       {
         path: 'sravnenie-s-bitrix-amocrm.html',

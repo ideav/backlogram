@@ -1,0 +1,331 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { motion } from 'framer-motion'
+import { ArrowRight, CheckCircle2, ExternalLink, PlugZap, ShieldCheck } from 'lucide-react'
+import LeadForm from '../components/LeadForm'
+import { reachGoal } from '../lib/metrika'
+import { LOSS_EMAIL, LOSS_PHONE } from '../data/lossLandings'
+import {
+  B24_PRICES_DATE, B24_PRICES_URL, COMPLAINTS, COMPLAINT_SOURCES, FAQ, INCLUDED, MODULES, MODULES_PRICE_NOTE,
+  PEREZD_DEMO_URL, PEREZD_PATH, PEREZD_RELATED, PEREZD_SEO, PEREZD_SITE, PEREZD_SOURCE, PEREZD_TIERS, PEREZD_TIERS_NOTE,
+} from '../data/pereezd'
+import {
+  CONNECTOR_PRICE, MESSENGER_MODULE_PRICE, PLANS, YEAR_DISCOUNT, computePereezd, defaultInput, formatRub, num,
+  planById, summaryText, timesLabel,
+} from '../lib/pereezdCalc'
+import type { PereezdInput } from '../lib/pereezdCalc'
+
+/**
+ * Лендинг «Переезд с Битрикс24» (ideav/crm#5944, эпик #5942): калькулятор полной стоимости владения,
+ * тарифы «Переезд», жалобы на Б24 с источниками, FAQ, заявка (#zayavka) и ссылка на демо миграции.
+ * Тексты — в src/data/pereezd.mjs (их же берёт пререндер), арифметика — в src/lib/pereezdCalc.mjs.
+ */
+
+const SECTION = 'py-14 border-b border-slate-200 dark:border-slate-900'
+const WRAP = 'max-w-5xl mx-auto px-4 sm:px-6 lg:px-8'
+const H2 = 'text-2xl md:text-3xl font-bold mb-8'
+const CARD = 'p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 shadow-sm dark:shadow-none'
+const BTN = 'inline-flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-lg shadow-blue-600/20 transition-all'
+const BTN2 = 'inline-flex items-center justify-center gap-2 px-6 py-3 border border-blue-500/40 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30 font-bold rounded-xl transition-all'
+const INPUT = 'w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 outline-none focus:border-blue-500'
+const LABEL = 'block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5'
+
+function setMeta(selector: string, attr: 'name' | 'property', key: string, content: string) {
+  let el = document.head.querySelector<HTMLMetaElement>(selector)
+  if (!el) {
+    el = document.createElement('meta')
+    el.setAttribute(attr, key)
+    document.head.appendChild(el)
+  }
+  el.setAttribute('content', content)
+}
+
+// Сегменты столбцов: Б24 — серые, Integram — синие; подписи строк даёт таблица рядом.
+const SEG_B24 = ['#475569', '#64748b', '#94a3b8', '#cbd5e1']
+const SEG_IG = ['#1d4ed8', '#2563eb', '#60a5fa', '#bfdbfe']
+
+function Chart({ b24, ig, max }: { b24: { label: string; value: number }[]; ig: { label: string; value: number }[]; max: number }) {
+  const H = 220
+  const barW = 90
+  const scale = max > 0 ? (H - 20) / max : 0
+  const col = (rows: { label: string; value: number }[], x: number, colors: string[]) => {
+    let y = H
+    return rows.map((r, i) => {
+      const h = r.value * scale
+      y -= h
+      return h > 0 ? <rect key={i} x={x} y={y} width={barW} height={h} fill={colors[i]}><title>{`${r.label}: ${formatRub(r.value)}/мес`}</title></rect> : null
+    })
+  }
+  const total = (rows: { value: number }[]) => rows.reduce((a, r) => a + r.value, 0)
+  return (
+    <svg viewBox={`0 0 340 ${H + 40}`} role="img" aria-label="Столбчатая диаграмма: стоимость в месяц, Битрикс24 и Integram" className="w-full max-w-md mx-auto">
+      <g transform="translate(0 20)">
+        {col(b24, 40, SEG_B24)}
+        {col(ig, 200, SEG_IG)}
+        <line x1="20" x2="320" y1={H} y2={H} stroke="#94a3b8" strokeWidth="1" />
+        <text x={85} y={H + 18} textAnchor="middle" fontSize="12" fill="currentColor">Битрикс24</text>
+        <text x={245} y={H + 18} textAnchor="middle" fontSize="12" fill="currentColor">Integram</text>
+        <text x={85} y={H - total(b24) * scale - 6} textAnchor="middle" fontSize="12" fontWeight="700" fill="currentColor">{formatRub(total(b24))}</text>
+        <text x={245} y={H - total(ig) * scale - 6} textAnchor="middle" fontSize="12" fontWeight="700" fill="currentColor">{formatRub(total(ig))}</text>
+      </g>
+    </svg>
+  )
+}
+
+export default function PereezdBitrix24() {
+  useEffect(() => {
+    document.title = PEREZD_SEO.title
+    setMeta('meta[name="description"]', 'name', 'description', PEREZD_SEO.description)
+    setMeta('meta[property="og:title"]', 'property', 'og:title', PEREZD_SEO.title)
+    let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+    if (!link) {
+      link = document.createElement('link')
+      link.setAttribute('rel', 'canonical')
+      document.head.appendChild(link)
+    }
+    link.setAttribute('href', `${PEREZD_SITE}${PEREZD_PATH}`)
+  }, [])
+
+  const [input, setInput] = useState<PereezdInput>(() => defaultInput('standard'))
+  const [prefill, setPrefill] = useState<{ text: string; nonce: number }>({ text: '', nonce: 0 })
+  const calcSent = useRef(false)
+  const r = useMemo(() => computePereezd(input), [input])
+
+  const change = (patch: Partial<PereezdInput>) => {
+    if (!calcSent.current) {
+      calcSent.current = true
+      reachGoal('pereezd_calc', { plan: String(patch.plan ?? input.plan) })
+    }
+    setInput((v) => ({ ...v, ...patch }))
+  }
+  const onPlan = (id: string) => change({ plan: id, market: planById(id).market })
+
+  const onGetCalc = () => {
+    setPrefill((p) => ({ text: summaryText(input, r), nonce: p.nonce + 1 }))
+    document.getElementById('zayavka')?.scrollIntoView({ behavior: 'smooth' })
+  }
+  const onLead = () => reachGoal('pereezd_lead', { source: PEREZD_SOURCE })
+  const onDemo = () => reachGoal('pereezd_demo_open')
+
+  const max = Math.max(r.b24Total, r.igTotal)
+  const saves = r.saveMonth > 0
+
+  return (
+    <div className="overflow-hidden">
+      <section className="pt-28 pb-12 lg:pt-36 lg:pb-14 border-b border-slate-200 dark:border-slate-900">
+        <div className={WRAP}>
+          <p className="text-sm font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-3">{PEREZD_SEO.kicker}</p>
+          <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
+            className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight mb-5">
+            {PEREZD_SEO.h1}
+          </motion.h1>
+          <p className="text-lg text-slate-600 dark:text-slate-300 leading-relaxed mb-5 max-w-3xl">{PEREZD_SEO.lead}</p>
+          <p className="text-xl font-bold mb-1">{PEREZD_SEO.motto}<sup>*</sup></p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mb-8 max-w-3xl">{PEREZD_SEO.mottoNote}</p>
+          <div className="flex flex-wrap gap-3">
+            <a href="#kalkulyator" className={BTN}>Посчитать экономию <ArrowRight size={18} /></a>
+            <a href={PEREZD_DEMO_URL} onClick={onDemo} className={BTN2}>Посмотреть на своих данных</a>
+          </div>
+        </div>
+      </section>
+
+      <section id="kalkulyator" className={`${SECTION} scroll-mt-24 bg-slate-50/60 dark:bg-slate-900/30`}>
+        <div className={WRAP}>
+          <h2 className={H2}>Калькулятор: сколько вы платите и сколько заплатите</h2>
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+            <div className={`${CARD} space-y-4`}>
+              <div>
+                <label className={LABEL} htmlFor="pc-plan">Тариф Битрикс24</label>
+                <select id="pc-plan" className={INPUT} value={input.plan} onChange={(e) => onPlan(e.target.value)}>
+                  {PLANS.map((p) => <option key={p.id} value={p.id}>{p.b24}, до {p.users} польз. — {formatRub(p.b24Price)}/мес</option>)}
+                </select>
+              </div>
+              <div>
+                <span className={LABEL}>Оплата</span>
+                <div className="flex gap-4">
+                  <label className="flex items-center gap-2"><input type="radio" name="pc-pay" checked={!input.yearly} onChange={() => change({ yearly: false })} /> помесячно</label>
+                  <label className="flex items-center gap-2"><input type="radio" name="pc-pay" checked={input.yearly} onChange={() => change({ yearly: true })} /> за год (−{YEAR_DISCOUNT * 100}%)</label>
+                </div>
+              </div>
+              <div>
+                <label className={LABEL} htmlFor="pc-market">Подписка Маркетплейса, ₽/мес</label>
+                <input id="pc-market" type="number" min={0} step={100} className={INPUT} value={input.market} onChange={(e) => change({ market: e.target.value })} />
+              </div>
+              <div>
+                <label className={LABEL} htmlFor="pc-conn">Платных коннекторов мессенджеров (× {formatRub(CONNECTOR_PRICE)})</label>
+                <input id="pc-conn" type="number" min={0} step={1} className={INPUT} value={input.connectors} onChange={(e) => change({ connectors: e.target.value })} />
+              </div>
+              <div>
+                <label className={LABEL} htmlFor="pc-integ">Траты на интегратора и доработки, ₽/мес</label>
+                <input id="pc-integ" type="number" min={0} step={1000} className={INPUT} value={input.integrator} onChange={(e) => change({ integrator: e.target.value })} />
+              </div>
+              <div>
+                <label className={LABEL} htmlFor="pc-share">Доля доработок, которые в Integram делаются настройкой: {num(input.share)}%</label>
+                <input id="pc-share" type="range" min={0} max={100} step={5} className="w-full" value={num(input.share)} onChange={(e) => change({ share: e.target.value })} />
+              </div>
+            </div>
+
+            <div className="space-y-6">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className={CARD}>
+                  <p className="text-sm font-bold mb-3">Битрикс24</p>
+                  <table className="w-full text-sm"><tbody>
+                    {r.b24Rows.map((x, i) => (
+                      <tr key={x.id}><td className="py-1 pr-2"><span className="inline-block w-2.5 h-2.5 rounded-sm mr-2" style={{ background: SEG_B24[i] }} />{x.label}</td><td className="py-1 text-right whitespace-nowrap">{formatRub(x.value)}</td></tr>
+                    ))}
+                    <tr className="font-bold border-t border-slate-200 dark:border-slate-800"><td className="pt-2">Итого в месяц</td><td className="pt-2 text-right whitespace-nowrap">{formatRub(r.b24Total)}</td></tr>
+                  </tbody></table>
+                </div>
+                <div className={CARD}>
+                  <p className="text-sm font-bold mb-3">Integram, «{r.plan.move}»</p>
+                  <table className="w-full text-sm"><tbody>
+                    {r.igRows.map((x, i) => (
+                      <tr key={x.id}><td className="py-1 pr-2"><span className="inline-block w-2.5 h-2.5 rounded-sm mr-2" style={{ background: SEG_IG[i] }} />{x.label}</td><td className="py-1 text-right whitespace-nowrap">{formatRub(x.value)}</td></tr>
+                    ))}
+                    <tr className="font-bold border-t border-slate-200 dark:border-slate-800"><td className="pt-2">Итого в месяц</td><td className="pt-2 text-right whitespace-nowrap">{formatRub(r.igTotal)}</td></tr>
+                  </tbody></table>
+                </div>
+              </div>
+
+              <div className={CARD} aria-live="polite">
+                <p className="text-sm text-slate-500 dark:text-slate-400 mb-1">Экономия</p>
+                <div className="grid gap-3 sm:grid-cols-3 mb-3">
+                  <div><p className="text-xs text-slate-500">в месяц</p><p className="text-xl font-bold">{formatRub(r.saveMonth)}</p></div>
+                  <div><p className="text-xs text-slate-500">за год</p><p className="text-xl font-bold">{formatRub(r.saveYear)}</p></div>
+                  <div><p className="text-xs text-slate-500">за 3 года</p><p className="text-xl font-bold">{formatRub(r.save3y)}</p></div>
+                </div>
+                <p className="font-semibold text-blue-600 dark:text-blue-400">{saves ? `Полная стоимость: ${timesLabel(r.times)}` : timesLabel(r.times)}</p>
+              </div>
+
+              <div className={CARD}>
+                <Chart b24={r.b24Rows} ig={r.igRows} max={max} />
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <button type="button" onClick={onGetCalc} className={BTN}>Получить расчёт <ArrowRight size={18} /></button>
+              </div>
+            </div>
+          </div>
+
+          <details className="mt-8 text-sm text-slate-600 dark:text-slate-300">
+            <summary className="cursor-pointer font-semibold">Как считаем (формула открыта)</summary>
+            <div className="mt-3 space-y-2 leading-relaxed">
+              <p>Битрикс24 в месяц = тариф × k + Маркетплейс + коннекторы × {formatRub(CONNECTOR_PRICE)} + интегратор.</p>
+              <p>Integram в месяц = тариф «Переезд» × k + {formatRub(MESSENGER_MODULE_PRICE)} (если коннекторов больше нуля) + интегратор × (1 − доля настройкой). Подписки Маркетплейса нет.</p>
+              <p>k = 1 при помесячной оплате и {1 - YEAR_DISCOUNT} при оплате за год. Скидка применяется только к тарифу. Экономия за год = разница × 12, за 3 года = разница × 36 при неизменных условиях.</p>
+              <p>Цены Битрикс24 — по <a className="text-blue-600 dark:text-blue-400 underline" href={B24_PRICES_URL} target="_blank" rel="noopener noreferrer">bitrix24.ru/prices</a> на {B24_PRICES_DATE}, без НДС. Стоимость подписки Маркетплейса и коннекторов — рыночные оценки, подставьте свои значения. Телефония в расчёт не входит. Голый тариф «Переезд» ниже тарифа Битрикс24 примерно на треть; в 2–3 раза разница выходит на полной стоимости владения, не у всех.</p>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section className={SECTION}>
+        <div className={WRAP}>
+          <h2 className={H2}>Что включено и что подключается</h2>
+          <div className="grid gap-6 md:grid-cols-2">
+            <div className={CARD}>
+              <h3 className="font-bold mb-3">Включено в каждый тариф «Переезд»</h3>
+              <ul className="space-y-2">
+                {INCLUDED.map((x) => (
+                  <li key={x} className="flex gap-2 items-start"><CheckCircle2 size={18} className="text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" /><span>{x}</span></li>
+                ))}
+              </ul>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-4">Перенос стандартных сущностей из Битрикс24 — бесплатно.</p>
+            </div>
+            <div className={CARD}>
+              <h3 className="font-bold mb-3">Подключается модулями</h3>
+              <table className="w-full text-sm"><tbody>
+                {MODULES.map((m) => (
+                  <tr key={m.name} className="border-b border-slate-100 dark:border-slate-900 last:border-0"><td className="py-2 pr-3 font-semibold align-top"><PlugZap size={14} className="inline mr-1.5 text-blue-600" />{m.name}</td><td className="py-2 text-slate-500 dark:text-slate-400">{m.note}</td></tr>
+                ))}
+              </tbody></table>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-4">{MODULES_PRICE_NOTE}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className={`${SECTION} bg-slate-50/60 dark:bg-slate-900/30`}>
+        <div className={WRAP}>
+          <h2 className={H2}>На что жалуются пользователи Битрикс24 и как это у нас</h2>
+          <div className="grid gap-5 md:grid-cols-2">
+            {COMPLAINTS.map((c) => (
+              <div key={c.t} className={CARD}>
+                <h3 className="font-bold mb-2">{c.t}</h3>
+                <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed mb-3">{c.b}</p>
+                <p className="text-sm leading-relaxed"><strong>У нас:</strong> {c.us}</p>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-6">
+            Источники:{' '}
+            {COMPLAINT_SOURCES.map((s, i) => (
+              <span key={s.href}>{i > 0 && ' · '}<a className="underline" href={s.href} target="_blank" rel="noopener noreferrer">{s.name}</a></span>
+            ))}
+            . Формулировки пересказаны, на других площадках есть и положительные отзывы.
+          </p>
+        </div>
+      </section>
+
+      <section className={SECTION}>
+        <div className={WRAP}>
+          <h2 className={H2}>Тарифы «Переезд»</h2>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {PEREZD_TIERS.map((t) => (
+              <div key={t.name} className={CARD}>
+                <h3 className="font-bold text-lg">{t.name}</h3>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mb-3">{t.users} пользователей</p>
+                <p className="text-2xl font-bold">{formatRub(t.price)}<span className="text-sm font-normal text-slate-500"> /мес</span></p>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">Битрикс24 «{t.b24Name}»: <s>{formatRub(t.b24)}</s>/мес</p>
+              </div>
+            ))}
+          </div>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-5">{PEREZD_TIERS_NOTE} Цены Битрикс24 — по <a className="underline" href={B24_PRICES_URL} target="_blank" rel="noopener noreferrer">bitrix24.ru/prices</a> на {B24_PRICES_DATE}. Тариф фиксируется в договоре после заявки.</p>
+        </div>
+      </section>
+
+      <section id="demo" className={`${SECTION} scroll-mt-24 bg-slate-50/60 dark:bg-slate-900/30`}>
+        <div className={WRAP}>
+          <h2 className={H2}>Посмотрите на своих данных</h2>
+          <div className={`${CARD} flex flex-col md:flex-row gap-6 md:items-center`}>
+            <ShieldCheck size={40} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <div className="flex-1">
+              <p className="text-slate-700 dark:text-slate-200 leading-relaxed mb-2">Демо подключается к вашему Битрикс24 по вебхуку и переносит данные прямо в браузере. Они не попадают на наш сервер: вы видите канбан, графики и сводную на своих сделках до всякого договора.</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Можно открыть и на демо-данных.</p>
+            </div>
+            <a href={PEREZD_DEMO_URL} onClick={onDemo} className={BTN}>Открыть демо <ExternalLink size={16} /></a>
+          </div>
+        </div>
+      </section>
+
+      <section className={SECTION}>
+        <div className={WRAP}>
+          <h2 className={H2}>Частые вопросы</h2>
+          <div className="space-y-3">
+            {FAQ.map((f) => (
+              <details key={f.q} className={`${CARD} !p-4`}>
+                <summary className="cursor-pointer font-semibold">{f.q}</summary>
+                <p className="mt-3 text-slate-600 dark:text-slate-300 leading-relaxed">{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="zayavka" className={`${SECTION} scroll-mt-24`}>
+        <div className={WRAP}>
+          <h2 className={`${H2} text-center`}>Оставьте заявку на переезд</h2>
+          <div className="max-w-3xl mx-auto">
+            <LeadForm source={PEREZD_SOURCE} onSent={onLead} prefill={prefill}
+              taskPlaceholder="Расскажите, сколько у вас пользователей, какие модули нужны и что хотите улучшить. Если считали в калькуляторе, нажмите «Получить расчёт» выше — итог подставится сюда." />
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-4 text-center">
+              <a href={LOSS_PHONE.href} className="hover:underline">{LOSS_PHONE.text}</a> · <a href={`mailto:${LOSS_EMAIL}`} className="hover:underline">{LOSS_EMAIL}</a>
+            </p>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-3 text-center">
+              Читайте также:{' '}
+              {PEREZD_RELATED.map((l, i) => (<span key={l.href}>{i > 0 && ' · '}<a className="underline" href={l.href}>{l.name}</a></span>))}
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+  )
+}
