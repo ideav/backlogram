@@ -60,7 +60,7 @@ function body(lp) {
     <h1>${esc(lp.h1[0])} ${esc(lp.h1[1])}</h1>
     <p>${esc(lp.lead)}</p>
     ${lp.hooks ? li(lp.hooks) : ''}
-    ${li(AD_BADGES.map((b) => b.text))}
+    ${li(AD_BADGES.map((b) => (b.nowrap ? `${b.text} ${b.nowrap.replace(/ /g, '\u00a0')}` : b.text)))}
     <p><a href="#lead">Получить демо за 45 минут</a></p>
   </header>
   ${lp.blocks.map((b) => BLOCKS[b]()).join('\n  ')}

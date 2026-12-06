@@ -7,7 +7,8 @@ export const AD_GOAL: string
 export const AD_BLOCKS: AdBlock[]
 
 export interface AdIconText { icon: string; text: string }
-export const AD_BADGES: AdIconText[]
+/** `nowrap` — хвост бейджа, который не переносится по строкам. */
+export const AD_BADGES: (AdIconText & { nowrap?: string })[]
 export const AD_DIRECTIONS: { id: string; icon: string; title: string; text: string }[]
 
 export const AD_APPROACH: {
