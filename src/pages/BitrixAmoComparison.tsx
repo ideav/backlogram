@@ -6,7 +6,7 @@ import {
   ArrowRight,
   CheckCircle2,
   XCircle,
-  AlertTriangle,
+  Compass,
   GitCompare,
   Lock,
   Repeat,
@@ -309,15 +309,26 @@ export default function BitrixAmoComparison() {
             </div>
           </div>
 
-          <div className="mt-6 p-5 rounded-2xl border border-amber-300/50 dark:border-amber-900/40 bg-amber-50/50 dark:bg-amber-950/20 max-w-3xl mx-auto">
-            <div className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
-              <AlertTriangle size={16} className="text-amber-500 shrink-0 mt-0.5" />
-              <span>
-                Честно: если ваш процесс — это стандартные продажи и он укладывается в готовую CRM,
-                берите Битрикс24 или AmoCRM — так быстрее и дешевле на старте. Конструктор нужен, когда
-                процесс нестандартный, растёт, выходит за рамки CRM или вы уже упёрлись в «это нельзя
-                изменить».
+          <div className="mt-6 p-6 rounded-2xl border border-blue-200 dark:border-blue-900/40 bg-blue-50/60 dark:bg-blue-950/30 max-w-3xl mx-auto">
+            <div className="flex items-start gap-3">
+              <span className="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0">
+                <Compass size={18} />
               </span>
+              <div className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed space-y-2">
+                <div className="font-bold text-base text-slate-900 dark:text-white">Вы здесь не случайно</div>
+                <p>
+                  Стандартные продажи «заявка → сделка → оплата» помещаются в любую коробочную CRM,
+                  и сравнений для них не ищут. Сюда приходят, когда процесс в коробку уже не влезает:
+                  сделка идёт через производство, склад или монтаж; у клиента несколько юрлиц, договоров
+                  и объектов; согласования живут по своим правилам; нужный отчёт собирается из данных,
+                  которых в карточке нет, — а на каждую просьбу слышно «так система не умеет».
+                </p>
+                <p>
+                  Это не ваша ошибка и не экзотика — так выглядит бизнес, который вырос из шаблона.
+                  Интеграм собирают под ваш процесс: свои сущности, поля, воронки, роли и отчёты,
+                  и вы меняете их сами, когда меняется работа. Вы в нужном месте.
+                </p>
+              </div>
             </div>
           </div>
 
