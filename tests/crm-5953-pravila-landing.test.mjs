@@ -8,7 +8,8 @@ const tsx = fs.readFileSync(new URL('../src/pages/AdLanding.tsx', import.meta.ur
 const pravila = adLandingById('pravila')
 
 test('первый экран: новый лид, без #directions', () => {
-  assert.match(pravila.lead, /^Автоматизируем бизнес-процессы, с которыми 1С, Битрикс, amoCRM и др\. не справляются/)
+  assert.match(pravila.lead, /^Автоматизируем бизнес-процессы, с которыми 1С, Битрикс, amoCRM не справляются/)
+  assert.ok(!pravila.lead.endsWith('.'), 'лид без точки в конце')
   assert.ok(!pravila.blocks.includes('directions'))
 })
 
