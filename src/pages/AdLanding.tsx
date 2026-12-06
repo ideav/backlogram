@@ -1,17 +1,17 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   ArrowDown, ArrowRight, BarChart3, Boxes, Building2, Calendar, CheckCircle2, ChevronDown, ChevronLeft,
   ChevronRight, Clock, Database, Factory, FileSignature, FileSpreadsheet, FileText, Flag, Handshake,
   InfinityIcon, Layers, LayoutGrid, Monitor, Play, Repeat, Rocket, Search, Settings, Share2, ShieldCheck,
-  SlidersHorizontal, Sparkles, Timer, TrendingUp, Zap, type LucideIcon,
+  SlidersHorizontal, Sparkles, Timer, TrendingUp, X, Zap, type LucideIcon,
 } from 'lucide-react'
 import LeadForm from '../components/LeadForm'
 import { visitParams } from '../lib/metrika'
 import { reachHumanGoal } from '../lib/humanGoal'
 import {
-  AD_APPROACH, AD_BADGES, AD_CASES_URL, AD_DEMO_URL, AD_DIRECTIONS, AD_FAQ, AD_GOAL, AD_LANDINGS, AD_QDM,
+  AD_APPROACH, AD_BADGES, AD_CASES_URL, AD_DIRECTIONS, AD_FAQ, AD_GOAL, AD_LANDINGS, AD_QDM,
   AD_RESULTS, AD_SITE, AD_TASKS, adLandingById, adLandingBySlug, type AdBlock, type AdLanding as AdLandingData,
 } from '../data/adLandings'
 import { LOSS_EMAIL, LOSS_PHONE } from '../data/lossLandings'
@@ -54,7 +54,47 @@ function setMeta(selector: string, attr: 'name' | 'property', key: string, conte
 
 type Cta = (at: string) => void
 
-function Hero({ lp, onCta }: { lp: AdLandingData; onCta: Cta }) {
+type Shot = { src: string; alt: string }
+type Zoom = (shot: Shot) => void
+
+// Картинка, открывающаяся в полный размер (crm#5953): без JS — обычная ссылка на файл,
+// с JS — лайтбокс поверх страницы.
+function ZoomLink({ shot, onZoom, className = '', children }: { shot: Shot; onZoom: Zoom; className?: string; children: ReactNode }) {
+  return (
+    <a href={shot.src} className={`block cursor-zoom-in ${className}`} aria-label={`Открыть в полный размер: ${shot.alt}`}
+      onClick={(e) => { e.preventDefault(); onZoom(shot) }}>
+      {children}
+    </a>
+  )
+}
+
+function Lightbox({ shot, onClose }: { shot: Shot | null; onClose: () => void }) {
+  useEffect(() => {
+    if (!shot) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', onKey)
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = overflow
+    }
+  }, [shot, onClose])
+  if (!shot) return null
+  return (
+    <div role="dialog" aria-modal="true" aria-label={shot.alt} onClick={onClose}
+      className="fixed inset-0 z-[100] bg-slate-950/90 flex items-center justify-center p-2 sm:p-6 cursor-zoom-out">
+      <button type="button" onClick={onClose} aria-label="Закрыть"
+        className="absolute top-3 right-3 w-11 h-11 rounded-full bg-white/90 text-slate-900 flex items-center justify-center hover:bg-white">
+        <X size={24} />
+      </button>
+      <img src={shot.src} alt={shot.alt} className="max-w-full max-h-full w-auto h-auto rounded-lg shadow-2xl" />
+    </div>
+  )
+}
+
+function Hero({ lp, onCta, onZoom }: { lp: AdLandingData; onCta: Cta; onZoom: Zoom }) {
+  const shotAlt = `Интеграм: экран «${lp.shot.title}» — пример системы на платформе`
   return (
     <section className="relative pt-28 pb-12 lg:pt-36 lg:pb-16 text-white bg-gradient-to-br from-[#06123a] via-[#0b2a8a] to-[#1d4ed8] overflow-hidden">
       <div className="absolute inset-0 opacity-30 bg-[radial-gradient(circle_at_80%_20%,#38bdf8_0,transparent_45%)]" aria-hidden="true" />
@@ -79,27 +119,25 @@ function Hero({ lp, onCta }: { lp: AdLandingData; onCta: Cta }) {
             <button type="button" onClick={() => onCta('hero')} className={BTN}>
               Получить демо за 45 минут <ArrowRight size={18} />
             </button>
-            <a href={AD_DEMO_URL} className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-white/50 hover:bg-white/10 font-bold transition-all">
+            <a href="#results" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-white/50 hover:bg-white/10 font-bold transition-all">
               <Play size={18} /> Посмотреть примеры
             </a>
           </div>
-          <ul className="grid gap-4 sm:grid-cols-3">
+          <ul className="grid gap-4 sm:grid-cols-2">
             {AD_BADGES.map((b) => (
               <li key={b.text} className="flex items-start gap-2 text-sm text-blue-50/90">
-                <Icon name={b.icon} size={24} className="text-sky-300 shrink-0" /> {b.text}
+                <Icon name={b.icon} size={24} className="text-sky-300 shrink-0" />
+                <span>{b.text}{b.nowrap && <> <span className="whitespace-nowrap">{b.nowrap}</span></>}</span>
               </li>
             ))}
           </ul>
         </div>
         <figure className="relative">
-          <div className="rounded-2xl bg-white/95 p-2 shadow-2xl shadow-black/40 lg:[transform:perspective(1400px)_rotateY(-8deg)]">
+          <ZoomLink shot={{ src: lp.shot.image, alt: shotAlt }} onZoom={onZoom}
+            className="rounded-2xl bg-white/95 p-2 shadow-2xl shadow-black/40 lg:[transform:perspective(1400px)_rotateY(-8deg)]">
             <img src={lp.shot.image} width={lp.shot.width} height={lp.shot.height}
-              alt={`Интеграм: экран «${lp.shot.title}» — пример системы на платформе`}
-              className="w-full h-auto rounded-xl" fetchPriority="high" />
-          </div>
-          <figcaption className="absolute -bottom-4 right-4 flex items-center gap-2 rounded-xl bg-white text-slate-900 px-4 py-2 shadow-xl text-sm font-semibold">
-            <CheckCircle2 size={20} className="text-emerald-500" /> Работает на платформе Интеграм
-          </figcaption>
+              alt={shotAlt} className="w-full h-auto rounded-xl" fetchPriority="high" />
+          </ZoomLink>
         </figure>
       </div>
     </section>
@@ -206,7 +244,7 @@ function Tasks() {
   )
 }
 
-function Results() {
+function Results({ onZoom }: { onZoom: Zoom }) {
   const [i, setI] = useState(0)
   const cases = AD_RESULTS.cases
   const c = cases[i]
@@ -219,10 +257,12 @@ function Results() {
         <a href={AD_CASES_URL} className={`${BTN} px-4 py-2`}>{AD_RESULTS.cta} <ArrowRight size={16} /></a>
       </div>
       <figure className="relative">
-        <img src={c.image} width={c.width} height={c.height} loading="lazy" alt={`${c.tag}: ${c.title}`}
-          className="w-full h-auto aspect-[3/2] object-cover object-left-top rounded-2xl border border-blue-100 dark:border-slate-800" />
-        <figcaption className="absolute top-3 left-3 rounded-lg bg-white/95 text-slate-900 px-3 py-1 text-xs font-bold shadow">{c.tag}</figcaption>
-        {c.illustrative && <span className="absolute bottom-3 left-3 rounded bg-slate-900/70 text-white px-2 py-0.5 text-[11px]">Пример экрана</span>}
+        <ZoomLink shot={{ src: c.image, alt: `${c.tag}: ${c.title}` }} onZoom={onZoom}>
+          <img src={c.image} width={c.width} height={c.height} loading="lazy" alt={`${c.tag}: ${c.title}`}
+            className="w-full h-auto aspect-video object-cover object-left-top rounded-2xl border border-blue-100 dark:border-slate-800" />
+        </ZoomLink>
+        <figcaption className="pointer-events-none absolute top-3 left-3 rounded-lg bg-white/95 text-slate-900 px-3 py-1 text-xs font-bold shadow">{c.tag}</figcaption>
+        {c.illustrative && <span className="pointer-events-none absolute bottom-3 left-3 rounded bg-slate-900/70 text-white px-2 py-0.5 text-[11px]">Пример экрана</span>}
       </figure>
       <div>
         <div className="flex items-start justify-between gap-3 mb-4">
@@ -288,6 +328,8 @@ function Faq() {
 export default function AdLanding({ slug }: { slug: string }) {
   const lp = adLandingBySlug(slug) ?? AD_LANDINGS[0]
   const source = `ad-${lp.id}`
+  const [zoom, setZoom] = useState<Shot | null>(null)
+  const closeZoom = useCallback(() => setZoom(null), [])
 
   useEffect(() => {
     document.title = lp.seoTitle
@@ -330,14 +372,15 @@ export default function AdLanding({ slug }: { slug: string }) {
     directions: () => <Directions current={lp.id} onCta={onCta} />,
     approach: () => <Approach onCta={onCta} />,
     tasks: () => <Tasks />,
-    results: () => <Results />,
+    results: () => <Results onZoom={setZoom} />,
     qdm: () => <Qdm />,
     faq: () => <Faq />,
   }
 
   return (
     <div className="overflow-hidden">
-      <Hero lp={lp} onCta={onCta} />
+      <Hero lp={lp} onCta={onCta} onZoom={setZoom} />
+      <Lightbox shot={zoom} onClose={closeZoom} />
       <div className={`${WRAP} py-8 grid gap-6 [&>*]:min-w-0`}>
         {lp.blocks.map((b) => <section key={b} id={b} className="scroll-mt-24">{render[b]()}</section>)}
       </div>
