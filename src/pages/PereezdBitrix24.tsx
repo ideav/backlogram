@@ -61,11 +61,10 @@ function HeroArt() {
       <div className="absolute left-0 top-8 sm:top-10 w-48 sm:w-56 p-3 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-xl">
         <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Из Битрикс24</p>
         <ul className="space-y-1.5">
-          {MOVED.map((m, i) => (
-            <motion.li key={m} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.5 + i * 0.25 }}
-              className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">
+          {MOVED.map((m) => (
+            <li key={m} className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">
               <CheckCircle2 size={16} className="shrink-0 text-emerald-500" />{m}
-            </motion.li>
+            </li>
           ))}
         </ul>
         <div className="mt-3 h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
