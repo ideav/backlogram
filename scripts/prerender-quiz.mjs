@@ -26,6 +26,7 @@ import {
   PROBLEMS,
   QUIZ_META,
   STEPS,
+  ESTIMATE_TIERS,
 } from '../src/data/quizCalc.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -70,6 +71,9 @@ const stepsHtml = STEPS.map(
 
 const audienceHtml = AUDIENCE.map((a) => `<li>${escape(a)}</li>`).join('\n        ')
 
+const firstTier = ESTIMATE_TIERS[0]
+const lastTier = ESTIMATE_TIERS[ESTIMATE_TIERS.length - 1]
+
 const bodyHtml = `
 <article id="qz-prerender">
   <header>
@@ -80,7 +84,7 @@ const bodyHtml = `
   </header>
   <section class="qz-prerender__group">
     <h2>Как устроен расчёт</h2>
-    <p>Два вопроса о задаче и масштабе команды — и на экране вилка бюджета и сроков: от «Базового» (от 75 000 ₽, 2–3 недели) до «Комплексного» (450 000 – 600 000 ₽, 10–16 недель). Дальше предлагаем короткий живой разговор — 15 минут, чтобы назвать точную цифру и понять друг друга. Расчёт бесплатный и ни к чему не обязывает.</p>
+    <p>Два вопроса о задаче и масштабе команды — и на экране вилка бюджета и сроков: от «${escape(firstTier.category)}» (${escape(firstTier.cost)}, ${escape(firstTier.timeline)}) до «${escape(lastTier.category)}» (${escape(lastTier.cost)}, ${escape(lastTier.timeline)}). Дальше предлагаем короткий живой разговор — 15 минут, чтобы назвать точную цифру и понять друг друга. Расчёт бесплатный и ни к чему не обязывает.</p>
     <p>Квиз интерактивный: вопросы и оценка живут в JavaScript-версии страницы, этот текст — её статический снимок для чтения без JS.</p>
   </section>
   <section class="qz-prerender__group">

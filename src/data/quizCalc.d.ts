@@ -40,8 +40,19 @@ export declare const FEATURES: QuizOption[]
 export declare const CALL_SLOTS: string[]
 export declare const ANALYSIS_MESSAGES: string[]
 
+/** Вилка результата: балл ≤ maxScore → эта категория. */
+export interface EstimateTier {
+  maxScore: number
+  category: string
+  cost: string
+  timeline: string
+}
+
+export declare const ESTIMATE_TIERS: EstimateTier[]
+
 export declare function analyzeEstimate(answers: {
   systemType?: string
+  /** Принимается для совместимости, на оценку не влияет. */
   userCount?: string
   features?: string[]
 }): ProjectEstimate
