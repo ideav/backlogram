@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Layers, Server, X } from 'lucide-react'
 // Текст «что покрывает одна лицензия» — общий с ideav.ru (src/data/services.mjs):
 // правится в одном месте, окно на excel-to-app.ru повторяет окно /uslugi.html.
@@ -26,7 +27,10 @@ export function LicenseScopeText({ text }: { text: string }) {
         {L.phrase}
       </button>
       {text.slice(at + L.phrase.length)}
-      {open && <LicenseScopeDialog onClose={() => setOpen(false)} />}
+      {/* Окно — порталом в body: у карточки тарифа hover:-translate-y-1, а
+          transform делает предка точкой отсчёта для position: fixed, и окно
+          сжималось до размеров карточки, пока курсор над ней (#1082). */}
+      {open && createPortal(<LicenseScopeDialog onClose={() => setOpen(false)} />, document.body)}
     </span>
   )
 }

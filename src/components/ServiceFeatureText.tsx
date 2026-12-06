@@ -1,4 +1,5 @@
 import React from 'react'
+import { createPortal } from 'react-dom'
 import { Server, Layers, X } from 'lucide-react'
 import { LICENSE_SCOPE as L } from '../data/services'
 
@@ -39,7 +40,9 @@ export default function ServiceFeatureText({ serviceId, text }: { serviceId: str
         </button>
         {text.slice(at + L.phrase.length)}
       </span>
-      {open && <LicenseScopeDialog onClose={() => setOpen(false)} />}
+      {/* Порталом в body: transform у предка-карточки (hover-сдвиг) запер бы
+          position: fixed внутри карточки (ideav/backlogram#1082). */}
+      {open && createPortal(<LicenseScopeDialog onClose={() => setOpen(false)} />, document.body)}
     </>
   )
 }
