@@ -97,6 +97,19 @@ function renderBlock(b) {
     case 'steps':
       body = `<ol>${b.steps.map((st) => `<li><strong>${escape(st.title)}</strong> — ${escape(st.text)}</li>`).join('')}</ol>${b.result ? `<p>${escape(b.result)}</p>` : ''}`
       break
+    case 'tech':
+      body = `<ul>${b.cards.map((c) => `<li><strong>${escape(c.title)}</strong> — ${escape(c.text)}${c.href && c.linkText ? ` ${link({ href: c.href, title: c.linkText })}` : ''}</li>`).join('')}</ul>
+    <p><strong>${escape(b.registry.title)}.</strong> ${link({ href: b.registry.href, title: b.registry.text, external: true })}</p>`
+      break
+    case 'tiles':
+      body = `<ul>${b.items.map(itemLi).join('')}</ul>`
+      break
+    case 'flow':
+      // #1095: иллюстрации рисует React (inline-SVG), краулеру — шаги и выгоды текстом.
+      body = `<ol>${b.steps.map((st) => `<li><strong>${escape(st.title)}</strong> — ${escape(st.text)}</li>`).join('')}</ol>
+    <h3>${escape(b.gainsTitle)}</h3>
+    <ul>${b.gains.map((g) => `<li><strong>${escape(g.title)}</strong>${g.text ? ` — ${escape(g.text)}` : ''}</li>`).join('')}</ul>`
+      break
     case 'cases':
       // Скриншоты кейсов (#557): alt и размеры — из общего с React источника.
       // loading="lazy": снапшот заменяется React'ом, без lazy каждый посетитель
@@ -156,7 +169,8 @@ for (const page of SITE_SECTIONS) {
   const hasForm = page.blocks.some((b) => b.type === 'form')
 
   const blocksHtml = page.blocks.map(renderBlock).join(NL)
-  const faqHtml = `<dl>${page.faq.map((f) => `<dt>${escape(f.q)}</dt><dd>${escape(f.a)}</dd>`).join('')}</dl>`
+  // crm#5954: ответ может нести список и абзац после него — краулеру всё текстом.
+  const faqHtml = `${page.faqLead ? `<p>${escape(page.faqLead)}</p>` : ''}<dl>${page.faq.map((f) => `<dt>${escape(f.q)}</dt><dd>${escape(f.a)}${f.list ? plainList(f.list) : ''}${f.after ? `<p>${escape(f.after)}</p>` : ''}</dd>`).join('')}</dl>`
 
   const bodyHtml = `
 <article id="section-prerender">
@@ -185,7 +199,7 @@ for (const page of SITE_SECTIONS) {
     '@context': 'https://schema.org',
     '@graph': [
       { '@type': 'WebPage', '@id': `${canonical}#webpage`, url: canonical, name: page.ogTitle, description: page.ogDescription, inLanguage: 'ru', isPartOf: { '@id': `${SITE}/#website` }, publisher: { '@id': `${SITE}/#organization` } },
-      { '@type': 'FAQPage', '@id': `${canonical}#faq`, mainEntity: page.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+      { '@type': 'FAQPage', '@id': `${canonical}#faq`, mainEntity: page.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: [f.a, ...(f.list ?? []), f.after].filter(Boolean).join(' ') } })) },
       {
         '@type': 'BreadcrumbList', '@id': `${canonical}#breadcrumb`,
         itemListElement: [

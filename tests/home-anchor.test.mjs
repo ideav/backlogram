@@ -38,7 +38,8 @@ test('in-page CTA link stays in the current tab and lands below the fixed header
 // #827: блоки главной переехали в разделы, но их якоря живут в рекламе и
 // ссылках — /#ai и остальные переадресуются на тот же блок раздела.
 test('moved home anchors (ads link /#ai) redirect to the same block in a section', async () => {
-  assert.match(homeSource, /ai: '\/avtomatizaciya-biznesa\.html#ai'/)
+  // crm#5954: блок #ai слит в «Технологии, интеграции и безопасность» (#integration).
+  assert.match(homeSource, /ai: '\/avtomatizaciya-biznesa\.html#integration'/)
   assert.match(homeSource, /const target = MOVED_ANCHORS\[hash\.slice\(1\)\]/)
   assert.match(homeSource, /navigate\(movedAnchorTarget\(target, search\), \{ replace: true \}\)/)
   const { SITE_SECTIONS } = await import('../src/data/siteSections.mjs')

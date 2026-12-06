@@ -1,12 +1,13 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, CheckCircle2, ExternalLink, Mail, MessageSquare } from 'lucide-react'
+import { ArrowRight, BrainCircuit, CalendarDays, ChartColumn, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Coins, Database, ExternalLink, FileText, Headset, IdCard, Layers, Mail, MessageSquare, Package, PanelsTopLeft, ShieldCheck, SlidersHorizontal, Sparkles, Users } from 'lucide-react'
 import Breadcrumbs from '../components/Breadcrumbs'
 import LeadForm from '../components/LeadForm'
 import CorporateOffer from '../components/CorporateOffer'
 import ServiceFeatureText from '../components/ServiceFeatureText'
+import FlowArt from '../components/FlowArt'
 import { SITE, SITE_SECTIONS, CLOUD_PLANS, CLOUD_NOTE, CONTACTS, siteSectionBySlug } from '../data/siteSections'
-import type { SectionBlock, SectionCase, SectionCta, SectionItem, SectionLink } from '../data/siteSections'
+import type { SectionBlock, SectionCase, SectionCta, SectionItem, SectionLink, SiteSection as SiteSectionPage } from '../data/siteSections'
 import { SERVICES, formatPrice } from '../data/services'
 import { USE_CASES } from '../data/usecases'
 import { HOME_CASE_SCREENSHOTS } from '../data/home-cases'
@@ -148,6 +149,220 @@ function CaseCard({ c, flip }: { c: SectionCase; flip: boolean }) {
   )
 }
 
+const GAIN_ICONS = { calendar: CalendarDays, sliders: SlidersHorizontal, brain: BrainCircuit }
+
+/** #1095: три шага с иллюстрациями, стрелки между ними, под ними — полоса выгод. */
+function Flow({ b }: { b: Extract<SectionBlock, { type: 'flow' }> }) {
+  return (
+    <>
+      <ol className="grid md:grid-cols-3 gap-6 md:gap-8">
+        {b.steps.map((s, i) => (
+          <li key={s.title} className="relative">
+            <div className="h-full p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/40 shadow-[0_10px_30px_-12px_rgba(37,99,235,0.18)] transition-transform hover:-translate-y-1">
+              <div className="mx-auto max-w-[17rem] mb-5"><FlowArt kind={s.art} /></div>
+              <span className="inline-block px-3 py-1 rounded-xl bg-blue-100 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400 text-xl font-black tabular-nums">{String(i + 1).padStart(2, '0')}</span>
+              <p className="mt-4 mb-2 text-xl font-bold text-slate-800 dark:text-slate-100">{s.title}</p>
+              <p className="text-slate-500 dark:text-slate-400 leading-relaxed">{s.text}</p>
+            </div>
+            {i < b.steps.length - 1 && (
+              <span aria-hidden="true" className="flex absolute z-10 left-1/2 -bottom-3 -translate-x-1/2 translate-y-1/2 rotate-90 md:rotate-0 md:left-auto md:bottom-auto md:top-[38%] md:-right-4 md:translate-x-1/2 md:translate-y-0 w-9 h-9 items-center justify-center rounded-full bg-white dark:bg-slate-900 border border-blue-100 dark:border-slate-700 text-blue-500 shadow-sm">
+                <ArrowRight size={18} />
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+      <div className="mt-8 p-6 md:p-8 rounded-3xl bg-gradient-to-br from-blue-50 to-sky-50 dark:from-blue-500/10 dark:to-sky-500/5 border border-blue-100 dark:border-blue-500/10">
+        <h3 className="text-xl md:text-2xl font-bold text-slate-800 dark:text-slate-100 mb-6">{b.gainsTitle}</h3>
+        <ul className="grid md:grid-cols-3 gap-6 md:gap-0 md:divide-x divide-blue-200/70 dark:divide-blue-500/20">
+          {b.gains.map((g) => {
+            const Icon = GAIN_ICONS[g.icon]
+            return (
+              <li key={g.title} className="flex items-center gap-4 md:px-6 first:md:pl-0 last:md:pr-0">
+                <span className="flex-shrink-0 w-14 h-14 rounded-2xl bg-white dark:bg-slate-900 shadow-sm flex items-center justify-center text-blue-600 dark:text-blue-400">
+                  <Icon size={28} strokeWidth={1.75} />
+                </span>
+                <span>
+                  <span className="block font-bold text-slate-800 dark:text-slate-100 leading-snug">{g.title}</span>
+                  {g.text && <span className="block mt-1 text-sm text-slate-500 dark:text-slate-400 leading-relaxed">{g.text}</span>}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </>
+  )
+}
+
+const TILE_ICONS = { users: Users, headset: Headset, database: Database, panel: PanelsTopLeft, chart: ChartColumn, box: Package, coins: Coins, doc: FileText, idcard: IdCard }
+
+/** crm#5954: плитки типов проектов — иконка, название, стрелка; вся плитка — ссылка. */
+function Tiles({ b }: { b: Extract<SectionBlock, { type: 'tiles' }> }) {
+  return (
+    <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {b.items.map((it) => {
+        const Icon = TILE_ICONS[it.icon]
+        return (
+          <li key={it.title}>
+            <SmartLink
+              href={it.href}
+              className="group h-full flex items-center gap-4 p-4 pr-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/40 shadow-[0_6px_20px_-12px_rgba(37,99,235,0.25)] hover:border-blue-500/40 hover:-translate-y-0.5 transition-all"
+            >
+              <span className="flex-shrink-0 w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center text-blue-600 dark:text-blue-400 group-hover:bg-blue-100 dark:group-hover:bg-blue-500/20 transition-colors">
+                <Icon size={28} strokeWidth={1.75} />
+              </span>
+              <span className="flex-1 font-bold text-slate-800 dark:text-slate-100 leading-snug">{it.title}</span>
+              <ArrowRight size={20} className="flex-shrink-0 text-slate-400 dark:text-slate-500 group-hover:text-blue-500 group-hover:translate-x-0.5 transition-all" />
+            </SmartLink>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/** crm#5954: «Технологии, интеграции и безопасность» — четыре карточки с иллюстрациями и плашка реестра ПО. */
+function Tech({ b }: { b: Extract<SectionBlock, { type: 'tech' }> }) {
+  return (
+    <>
+      <ul className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {b.cards.map((c) => (
+          <li key={c.title} className="h-full flex flex-col p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/40 shadow-[0_10px_30px_-12px_rgba(37,99,235,0.18)] transition-transform hover:-translate-y-1">
+            <div className="mx-auto max-w-[15rem] mb-4"><FlowArt kind={c.art} /></div>
+            <p className="mb-2 text-lg font-bold text-slate-800 dark:text-slate-100 leading-snug">{c.title}</p>
+            <p className="text-slate-500 dark:text-slate-400 leading-relaxed">{c.text}</p>
+            {c.href && c.linkText && <SmartLink href={c.href} className={`mt-auto pt-4 ${MORE_LINK}`}>{c.linkText} <ArrowRight size={15} /></SmartLink>}
+          </li>
+        ))}
+      </ul>
+      <a
+        href={b.registry.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="group mt-6 flex items-center gap-5 md:gap-8 p-6 md:px-10 rounded-3xl bg-gradient-to-br from-blue-50 to-sky-50 dark:from-blue-500/10 dark:to-sky-500/5 border border-blue-100 dark:border-blue-500/10 hover:border-blue-500/40 transition-colors"
+      >
+        <span className="flex-shrink-0 w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-gradient-to-br from-blue-400 to-blue-600 text-white flex items-center justify-center shadow-lg shadow-blue-500/25">
+          <ShieldCheck size={40} strokeWidth={1.75} />
+        </span>
+        <span className="md:pl-8 md:border-l border-blue-200 dark:border-blue-500/20">
+          <span className="block text-xl md:text-2xl font-bold text-slate-800 dark:text-slate-100">{b.registry.title}</span>
+          <span className="mt-1 inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 group-hover:text-blue-600 dark:group-hover:text-blue-400">
+            {b.registry.text} <ExternalLink size={15} />
+          </span>
+        </span>
+      </a>
+    </>
+  )
+}
+
+const FAQ_ICONS = { ai: Sparkles, qdm: Layers }
+
+/**
+ * FAQ аккордеоном (crm#5954): все вопросы свёрнуты, открытие одного закрывает
+ * остальные. Строки без карточек — как просил владелец, без лишних отступов.
+ */
+function Faq({ items }: { items: SiteSectionPage['faq'] }) {
+  const [open, setOpen] = useState<number | null>(null)
+  return (
+    <ul className="rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900/40">
+      {items.map((f, i) => {
+        const isOpen = open === i
+        const Icon = f.icon ? FAQ_ICONS[f.icon] : null
+        return (
+          <li key={f.q}>
+            <h3>
+              <button
+                type="button"
+                id={`faq-q-${i}`}
+                aria-expanded={isOpen}
+                aria-controls={`faq-a-${i}`}
+                onClick={() => setOpen(isOpen ? null : i)}
+                className="w-full flex items-center gap-3 px-5 py-4 text-left font-bold text-slate-800 dark:text-slate-100 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+              >
+                {Icon && <span className="flex-shrink-0 w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center"><Icon size={16} /></span>}
+                <span className="flex-1">{f.q}</span>
+                <ChevronDown size={20} className={`flex-shrink-0 text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180 text-blue-500' : ''}`} />
+              </button>
+            </h3>
+            <div
+              id={`faq-a-${i}`}
+              role="region"
+              aria-labelledby={`faq-q-${i}`}
+              className={`grid transition-[grid-template-rows] duration-200 ${isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
+            >
+              <div className={`overflow-hidden ${isOpen ? "" : "invisible"}`}>
+                <div className="px-5 pb-5 text-slate-600 dark:text-slate-300 leading-relaxed">
+                  <p>{f.a}</p>
+                  {f.list && (
+                    <ul className="mt-2 space-y-1">
+                      {f.list.map((x) => <li key={x} className="flex gap-2"><span className="mt-2.5 w-1.5 h-1.5 rounded-full bg-blue-500 flex-shrink-0" />{x}</li>)}
+                    </ul>
+                  )}
+                  {f.after && <p className="mt-2">{f.after}</p>}
+                </div>
+              </div>
+            </div>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+const SLIDER_BTN = 'w-11 h-11 flex items-center justify-center rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:text-blue-600 hover:border-blue-500/50 transition-colors'
+
+/**
+ * Кейсы — слайдером (crm#5954): по одному кейсу, листание стрелками, точками
+ * и свайпом (scroll-snap — на телефоне свайп работает без JS-обработчиков).
+ */
+function CasesSlider({ cases }: { cases: SectionCase[] }) {
+  const track = useRef<HTMLDivElement>(null)
+  const [cur, setCur] = useState(0)
+  const go = (i: number) => {
+    const el = track.current
+    if (!el) return
+    const n = (i + cases.length) % cases.length
+    el.scrollTo({ left: n * el.clientWidth, behavior: 'smooth' })
+  }
+  const onScroll = () => {
+    const el = track.current
+    if (el) setCur(Math.round(el.scrollLeft / el.clientWidth))
+  }
+  return (
+    // overflow-hidden: без него мобильный Chrome растягивал вьюпорт под ширину всех слайдов.
+    <div role="region" aria-roledescription="carousel" aria-label="Примеры из практики" className="overflow-hidden">
+      <div
+        ref={track}
+        onScroll={onScroll}
+        className="relative flex items-start overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {cases.map((c, i) => (
+          <div key={c.title} className="w-full flex-shrink-0 snap-start px-1" role="group" aria-roledescription="slide" aria-label={`${i + 1} из ${cases.length}`}>
+            <CaseCard c={c} flip={false} />
+          </div>
+        ))}
+      </div>
+      <div className="mt-8 flex items-center justify-center gap-4">
+        <button type="button" className={SLIDER_BTN} onClick={() => go(cur - 1)} aria-label="Предыдущий кейс"><ChevronLeft size={20} /></button>
+        <div className="flex items-center gap-2">
+          {cases.map((c, i) => (
+            <button
+              key={c.title}
+              type="button"
+              onClick={() => go(i)}
+              aria-label={`Кейс ${i + 1}: ${c.title}`}
+              aria-current={i === cur}
+              className={`h-2.5 rounded-full transition-all ${i === cur ? 'w-8 bg-blue-600' : 'w-2.5 bg-slate-300 dark:bg-slate-700 hover:bg-blue-400'}`}
+            />
+          ))}
+        </div>
+        <button type="button" className={SLIDER_BTN} onClick={() => go(cur + 1)} aria-label="Следующий кейс"><ChevronRight size={20} /></button>
+      </div>
+    </div>
+  )
+}
+
 function Pricing({ b }: { b: Extract<SectionBlock, { type: 'pricing' }> }) {
   const services = (b.services ?? [])
     .map((id) => SERVICES.find((s) => s.id === id))
@@ -210,7 +425,9 @@ function Pricing({ b }: { b: Extract<SectionBlock, { type: 'pricing' }> }) {
 }
 
 function Block({ b, slug }: { b: SectionBlock; slug: string }) {
-  const intro = b.intro && <p className="text-slate-600 dark:text-slate-300 leading-relaxed mb-8 max-w-4xl">{b.intro}</p>
+  // Блок-«витрина» #1095 по макету — с заголовком по центру.
+  const center = b.type === 'flow' || b.type === 'tech'
+  const intro = b.intro && <p className={`text-slate-600 dark:text-slate-300 leading-relaxed mb-8 max-w-4xl ${center ? 'mx-auto text-center text-lg' : ''}`}>{b.intro}</p>
   let body: ReactNode = null
   switch (b.type) {
     case 'features':
@@ -239,8 +456,17 @@ function Block({ b, slug }: { b: SectionBlock; slug: string }) {
         </>
       )
       break
+    case 'flow':
+      body = <Flow b={b} />
+      break
+    case 'tiles':
+      body = <Tiles b={b} />
+      break
+    case 'tech':
+      body = <Tech b={b} />
+      break
     case 'cases':
-      body = <div className="space-y-16">{b.cases.map((c, i) => <CaseCard key={c.title} c={c} flip={i % 2 === 1} />)}</div>
+      body = <CasesSlider cases={b.cases} />
       break
     case 'industries':
       body = (
@@ -293,7 +519,7 @@ function Block({ b, slug }: { b: SectionBlock; slug: string }) {
   }
   return (
     <section id={b.id} className="scroll-mt-24 py-10">
-      <h2 className="text-2xl md:text-3xl font-bold mb-4">{b.h2}</h2>
+      <h2 className={`text-2xl md:text-3xl font-bold mb-4 ${center ? 'text-center' : ''}`}>{b.h2}</h2>
       {intro}
       {body}
       <More more={b.more} />
@@ -351,15 +577,9 @@ export default function SiteSection({ slug }: { slug: string }) {
         {page.blocks.map((b) => <Block key={b.id} b={b} slug={page.slug} />)}
 
         <section id="faq" className="scroll-mt-24 py-10">
-          <h2 className="text-2xl md:text-3xl font-bold mb-6">Частые вопросы</h2>
-          <dl className="space-y-5">
-            {page.faq.map((f) => (
-              <div key={f.q}>
-                <dt className="font-bold mb-1">{f.q}</dt>
-                <dd className="text-slate-600 dark:text-slate-300 leading-relaxed">{f.a}</dd>
-              </div>
-            ))}
-          </dl>
+          <h2 className={`text-2xl md:text-3xl font-bold ${page.faqLead ? 'mb-2' : 'mb-6'}`}>Частые вопросы</h2>
+          {page.faqLead && <p className="text-slate-600 dark:text-slate-300 mb-6">{page.faqLead}</p>}
+          <Faq items={page.faq} />
         </section>
 
         {/* Форма уже стоит на странице — нижний призыв не дублирует её. */}
