@@ -2987,7 +2987,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       {
         title: 'ideav/crm — query-engine-capabilities.md',
         url: 'https://github.com/ideav/crm/blob/main/docs/query-engine-capabilities.md',
-        note: 'Первоисточник статьи: возможности движка запросов по коду ядра, с примерами из проектов xcom, atex, финмодели и sportzania.',
+        note: 'Первоисточник статьи: возможности движка запросов по коду ядра, с примерами из клиентских проектов.',
       },
       {
         title: 'ideav/crm — kb/report-building.md',
@@ -3142,7 +3142,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       {
         title: 'ideav/crm — integram-reports.md, раздел про SET-действия',
         url: 'https://github.com/ideav/crm/blob/main/docs/integram-reports.md',
-        note: 'Запрос как триггер: кнопка «Согласовать», approve_order и approve_position на живой базе atex.',
+        note: 'Запрос как триггер: кнопка «Согласовать», approve_order и approve_position на живой базе заказчика.',
       },
       {
         title: 'Интеграм — API: команды и примеры запросов curl',
