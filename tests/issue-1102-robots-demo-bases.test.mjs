@@ -53,7 +53,8 @@ function ruleRegex(path) {
     .split('*')
     .map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
     .join('.*')
-  return new RegExp('^' + body + (anchored ? '$' : ''))
+  // Google нормализует регистр %xx, поэтому сравнение %-последовательностей без учёта регистра.
+  return new RegExp('^' + body + (anchored ? '$' : ''), /%/.test(path) ? 'i' : '')
 }
 
 function allowed(agent, url) {
@@ -82,7 +83,21 @@ const BLOCKED = [
   '/reconcile/sql/:id:',
   '/wfm/object/:orig:/?F_I=:ref',
   '/ateh/edit_obj/652532',
-  '/{_global_.z}/',
+  // Googlebot запрашивает путь закодированным; Search Console показывает раскодированный.
+  '/%7B_global_.z%7D/',
+  '/%7b_global_.z%7d/smartq/:id:',
+  // Экраны движка, которые отдают 200 с главной базы (default: → main.html), — те же дубли.
+  '/kedo/smartq/12',
+  '/kedo/form/5',
+  '/kedo/myform',
+  '/kedo/table/18',
+  '/kedo/tables/',
+  '/kedo/query/7',
+  '/kedo/gss/',
+  '/kedo/fc/',
+  '/kedo/logs/',
+  '/kedo/backup',
+  '/kedo/restore',
   '/templates/mdm/requests.html',
   '/templates/reconcile/logs/trace.log',
   '/admin',

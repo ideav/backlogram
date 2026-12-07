@@ -72,10 +72,34 @@ Disallow: /*/metadata/
 Disallow: /*/metadata$
 Disallow: /*/grants/
 Disallow: /*/grants$
+Disallow: /*/smartq/
+Disallow: /*/smartq$
+Disallow: /*/form/
+Disallow: /*/form$
+Disallow: /*/myform/
+Disallow: /*/myform$
+Disallow: /*/table/
+Disallow: /*/table$
+Disallow: /*/tables/
+Disallow: /*/tables$
+Disallow: /*/query/
+Disallow: /*/query$
+Disallow: /*/gss/
+Disallow: /*/gss$
+Disallow: /*/fc/
+Disallow: /*/fc$
+Disallow: /*/logs/
+Disallow: /*/logs$
+Disallow: /*/backup/
+Disallow: /*/backup$
+Disallow: /*/restore/
+Disallow: /*/restore$
 Disallow: /templates/
 # Неподставленные плейсхолдеры шаблонов (`:id:`, `{_global_.z}`) в ссылках.
 Disallow: /*:id:
 Disallow: /*{_global_
+# Google сверяет путь в закодированном виде: { → %7B.
+Disallow: /*%7B_global_
 
 # === Sitemaps ===
 # Мастер-индекс включает и основной сайт (ideav.ru/sitemap.xml), и блог —
