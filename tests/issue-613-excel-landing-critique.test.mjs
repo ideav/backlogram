@@ -39,7 +39,7 @@ test('price_open уходит один раз и только через про�
 })
 
 test('слайдер «было → стало» — четыре реальных кейса', () => {
-  for (const client of ['Атекс', 'ПЕТФУД', 'XCOM', 'Спортзания']) {
+  for (const client of ['Производство заказчика', 'ПЕТФУД', 'XCOM', 'Спортзания']) {
     assert.ok(content.includes(`client: '${client}'`), `нет кейса ${client}`)
   }
   assert.match(cases, /CASES\.map\(\(item, i\) =>/)

@@ -19,7 +19,7 @@ const read = p => readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8
 const EXISTING = [
   { path: '/', title: 'Excel остаётся Excel’ем — сделаем из него приложение', description: 'Главная.' },
   { path: '/keysy/proizvodstvo-kormov/', title: 'Кейс ПЕТФУД', description: 'Кейс 1.' },
-  { path: '/keysy/rezka-termorulonov/', title: 'Кейс Атекс', description: 'Кейс 2.' },
+  { path: '/keysy/rezka-termorulonov/', title: 'Кейс производства', description: 'Кейс 2.' },
   { path: '/keysy/sopostavlenie-zayavok/', title: 'Кейс XCOM', description: 'Кейс 3.' },
   { path: '/keysy/upravlenie-kompaniej/', title: 'Кейс Спортзания', description: 'Кейс 4.' },
   { path: '/sravnenie-power-apps/', title: 'Сравнение', description: 'Сравнение.' },
@@ -72,7 +72,7 @@ test('чистая вторая страница проходит — прове
 test('длинный title и повтор title существующей страницы роняют сборку', () => {
   const long = sibling('a1', { title: 'x'.repeat(LIMITS.title + 1) })
   assert.match(errorsFor(long).join('\n'), /title длиннее 65/)
-  const dup = sibling('a2', { title: 'Кейс Атекс' })
+  const dup = sibling('a2', { title: 'Кейс производства' })
   assert.match(errorsFor(dup).join('\n'), /title совпадает со страницей \/keysy\/rezka-termorulonov\//)
 })
 

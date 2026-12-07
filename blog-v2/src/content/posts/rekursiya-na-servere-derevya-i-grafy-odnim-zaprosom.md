@@ -49,23 +49,23 @@ tags:
 
 ```sql
 WITH RECURSIVE c AS (
-    SELECT id, 0 t FROM ateh
+    SELECT id, 0 t FROM demo
      WHERE t=151 AND up!=0 AND t!=up AND val!=''
        AND id IN (SELECT a329_151_id                       -- ← вложенный запрос-зерно
-                    FROM ateh a329_18
+                    FROM demo a329_18
                     LEFT JOIN (SELECT r329_42.up, a329_42.id a329_42_id
-                                 FROM ateh r329_42, ateh a329_42 USE INDEX (PRIMARY)
+                                 FROM demo r329_42, demo a329_42 USE INDEX (PRIMARY)
                                 WHERE a329_42.id=r329_42.t AND a329_42.t=42) a329_42
                            ON a329_42.up=a329_18.id
                     LEFT JOIN (SELECT a329_151.up, a329_151.id a329_151_id
-                                 FROM ateh a329_151
+                                 FROM demo a329_151
                                 WHERE a329_151.t=151) a329_151
                            ON a329_151.up=a329_42_id
                    WHERE a329_18.up!=0 AND a329_18.t!=a329_18.up
                      AND length(a329_18.val)!=0 AND a329_18.t=18
                      AND a329_18.id=462)
   UNION
-    SELECT ref.id id, ref.t FROM ateh ref
+    SELECT ref.id id, ref.t FROM demo ref
      INNER JOIN c ON c.id=ref.up                           -- ← дети тех, кто уже в наборе
      WHERE ref.t=151
      LIMIT 80
@@ -73,7 +73,7 @@ WITH RECURSIVE c AS (
 SELECT DISTINCT id 'Меню' FROM c
 ```
 
-Расшифровка: `ateh` — имя базы и одновременно имя таблицы объектов; `151` — тип «Меню», `42` — «Роль», `18` — «Пользователь»; `462` — id текущего пользователя, который движок подставил вместо `[USER_ID]`; алиасы `a329_*` собраны из запроса №329 — того самого `[myMenus]`, что стоял в поле «Значение (от)».
+Расшифровка: `demo` — имя базы и одновременно имя таблицы объектов; `151` — тип «Меню», `42` — «Роль», `18` — «Пользователь»; `462` — id текущего пользователя, который движок подставил вместо `[USER_ID]`; алиасы `a329_*` собраны из запроса №329 — того самого `[myMenus]`, что стоял в поле «Значение (от)».
 
 **Вариант Б — граф по ссылочному реквизиту** (от записи к тем, что связаны с ней ссылкой). Отличается только шагом рекурсии — якорь и обёртка те же:
 
@@ -134,12 +134,12 @@ SELECT DISTINCT id 'Меню' FROM c
 ```sql
 SELECT a151.val 'name', a151.id 'menu_id', a151.up 'menu_up',
        a153.val 'href', a391.val 'icon'
-  FROM ateh a151
-  LEFT JOIN ateh a42 ON a151.up=a42.id AND a42.t=42
-  LEFT JOIN (ateh r18 CROSS JOIN ateh a18 USE INDEX (PRIMARY))
+  FROM demo a151
+  LEFT JOIN demo a42 ON a151.up=a42.id AND a42.t=42
+  LEFT JOIN (demo r18 CROSS JOIN demo a18 USE INDEX (PRIMARY))
          ON r18.up=a18.id AND a42.id=r18.t AND r18.val='115' AND a18.t=18
-  LEFT JOIN ateh a153 ON a153.up=a151.id AND a153.t=153
-  LEFT JOIN ateh a391 ON a391.up=a151.id AND a391.t=391
+  LEFT JOIN demo a153 ON a153.up=a151.id AND a153.t=153
+  LEFT JOIN demo a391 ON a391.up=a151.id AND a391.t=391
  WHERE a151.up!=0 AND a151.t!=a151.up AND length(a151.val)!=0 AND a151.t=151
    AND IF(a151.id IN(( WITH RECURSIVE c AS ( …весь рекурсивный запрос выше… )
                        SELECT DISTINCT id 'Меню' FROM c )),
