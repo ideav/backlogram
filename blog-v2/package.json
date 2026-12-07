@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "astro dev --host 0.0.0.0 --port 4321",
     "og-covers": "node scripts/generate-og-covers.mjs",
-    "build": "node scripts/generate-og-covers.mjs && astro build && pagefind --site dist --output-subdir pagefind",
+    "build": "node scripts/generate-og-covers.mjs && astro build && pagefind --site dist --output-subdir pagefind && node scripts/apply-typography.mjs",
     "preview": "astro preview --host 0.0.0.0 --port 4321",
     "astro": "astro"
   },

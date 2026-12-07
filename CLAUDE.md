@@ -17,6 +17,8 @@
 
 - `scripts/apply-typography.mjs` — постпроход по всем страницам dist/, последний
   переписывающий шаг `npm run build` (после inject-static-nav.mjs);
+- `blog-v2/scripts/apply-typography.mjs` — тот же постпроход по blog-v2/dist/,
+  последний шаг сборки блога (после pagefind, #1104);
 - `src/lib/install-typography.ts` — тот же проход по смонтированному SPA через
   MutationObserver: React перерисовывает пререндер-снапшот из исходных строк,
   и без него переносы возвращались бы уже в браузере.
