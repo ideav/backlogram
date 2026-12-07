@@ -56,6 +56,10 @@ ErrorDocument 404 /blog/404.html
   RewriteCond %{DOCUMENT_ROOT}/blog/posts/$1/index.html -f
   RewriteRule ^post/([^/]+)/?$ /blog/posts/$1/ [R=301,L,QSD]
 
+  # 2a. Посты, заменённые другими (старый слаг остался в индексе поисковиков).
+  #     uproshennyi-analog-1c-dlya-riteila заменён кейсом склада (37d8750, #1102).
+  RewriteRule ^posts/uproshennyi-analog-1c-dlya-riteila/?$ /blog/posts/skladskoi-uchet-i-inventarizaciya/ [R=301,L,QSD]
+
   # 3. Фиды HTMLy -> RSS блога.
   RewriteRule ^feed(/(rss|opml))?/?$ /blog/rss.xml [R=301,L,QSD]
 

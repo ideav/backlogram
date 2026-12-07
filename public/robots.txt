@@ -1,98 +1,81 @@
 # robots.txt for ideav.ru
-# Last updated: 2026-05-13
+# Last updated: 2026-12-07
+#
+# Одна группа на всех. Бот читает ТОЛЬКО самую точную подходящую группу:
+# раньше у Googlebot/YandexBot/Bingbot и ИИ-ботов были свои группы с одним
+# `Allow: /`, и запреты из `User-agent: *` на них не действовали (issue #1102).
+# Поэтому все боты перечислены в одной группе с общим набором правил — без
+# пустых строк внутри: пустая строка у части парсеров закрывает группу.
+#
+# Добавляя бота: строка `User-agent:` в этот блок, НЕ отдельная группа.
 
-# === Default: разрешаем всё, что не запрещено явно ===
+# --- Все прочие ---
 User-agent: *
+# --- LLM training crawlers (учат модели на нашем контенте) ---
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: anthropic-ai
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: CCBot
+User-agent: meta-externalagent
+User-agent: facebookexternalhit
+User-agent: Bytespider
+User-agent: cohere-ai
+User-agent: MistralAI-User
+# --- LLM live retrieval crawlers (ходят в момент ответа пользователю) ---
+User-agent: ChatGPT-User
+User-agent: OAI-SearchBot
+User-agent: Claude-Web
+User-agent: Claude-User
+User-agent: Claude-SearchBot
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: DuckAssistBot
+# --- Classic search engines (без них живого поиска LLM тоже нет) ---
+User-agent: Googlebot
+User-agent: YandexBot
+User-agent: Bingbot
+User-agent: DuckDuckBot
 Allow: /
 Disallow: /admin
 Disallow: /api/
 Disallow: /*?*utm_
 Disallow: /*?*fbclid
-
-# === LLM training crawlers (учат модели на нашем контенте) ===
-# OpenAI (ChatGPT, GPT-4/5)
-User-agent: GPTBot
-Allow: /
-
-# Anthropic (Claude)
-User-agent: ClaudeBot
-Allow: /
-
-User-agent: anthropic-ai
-Allow: /
-
-# Google (Gemini training, отдельно от обычного Googlebot)
-User-agent: Google-Extended
-Allow: /
-
-# Apple (Apple Intelligence)
-User-agent: Applebot-Extended
-Allow: /
-
-# Common Crawl — кормит почти все open-source модели и часть коммерческих
-User-agent: CCBot
-Allow: /
-
-# Meta AI (Llama)
-User-agent: meta-externalagent
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
-# ByteDance (Doubao)
-User-agent: Bytespider
-Allow: /
-
-# Cohere
-User-agent: cohere-ai
-Allow: /
-
-# Mistral
-User-agent: MistralAI-User
-Allow: /
-
-# === LLM live retrieval crawlers (ходят в момент ответа пользователю) ===
-# OpenAI поиск
-User-agent: ChatGPT-User
-Allow: /
-
-User-agent: OAI-SearchBot
-Allow: /
-
-# Anthropic поиск
-User-agent: Claude-Web
-Allow: /
-
-User-agent: Claude-User
-Allow: /
-
-User-agent: Claude-SearchBot
-Allow: /
-
-# Perplexity
-User-agent: PerplexityBot
-Allow: /
-
-User-agent: Perplexity-User
-Allow: /
-
-# DuckDuckGo AI
-User-agent: DuckAssistBot
-Allow: /
-
-# === Classic search engines (без них живого поиска LLM тоже нет) ===
-User-agent: Googlebot
-Allow: /
-
-User-agent: YandexBot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: DuckDuckBot
-Allow: /
+# Демо-базы платформы (/<база>/…, гостевой вход, каталог /solutions).
+# Главная базы /<база>/ с руководством остаётся открытой; закрыты рабочие
+# экраны: записи с параметрами фильтра давали сотни дублей без canonical,
+# шаблоны каталога /templates/ отвечают 403 (issue #1102).
+# Каждое действие — двумя строками: `/X/` и `/X$`. Голый префикс `/*/upload`
+# закрыл бы /blog/uploads/, а `/*/sql` — статьи со «sql» в начале слага.
+Disallow: /*/object/
+Disallow: /*/object$
+Disallow: /*/edit_obj/
+Disallow: /*/edit_obj$
+Disallow: /*/report/
+Disallow: /*/report$
+Disallow: /*/sql/
+Disallow: /*/sql$
+Disallow: /*/dict/
+Disallow: /*/dict$
+Disallow: /*/edit_types/
+Disallow: /*/edit_types$
+Disallow: /*/upload/
+Disallow: /*/upload$
+Disallow: /*/dir_admin/
+Disallow: /*/dir_admin$
+Disallow: /*/csv_all/
+Disallow: /*/csv_all$
+Disallow: /*/journal/
+Disallow: /*/journal$
+Disallow: /*/metadata/
+Disallow: /*/metadata$
+Disallow: /*/grants/
+Disallow: /*/grants$
+Disallow: /templates/
+# Неподставленные плейсхолдеры шаблонов (`:id:`, `{_global_.z}`) в ссылках.
+Disallow: /*:id:
+Disallow: /*{_global_
 
 # === Sitemaps ===
 # Мастер-индекс включает и основной сайт (ideav.ru/sitemap.xml), и блог —
