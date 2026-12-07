@@ -4,7 +4,9 @@
 (function (root) {
   'use strict';
   var PAGE = 50, BATCH = 50;
-  var CAPS = { deals: 5000, leads: 5000, contacts: 5000, companies: 5000, tasks: 2000, users: 1000 };
+  // Демо-режим (crm#5956): из каждой таблицы — не больше 500 последних записей; полный перенос делаем при подключении.
+  var DEMO_LIMIT = 500;
+  var CAPS = { deals: DEMO_LIMIT, leads: DEMO_LIMIT, contacts: DEMO_LIMIT, companies: DEMO_LIMIT, tasks: DEMO_LIMIT, users: DEMO_LIMIT };
 
   function B24Error(kind, message, extra) {
     this.kind = kind; this.message = message; this.name = 'B24Error';
@@ -284,6 +286,6 @@
     });
   }
 
-  var api = { parseWebhook: parseWebhook, createClient: createClient, loadAll: loadAll, qs: qs, classify: classify, B24Error: B24Error, CAPS: CAPS };
+  var api = { parseWebhook: parseWebhook, createClient: createClient, loadAll: loadAll, qs: qs, classify: classify, B24Error: B24Error, CAPS: CAPS, DEMO_LIMIT: DEMO_LIMIT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.B24Client = api;
 })(typeof window !== 'undefined' ? window : globalThis);
