@@ -5,6 +5,7 @@
  * с тем же префиксом — по utm в Метрике, здесь их не видно).
  *
  *   DIRECT_TOKEN=… node scripts/direct-probes-report.mjs --cabinet excel-to-app [--days 7]
+ *   DIRECT_TOKEN=… node scripts/direct-probes-report.mjs --cabinet ideav-ru --prefix "Зонд Б24"  *     --matrix docs/marketing/direct-probes-b24.json      # зонды клиентов Битрикс24 (#1126): их цели
  *
  * Вердикт по дням с показами из последних N: «стабильно» — показы были в ≥5/7
  * дней (масштабировать: копия с другим набором ключей или лимитом), «пробы» —
@@ -14,7 +15,8 @@
 import { pathToFileURL } from 'node:url'
 
 import { call, report } from './lib/direct-api.mjs'
-import { MATRIX, PREFIX } from './direct-probes.mjs'
+import { MATRIX } from './direct-probes.mjs'
+import { isProbe } from './direct-probes-launch.mjs'
 
 function arg(name, fallback) {
   const i = process.argv.indexOf(`--${name}`)
@@ -22,7 +24,7 @@ function arg(name, fallback) {
 }
 
 /** Строки TSV отчёта → по кампании: дни с показами, суммы, конверсии по целям. */
-export function summarize(tsv, goals, days, allNames = [], startDates = {}, today = new Date().toISOString().slice(0, 10)) {
+export function summarize(tsv, goals, days, allNames = [], startDates = {}, today = new Date().toISOString().slice(0, 10), prefix = '') {
   const [head, ...rows] = tsv.trim().split('\n').map(line => line.split('\t'))
   const col = name => head.indexOf(name)
   const num = v => (v === '--' || v === undefined ? 0 : Number(v))
@@ -31,7 +33,7 @@ export function summarize(tsv, goals, days, allNames = [], startDates = {}, toda
   for (const name of allNames) byName.set(name, { name, days: new Set(), impressions: 0, clicks: 0, cost: 0, conv: Object.fromEntries(goals.map(g => [g.name, 0])) })
   for (const r of rows) {
     const name = r[col('CampaignName')]
-    if (!name?.startsWith(PREFIX)) continue
+    if (!name || !isProbe(name, prefix)) continue
     const s = byName.get(name) ?? { name, days: new Set(), impressions: 0, clicks: 0, cost: 0, conv: {} }
     const shown = num(r[col('Impressions')])
     if (shown > 0) s.days.add(r[col('Date')])
@@ -67,6 +69,7 @@ export function table(items, goals, days) {
 async function main() {
   const cabinet = arg('cabinet', 'excel-to-app')
   const days = Number(arg('days', 7))
+  const prefix = arg('prefix', '')
   const token = process.env.DIRECT_TOKEN
   if (!token) throw new Error('DIRECT_TOKEN: токен кабинета ' + cabinet)
   // Цели всех посадок кабинета (у цели без id в матрице — env GOAL_<ИМЯ>).
@@ -87,8 +90,8 @@ async function main() {
     IncludeVAT: 'YES',
   }, token)
   const camps = await call('campaigns', 'get', { SelectionCriteria: { States: ['ON', 'SUSPENDED', 'OFF'] }, FieldNames: ['Name', 'StartDate'] }, token)
-  const probes = (camps?.Campaigns ?? []).filter(c => c.Name.startsWith(PREFIX))
-  const items = summarize(tsv, goals, days, probes.map(c => c.Name), Object.fromEntries(probes.map(c => [c.Name, c.StartDate])))
+  const probes = (camps?.Campaigns ?? []).filter(c => isProbe(c.Name, prefix))
+  const items = summarize(tsv, goals, days, probes.map(c => c.Name), Object.fromEntries(probes.map(c => [c.Name, c.StartDate])), undefined, prefix)
   console.log(items.length ? table(items, goals, days) : `Зондов с показами или без в отчёте нет (кабинет ${cabinet}).`)
 }
 

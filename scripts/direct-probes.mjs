@@ -26,11 +26,23 @@ import { fileURLToPath } from 'node:url'
 import { call as apiCall } from './lib/direct-api.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-export const MATRIX = JSON.parse(readFileSync(path.resolve(__dirname, '../docs/marketing/direct-probes.json'), 'utf8'))
+/**
+ * Матрица: по умолчанию direct-probes.json; другая — `--matrix <файл>` или
+ * PROBES_MATRIX (#1126: direct-probes-b24.json). У каждой посадки запоминается
+ * её ключ в матрице (`landing.key`): по нему набор ключей может нести свои тексты.
+ */
+function matrixFile() {
+  const i = process.argv.indexOf('--matrix')
+  return path.resolve(i > 0 ? process.argv[i + 1] : process.env.PROBES_MATRIX ?? path.resolve(__dirname, '../docs/marketing/direct-probes.json'))
+}
+export const MATRIX = JSON.parse(readFileSync(matrixFile(), 'utf8'))
+for (const [key, landing] of Object.entries(MATRIX.landings)) landing.key = key
 
 const MICRO = 1_000_000
 const REGION_RUSSIA = 225
 export const PREFIX = 'Зонд'
+/** Зонды для клиентов Битрикс24 (#1126): отдельный префикс, чтобы запускать и разбирать их отдельно. */
+export const B24_PREFIX = 'Зонд Б24'
 export const AD_LIMITS = { Title: 56, Title2: 30, Text: 81, TitlesTotal: 56 }
 
 function arg(name) {
@@ -70,6 +82,9 @@ export function strategyFor(place, weeklyRub) {
   return place === 'search' ? { Search: pay, Network: off } : { Search: off, Network: pay }
 }
 
+/** Объявления набора ключей для посадки: у набора свои тексты (`kit.ads[<посадка>]`) или общие посадки. */
+export const adsFor = (landing, kit) => kit?.ads?.[landing.key] ?? landing.ads
+
 export const probeName = (landing, kit, slot) => `${PREFIX} ${landing.title} ${kit.title} ${slot.title}`
 
 /** utm_campaign = probe-<посадка>-<набор>-<слот>: по нему отчёт разводит зонды в Метрике. */
@@ -83,6 +98,7 @@ export function campaignPayload(landing, kit, slot, { weeklyRub = MATRIX.weeklyR
     Name: name ?? probeName(landing, kit, slot),
     StartDate: new Date().toISOString().slice(0, 10),
     TimeZone: 'Europe/Moscow',
+    ...(MATRIX.negatives?.length ? { NegativeKeywords: { Items: MATRIX.negatives } } : {}),
     TimeTargeting: { Schedule: { Items: scheduleRows(slot) }, ConsiderWorkingWeekends: 'YES' },
     TextCampaign: {
       BiddingStrategy: strategyFor(slot.place, weeklyRub),
@@ -111,7 +127,8 @@ export function probesFor({ landings, kits, slots } = {}) {
 export function matrixProblems(matrix = MATRIX, env = process.env) {
   const problems = []
   for (const [key, landing] of Object.entries(matrix.landings)) {
-    for (const ad of [...landing.ads, ...(landing.retargetAds ?? [])]) {
+    const kitAds = Object.values(matrix.kits ?? {}).flatMap(kit => Object.values(kit.ads ?? {}).flat())
+    for (const ad of [...landing.ads, ...(landing.retargetAds ?? []), ...kitAds]) {
       for (const field of ['Title', 'Title2', 'Text']) {
         if ((ad[field] ?? '').length > AD_LIMITS[field]) problems.push(`${key}: ${field} длиннее ${AD_LIMITS[field]}: «${ad[field]}»`)
       }
@@ -184,7 +201,7 @@ async function createGroup(campaignId, name, { landing, kit, utm, place, callout
   const phrases = kit?.keywords ?? []
   if (phrases.length) idsOf(await call('keywords', 'add', { Keywords: phrases.map(Keyword => ({ Keyword, AdGroupId: groupId })) }), 'AddResults', 'фраза')
   idsOf(await call('ads', 'add', {
-    Ads: landing.ads.map(ad => ({
+    Ads: adsFor(landing, kit).map(ad => ({
       AdGroupId: groupId,
       TextAd: { ...ad, Href: href(landing, utm), ...(callouts.length ? { AdExtensionIds: callouts } : {}) },
     })),
