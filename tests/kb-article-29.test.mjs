@@ -79,11 +79,11 @@ test('article #29 cites the crm source document and cross-links article 28', () 
 
   assert.match(
     block,
-    /github\.com\/ideav\/crm\/blob\/main\/docs\/query-as-stored-procedure\.md/,
+    /github\.com\/ideav\/audit\/blob\/main\/docs\/query-as-stored-procedure\.md/,
   )
   assert.match(
     block,
-    /sourceUrl: 'https:\/\/github\.com\/ideav\/crm\/blob\/main\/docs\/query-as-stored-procedure\.md'/,
+    /sourceUrl: 'https:\/\/github\.com\/ideav\/audit\/blob\/main\/docs\/query-as-stored-procedure\.md'/,
   )
   assert.match(block, /28-query-engine-capabilities/)
 })

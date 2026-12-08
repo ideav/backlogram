@@ -471,7 +471,7 @@ for (const article of knowledgeBaseArticles) {
         <ul>${article.sources
           .map(
             (src) =>
-              `<li><a href="${escape(src.url)}">${escape(src.title)}</a>${src.note ? ` — ${escape(src.note)}` : ''}</li>`
+              `<li>${src.url ? `<a href="${escape(src.url)}">${escape(src.title)}</a>` : escape(src.title)}${src.note ? ` — ${escape(src.note)}` : ''}</li>`
           )
           .join('')}</ul>
       </section>`

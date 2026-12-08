@@ -38,12 +38,8 @@ test('у ПакЛайна есть рассказ о доработках: ше�
   assert.match(r.note, /нехитрое/)
   assert.match(r.note, /ИИ-чате приложения/)
   assert.match(r.note, /не было/)
-  assert.deepEqual(
-    r.links.map((l) => l.href),
-    [LINKS.paklineWishes, LINKS.paklineReworkTask, LINKS.paklineReworkPr],
-  )
-  assert.match(LINKS.paklineWishes, /author%3Af0rmatceft/)
-  assert.match(LINKS.paklineReworkTask, /crm\/issues\/4872$/)
+  // ideav/crm стал приватным (crm#5974): ссылки на задачи убраны, остался рассказ
+  assert.deepEqual(r.links, [])
 })
 
 test('путь больше не утверждает, что доработки той фазы делались в ИИ-чате', () => {
@@ -60,7 +56,6 @@ test('и в SPA, и в снапшоте «Как делались доработ
   const i = section.indexOf('Как делались доработки')
   assert.ok(i > 0, 'в снапшоте нет блока о доработках')
   assert.ok(i < section.indexOf('Что получил заказчик'))
-  assert.ok(section.includes('https://github.com/ideav/crm/issues/4872'))
   // у СПЗ такого блока нет
   assert.ok(!out.slice(out.indexOf('id="case-spz"')).includes('Как делались доработки'))
 })

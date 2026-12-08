@@ -76,11 +76,11 @@ test('article #28 cites the crm source document', () => {
 
   assert.match(
     block,
-    /github\.com\/ideav\/crm\/blob\/main\/docs\/query-engine-capabilities\.md/,
+    /github\.com\/ideav\/audit\/blob\/main\/docs\/query-engine-capabilities\.md/,
   )
   assert.match(
     block,
-    /sourceUrl: 'https:\/\/github\.com\/ideav\/crm\/blob\/main\/docs\/query-engine-capabilities\.md'/,
+    /sourceUrl: 'https:\/\/github\.com\/ideav\/audit\/blob\/main\/docs\/query-engine-capabilities\.md'/,
   )
 })
 

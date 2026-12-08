@@ -56,14 +56,10 @@ export const LINK_TARGET = 'put'
 export const LINKS = {
   excelToApp: 'https://excel-to-app.ru/',
   paklineExcel: 'https://github.com/user-attachments/files/33627729/_._._._._.xlsx',
-  tzPrompt: 'https://github.com/ideav/crm/issues/4703',
   tzSample: 'https://ideav.ru/blog/posts/keis-masterskaya-rezki-rulonov-perestala-teryat-zakazy/',
-  tz: 'https://github.com/ideav/crm/blob/main/docs/petfood_checklist_tz.md',
+  tz: 'https://github.com/ideav/audit/blob/main/docs/petfood_checklist_tz.md',
   botResult: 'https://github.com/user-attachments/files/33628128/bot-result.txt',
   paklineApp: 'https://ideav.ru/db13417569248up/',
-  paklineWishes: 'https://github.com/ideav/crm/issues?q=is%3Aissue+state%3Aclosed+author%3Af0rmatceft',
-  paklineReworkTask: 'https://github.com/ideav/crm/issues/4872',
-  paklineReworkPr: 'https://github.com/ideav/crm/pull/4873',
   spzApp: 'https://ideav.ru/spz/',
 }
 
@@ -109,7 +105,6 @@ export const CASES = [
       {
         t: 'ТЗ составлено по итогам разговора готовым промптом, по аналогии с кейсом из блога. Заказчик потом ещё несколько раз его поправил — вышло 620 строк.',
         links: [
-          { label: 'Промпт для ТЗ', href: LINKS.tzPrompt },
           { label: 'Кейс-образец из блога', href: LINKS.tzSample },
           { label: 'Итоговое ТЗ', href: LINKS.tz },
         ],
@@ -146,11 +141,7 @@ export const CASES = [
       ],
       how: 'Все шесть мы собрали в одну задачу для ИИ-агента: решить, разложить файлы как положено и обновить базу на месте — бэкап сделан. Агент поправил код рабочих мест, сам завёл справочник в живой базе и наполнил его продуктами из уже созданных планов, а заодно нашёл, почему вместо даты смены иногда выходило «01.01.1970». От постановки задачи до принятого результата — меньше полутора часов.',
       note: 'Дело совсем нехитрое. Сейчас то же самое можно сделать прямо в ИИ-чате приложения — написать пожелание словами там же, где работаешь. В тот раз чата ещё не было.',
-      links: [
-        { label: 'Пожелания заказчика', href: LINKS.paklineWishes },
-        { label: 'Общая задача агенту', href: LINKS.paklineReworkTask },
-        { label: 'Что сделано', href: LINKS.paklineReworkPr },
-      ],
+      links: [],
     },
     result:
       'Оператор на планшете берёт задание, добавляет замесы и вводит только температуру — время ставит система, значение вне нормы подсвечивается и требует комментария. Простой оборудования — одной кнопкой с причиной, ошибочный замер мастер правит с журналом правок, директор видит план-факт смен и «плывущие» показатели.',

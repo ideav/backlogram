@@ -9,7 +9,7 @@ const kbDataSource = readFileSync(
 
 function extractArticleBlock(slug) {
   const re = new RegExp(
-    `slug: '${slug}'[\\s\\S]*?sourceUrl: \`\\$\\{'https://github.com/ideav/crm/blob/main/docs/integram-article-reviews'\\}/${slug}\\.md\`,\\n(?:[\\s\\S]*?relatedSlugs:[\\s\\S]*?\\],\\n)?`,
+    `slug: '${slug}'[\\s\\S]*?sourceUrl: \`\\$\\{'https://github.com/ideav/audit/blob/main/docs/integram-article-reviews'\\}/${slug}\\.md\`,\\n(?:[\\s\\S]*?relatedSlugs:[\\s\\S]*?\\],\\n)?`,
   )
   const match = kbDataSource.match(re)
   assert.ok(match, `article ${slug} block should be present`)

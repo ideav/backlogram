@@ -11,7 +11,7 @@ function extractArticleBlock(slug) {
   const re = new RegExp(
     "slug: '" +
       slug +
-      "'[\\s\\S]*?sourceUrl: `\\$\\{'https://github.com/ideav/crm/blob/main/docs/integram-article-reviews'\\}/[^`]+\\.md`,",
+      "'[\\s\\S]*?sourceUrl: `\\$\\{'https://github.com/ideav/audit/blob/main/docs/integram-article-reviews'\\}/[^`]+\\.md`,",
   )
   const match = kbDataSource.match(re)
   assert.ok(match, `article ${slug} block should be present`)

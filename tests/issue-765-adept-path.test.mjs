@@ -90,15 +90,14 @@ test('в тексте — только псевдонимы ПакЛайн и С
 test('ссылки-доказательства из задачи на месте и попали в снапшот', () => {
   const expected = {
     excelToApp: 'https://excel-to-app.ru/',
-    tzPrompt: 'https://github.com/ideav/crm/issues/4703',
-    tz: 'https://github.com/ideav/crm/blob/main/docs/petfood_checklist_tz.md',
+    tz: 'https://github.com/ideav/audit/blob/main/docs/petfood_checklist_tz.md',
     paklineApp: 'https://ideav.ru/db13417569248up/',
     spzApp: 'https://ideav.ru/spz/',
   }
   for (const [k, href] of Object.entries(expected)) assert.equal(LINKS[k], href, `ссылка ${k}`)
   for (const href of Object.values(LINKS)) assert.ok(out.includes(`href="${href}"`), `снапшот без ${href}`)
   const pak = byKey.pakline.timeline.flatMap((s) => (s.links || []).map((l) => l.href))
-  for (const href of [LINKS.paklineExcel, LINKS.tzPrompt, LINKS.tz, LINKS.botResult, LINKS.paklineApp]) {
+  for (const href of [LINKS.paklineExcel, LINKS.tz, LINKS.botResult, LINKS.paklineApp]) {
     assert.ok(pak.includes(href), `в пути ПакЛайна нет ${href}`)
   }
   assert.equal(byKey.spz.app.href, LINKS.spzApp)

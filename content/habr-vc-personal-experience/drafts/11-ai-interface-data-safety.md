@@ -1,7 +1,7 @@
 ---
 pipeline: habr-vc-personal-experience
 sourceArticle: 11-ai-interface-data-safety
-sourceUrl: https://github.com/ideav/crm/blob/main/docs/integram-article-reviews/11-ai-interface-data-safety.md
+sourceUrl: https://github.com/ideav/audit/blob/main/docs/integram-article-reviews/11-ai-interface-data-safety.md
 format: habr_analytical
 status: author_review
 draftOwner: author

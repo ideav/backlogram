@@ -89,11 +89,11 @@ test('article #30 has FAQ, flowDiagram, scenario and the comparison table', () =
 test('article #30 cites the code source and the vc.ru walkthrough', () => {
   const block = extractArticleBlock('30-universal-import-excel')
 
-  assert.match(block, /github\.com\/ideav\/crm\/blob\/main\/templates\/upload\.html/)
+  assert.match(block, /github\.com\/ideav\/integram\/blob\/main\/templates\/upload\.html/)
   assert.match(block, /vc\.ru\/dev\/1046757-normalizaciya-dannyh-iz-tablic-excel-v-integrale/)
   assert.match(
     block,
-    /sourceUrl: 'https:\/\/github\.com\/ideav\/crm\/blob\/main\/templates\/upload\.html'/,
+    /sourceUrl: 'https:\/\/github\.com\/ideav\/integram\/blob\/main\/templates\/upload\.html'/,
   )
 })
 

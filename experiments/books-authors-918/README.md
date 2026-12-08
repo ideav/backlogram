@@ -4,7 +4,7 @@
 
 ## Запуск
 
-Нужны docker (compose v2), node ≥ 18, python 3 и клон [ideav/crm](https://github.com/ideav/crm): ядро собирается из него.
+Нужны docker (compose v2), node ≥ 18, python 3 и клон [ideav/integram](https://github.com/ideav/integram): ядро собирается из него.
 
 ```bash
 CRM_DIR=/path/to/crm ./run.sh 7     # 7 раундов на каждый запрос, ~1,5 ч
