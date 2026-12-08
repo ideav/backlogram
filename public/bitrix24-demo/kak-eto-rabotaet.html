@@ -40,6 +40,23 @@
   .final .row { margin-top: 12px; }
   .faq h3 { margin: 18px 0 6px; }
   @media (max-width: 720px) { .toc { columns: 1; } .duo { grid-template-columns: 1fr; } }
+  figure a { cursor: zoom-in; }
+  .lb { border: 0; padding: 0; margin: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; background: rgba(12,16,24,.97); color: #fff; overflow: auto; }
+  .lb::backdrop { background: rgba(12,16,24,.6); }
+  .lb[open] { display: grid; place-items: center; }
+  .lb img { max-width: calc(100vw - 32px); max-height: calc(100vh - 76px); width: auto; height: auto; border-radius: 8px; box-shadow: 0 12px 48px rgba(0,0,0,.5); cursor: zoom-out; }
+  .lb p { position: absolute; left: 16px; right: 16px; bottom: 12px; margin: 0; text-align: center; font-size: 14px; color: #d7dde6; }
+  .lb button { position: absolute; border: 0; border-radius: 50%; width: 44px; height: 44px; background: rgba(12,16,24,.55); box-shadow: 0 0 0 1px rgba(255,255,255,.25); color: #fff; font-size: 24px; line-height: 1; cursor: pointer; }
+  .lb button:hover, .lb button:focus-visible { background: rgba(255,255,255,.28); }
+  .lb .x { top: 12px; right: 12px; }
+  .lb .prev { left: 12px; top: 50%; transform: translateY(-50%); }
+  .lb .next { right: 12px; top: 50%; transform: translateY(-50%); }
+  .lb.full { place-items: start; }
+  .lb.full img { max-width: none; max-height: none; border-radius: 0; margin: 64px 16px 56px; }
+  .lb p, .lb button { z-index: 1; }
+  .lb.full p, .lb.full .x, .lb.full .prev, .lb.full .next { position: fixed; }
+  .lb.full p { bottom: 0; left: 0; right: 0; padding: 10px 16px; background: rgba(12,16,24,.9); }
+  @media (max-width: 720px) { .lb .prev, .lb .next { top: auto; bottom: 52px; transform: none; } .lb .prev { left: calc(50% - 56px); } .lb .next { right: calc(50% - 56px); } .lb img { max-height: calc(100vh - 170px); cursor: zoom-in; } }
 </style>
 </head>
 <body>
@@ -182,6 +199,52 @@
     </div>
   </section>
 </main>
+<dialog class="lb" id="lb" aria-label="Скриншот в полном размере">
+  <img alt="">
+  <p></p>
+  <button type="button" class="x" aria-label="Закрыть">×</button>
+  <button type="button" class="prev" aria-label="Предыдущий скриншот">‹</button>
+  <button type="button" class="next" aria-label="Следующий скриншот">›</button>
+</dialog>
+<script>
+  /* Скриншоты открываются в полном размере здесь же, поверх страницы; ссылка на файл остаётся для работы без JS. */
+  (function () {
+    var lb = document.getElementById('lb');
+    if (!lb || typeof lb.showModal !== 'function') return;
+    var links = Array.prototype.slice.call(document.querySelectorAll('figure a[href^="kak/"]'));
+    var img = lb.querySelector('img'), cap = lb.querySelector('p'), cur = 0;
+    function show(i) {
+      cur = (i + links.length) % links.length;
+      var a = links[cur], fig = a.closest('figure'), fc = fig && fig.querySelector('figcaption');
+      img.src = a.getAttribute('href');
+      img.alt = a.querySelector('img').alt;
+      cap.textContent = fc ? fc.textContent : img.alt;
+      lb.classList.remove('full');
+    }
+    links.forEach(function (a, i) {
+      a.addEventListener('click', function (e) {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+        e.preventDefault();
+        show(i);
+        lb.showModal();
+      });
+    });
+    lb.querySelector('.prev').addEventListener('click', function () { show(cur - 1); });
+    lb.querySelector('.next').addEventListener('click', function () { show(cur + 1); });
+    lb.querySelector('.x').addEventListener('click', function () { lb.close(); });
+    lb.addEventListener('click', function (e) { if (e.target === lb) lb.close(); });
+    /* Уменьшенный скриншот (телефон) — тап открывает натуральный размер с прокруткой; иначе тап закрывает. */
+    img.addEventListener('click', function () {
+      if (lb.classList.contains('full') || img.naturalWidth <= img.clientWidth + 1) { if (lb.classList.contains('full')) lb.classList.remove('full'); else lb.close(); }
+      else lb.classList.add('full');
+    });
+    lb.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') show(cur - 1);
+      else if (e.key === 'ArrowRight') show(cur + 1);
+    });
+    lb.addEventListener('close', function () { img.removeAttribute('src'); links[cur].focus(); });
+  })();
+</script>
 <script>
   /* Метрика без Вебвизора: webvisor:false — поле вебхука и данные портала не записываются. */
   (function(m,e,t,r,i,k,a){
