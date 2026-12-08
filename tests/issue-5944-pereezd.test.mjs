@@ -64,7 +64,7 @@ test('расчёт: Стандартный по умолчанию', () => {
 })
 
 test('расчёт: Маркет по умолчанию для каждого тарифа', () => {
-  assert.deepEqual(PLANS.map((p) => defaultInput(p.id).market), [1000, 3000, 6000, 6000, 6000, 6000])
+  assert.deepEqual(PLANS.map((p) => defaultInput(p.id).market), [1000, 3000, 6000, 13600, 24000, 40000])
   for (const p of PLANS) {
     const r = computePereezd(defaultInput(p.id))
     assert.equal(r.igTotal, p.movePrice)
@@ -72,21 +72,23 @@ test('расчёт: Маркет по умолчанию для каждого �
   }
 })
 
-test('расчёт: год −20% на тариф, коннекторы, интегратор и доля настройкой', () => {
-  const r = computePereezd({ plan: 'basic', yearly: true, market: 1000, connectors: 2, integrator: 10000, share: 70 })
+test('расчёт: год −20% на тариф; настройка, приложения и вайбкод → 0, программирование как есть', () => {
+  const r = computePereezd({ plan: 'basic', yearly: true, market: 1000, connectors: 2, apps: 1500, vibe: 500, setup: 7000, dev: 3000 })
   const k = 1 - YEAR_DISCOUNT
-  assert.equal(r.b24Total, Math.round(2490 * k) + 1000 + 4000 + 10000)
+  assert.equal(r.b24Total, Math.round(2490 * k) + 1000 + 4000 + 1500 + 500 + 7000 + 3000)
   assert.equal(r.igTotal, Math.round(1650 * k) + 990 + 3000)
+  assert.deepEqual(r.igRows.map((x) => x.id), ['tariff', 'market', 'connectors', 'apps', 'setup', 'dev'])
 })
 
-test('расчёт: мусорный ввод не ломает, доля >100 режется, «в 3 раза» достижимо', () => {
-  const r = computePereezd({ plan: 'nope', yearly: false, market: 'abc', connectors: -3, integrator: '1 000,5', share: 500 })
+test('расчёт: мусорный ввод не ломает, «в 3 раза» достижимо', () => {
+  const r = computePereezd({ plan: 'nope', yearly: false, market: 'abc', connectors: -3, apps: 'x', vibe: -1, setup: '1 000,5', dev: '' })
   assert.equal(r.plan.id, 'basic')
   assert.equal(r.b24Rows[1].value, 0)
   assert.equal(r.b24Rows[2].value, 0)
-  assert.equal(r.igRows[3].value, 0)
+  assert.equal(r.igRows[5].value, 0)
+  assert.equal(r.b24Rows[4].value, 1000.5)
   assert.ok(Number.isFinite(r.times))
-  const big = computePereezd({ plan: 'standard', yearly: false, market: 3000, connectors: 2, integrator: 30000, share: 70 })
+  const big = computePereezd({ plan: 'standard', yearly: false, market: 3000, connectors: 2, apps: 0, vibe: 0, setup: 21000, dev: 9000 })
   assert.ok(big.times >= 3)
 })
 

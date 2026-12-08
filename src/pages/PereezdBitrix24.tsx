@@ -29,6 +29,7 @@ const BTN = 'inline-flex items-center justify-center gap-2 px-6 py-3 bg-blue-600
 const BTN2 = 'inline-flex items-center justify-center gap-2 px-6 py-3 border border-blue-500/40 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30 font-bold rounded-xl transition-all'
 const INPUT = 'w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 outline-none focus:border-blue-500'
 const LABEL = 'block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5'
+const HINT = 'mt-1 text-xs text-slate-500 dark:text-slate-400 leading-snug'
 
 function setMeta(selector: string, attr: 'name' | 'property', key: string, content: string) {
   let el = document.head.querySelector<HTMLMetaElement>(selector)
@@ -86,8 +87,8 @@ function HeroArt() {
 }
 
 // Сегменты столбцов: Б24 — серые, Интеграм — синие; подписи строк даёт таблица рядом.
-const SEG_B24 = ['#475569', '#64748b', '#94a3b8', '#cbd5e1']
-const SEG_IG = ['#1d4ed8', '#2563eb', '#60a5fa', '#bfdbfe']
+const SEG_B24 = ['#334155', '#475569', '#64748b', '#94a3b8', '#b6c2d1', '#cbd5e1']
+const SEG_IG = ['#1e40af', '#1d4ed8', '#2563eb', '#60a5fa', '#93c5fd', '#bfdbfe']
 
 function Chart({ b24, ig, max }: { b24: { label: string; value: number }[]; ig: { label: string; value: number }[]; max: number }) {
   const H = 220
@@ -134,6 +135,7 @@ export default function PereezdBitrix24() {
   const [input, setInput] = useState<PereezdInput>(() => defaultInput('standard'))
   const [prefill, setPrefill] = useState<{ text: string; nonce: number }>({ text: '', nonce: 0 })
   const calcSent = useRef(false)
+  const [openFaq, setOpenFaq] = useState<number | null>(null)
   const r = useMemo(() => computePereezd(input), [input])
 
   const change = (patch: Partial<PereezdInput>) => {
@@ -199,7 +201,7 @@ export default function PereezdBitrix24() {
                 </div>
               </div>
               <div>
-                <label className={LABEL} htmlFor="pc-market">Подписка Маркетплейса, ₽/мес</label>
+                <label className={LABEL} htmlFor="pc-market">Подписка «BitrixGPT + Маркетплейс», ₽/мес</label>
                 <input id="pc-market" type="number" min={0} step={100} className={INPUT} value={input.market} onChange={(e) => change({ market: e.target.value })} />
               </div>
               <div>
@@ -207,12 +209,23 @@ export default function PereezdBitrix24() {
                 <input id="pc-conn" type="number" min={0} step={1} className={INPUT} value={input.connectors} onChange={(e) => change({ connectors: e.target.value })} />
               </div>
               <div>
-                <label className={LABEL} htmlFor="pc-integ">Траты на интегратора и доработки, ₽/мес</label>
-                <input id="pc-integ" type="number" min={0} step={1000} className={INPUT} value={input.integrator} onChange={(e) => change({ integrator: e.target.value })} />
+                <label className={LABEL} htmlFor="pc-apps">Платные приложения Маркетплейса сверх подписки, ₽/мес</label>
+                <input id="pc-apps" type="number" min={0} step={500} className={INPUT} value={input.apps} onChange={(e) => change({ apps: e.target.value })} />
               </div>
               <div>
-                <label className={LABEL} htmlFor="pc-share">Доля доработок, которые в Интеграме делаются настройкой: {num(input.share)}%</label>
-                <input id="pc-share" type="range" min={0} max={100} step={5} className="w-full" value={num(input.share)} onChange={(e) => change({ share: e.target.value })} />
+                <label className={LABEL} htmlFor="pc-vibe">Вайбкод: вайбы и серверы приложений, ₽/мес</label>
+                <input id="pc-vibe" type="number" min={0} step={500} className={INPUT} value={input.vibe} onChange={(e) => change({ vibe: e.target.value })} />
+                <p className={HINT}>Оплачивается отдельно от подписки, по факту использования.</p>
+              </div>
+              <div>
+                <label className={LABEL} htmlFor="pc-setup">Интегратор на настройку, ₽/мес</label>
+                <input id="pc-setup" type="number" min={0} step={1000} className={INPUT} value={input.setup} onChange={(e) => change({ setup: e.target.value })} />
+                <p className={HINT}>Новые поля и справочники, воронки и стадии, отчёты, права, роботы. В Интеграме это делает ваш администратор в интерфейсе, без программиста.</p>
+              </div>
+              <div>
+                <label className={LABEL} htmlFor="pc-dev">Интегратор на программирование, ₽/мес</label>
+                <input id="pc-dev" type="number" min={0} step={1000} className={INPUT} value={input.dev} onChange={(e) => change({ dev: e.target.value })} />
+                <p className={HINT}>Интеграции с 1С, сайтом, телефонией, свой код. Эта часть остаётся и в Интеграме, в расчёте она одинаковая.</p>
               </div>
             </div>
 
@@ -260,10 +273,11 @@ export default function PereezdBitrix24() {
           <details className="mt-8 text-sm text-slate-600 dark:text-slate-300">
             <summary className="cursor-pointer font-semibold">Как считаем (формула открыта)</summary>
             <div className="mt-3 space-y-2 leading-relaxed">
-              <p>Битрикс24 в месяц = тариф × k + Маркетплейс + коннекторы × {formatRub(CONNECTOR_PRICE)} + интегратор.</p>
-              <p>Интеграм в месяц = тариф «Переезд» × k + {formatRub(MESSENGER_MODULE_PRICE)} (если коннекторов больше нуля) + интегратор × (1 − доля настройкой). Подписки Маркетплейса нет.</p>
+              <p>Битрикс24 в месяц = тариф × k + подписка «BitrixGPT + Маркетплейс» + коннекторы × {formatRub(CONNECTOR_PRICE)} + платные приложения + вайбкод + интегратор (настройка + программирование).</p>
+              <p>Интеграм в месяц = тариф «Переезд» × k + {formatRub(MESSENGER_MODULE_PRICE)} (если коннекторов больше нуля) + программирование. Подписки Маркетплейса нет.</p>
+              <p>Почему настройка, приложения и вайбкод в Интеграме — 0: поля, справочники, стадии, отчёты, права, роботы, формы и шаблоны документов ваш администратор собирает в интерфейсе, это входит в тариф. Если приложение — интеграция с внешним сервисом, впишите его стоимость в «программирование»: эта часть в расчёте одинаковая.</p>
               <p>k = 1 при помесячной оплате и {1 - YEAR_DISCOUNT} при оплате за год. Скидка применяется только к тарифу. Экономия за год = разница × 12, за 3 года = разница × 36 при неизменных условиях.</p>
-              <p>Цены Битрикс24 — по <a className="text-blue-600 dark:text-blue-400 underline" href={B24_PRICES_URL} target="_blank" rel="noopener noreferrer">bitrix24.ru/prices</a> на {B24_PRICES_DATE}, без НДС. Стоимость подписки Маркетплейса и коннекторов — рыночные оценки, подставьте свои значения. Телефония в расчёт не входит. Голый тариф «Переезд» ниже тарифа Битрикс24 примерно на треть; в 2–3 раза разница выходит на полной стоимости владения, не у всех.</p>
+              <p>Цены Битрикс24 — по <a className="text-blue-600 dark:text-blue-400 underline" href={B24_PRICES_URL} target="_blank" rel="noopener noreferrer">bitrix24.ru/prices</a> на {B24_PRICES_DATE}, без НДС. Подписка «BitrixGPT + Маркетплейс» по умолчанию — по <a className="text-blue-600 dark:text-blue-400 underline" href="https://www.bitrix24.ru/prices/cloud_subscription.php" target="_blank" rel="noopener noreferrer">прайсу вендора</a> без акций, коннекторы — рыночная оценка; подставьте свои значения. Телефония в расчёт не входит. Голый тариф «Переезд» ниже тарифа Битрикс24 примерно на треть; в 2–3 раза разница выходит на полной стоимости владения, не у всех.</p>
             </div>
           </details>
         </div>
@@ -352,8 +366,9 @@ export default function PereezdBitrix24() {
         <div className={WRAP}>
           <h2 className={H2}>Частые вопросы</h2>
           <div className="space-y-3">
-            {FAQ.map((f) => (
-              <details key={f.q} className={`${CARD} !p-4`}>
+            {FAQ.map((f, i) => (
+              <details key={f.q} name="pz-faq" className={`${CARD} !p-4`} open={openFaq === i}
+                onToggle={(e) => { const open = (e.currentTarget as HTMLDetailsElement).open; setOpenFaq((cur) => (open ? i : cur === i ? null : cur)) }}>
                 <summary className="cursor-pointer font-semibold">{f.q}</summary>
                 <p className="mt-3 text-slate-600 dark:text-slate-300 leading-relaxed">{f.a}</p>
               </details>
