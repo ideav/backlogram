@@ -28,7 +28,7 @@
     {
       "claim": "79 пронумерованных требований: 21 ТД + 49 ФТ + 9 НФТ",
       "method": "grep -oE '\\*\\*(ТД|ФТ|НФТ)-[0-9]+(\\.[0-9]+)*' docs/petfood_checklist_tz.md | sort -u",
-      "source": "ideav/crm, docs/petfood_checklist_tz.md",
+      "source": "ideav/audit, docs/petfood_checklist_tz.md",
       "checked": "2026-09-13"
     },
     {
@@ -46,7 +46,7 @@
     {
       "claim": "Исполнитель +569/−32 двумя коммитами за один день (11.08.2026); заказчик +153/−69 шестью коммитами с 11 по 20.08.2026",
       "method": "git log --numstat -- docs/petfood_checklist_tz.md, агрегация по автору",
-      "source": "публичная история коммитов ideav/crm",
+      "source": "история коммитов ideav/crm (с 08.12.2026 закрытый репозиторий)",
       "checked": "2026-09-13"
     },
     {
