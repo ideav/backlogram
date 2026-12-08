@@ -85,7 +85,7 @@ function HeroArt() {
   )
 }
 
-// Сегменты столбцов: Б24 — серые, Integram — синие; подписи строк даёт таблица рядом.
+// Сегменты столбцов: Б24 — серые, Интеграм — синие; подписи строк даёт таблица рядом.
 const SEG_B24 = ['#475569', '#64748b', '#94a3b8', '#cbd5e1']
 const SEG_IG = ['#1d4ed8', '#2563eb', '#60a5fa', '#bfdbfe']
 
@@ -103,13 +103,13 @@ function Chart({ b24, ig, max }: { b24: { label: string; value: number }[]; ig: 
   }
   const total = (rows: { value: number }[]) => rows.reduce((a, r) => a + r.value, 0)
   return (
-    <svg viewBox={`0 0 340 ${H + 40}`} role="img" aria-label="Столбчатая диаграмма: стоимость в месяц, Битрикс24 и Integram" className="w-full max-w-md mx-auto">
+    <svg viewBox={`0 0 340 ${H + 40}`} role="img" aria-label="Столбчатая диаграмма: стоимость в месяц, Битрикс24 и Интеграм" className="w-full max-w-md mx-auto">
       <g transform="translate(0 20)">
         {col(b24, 40, SEG_B24)}
         {col(ig, 200, SEG_IG)}
         <line x1="20" x2="320" y1={H} y2={H} stroke="#94a3b8" strokeWidth="1" />
         <text x={85} y={H + 18} textAnchor="middle" fontSize="12" fill="currentColor">Битрикс24</text>
-        <text x={245} y={H + 18} textAnchor="middle" fontSize="12" fill="currentColor">Integram</text>
+        <text x={245} y={H + 18} textAnchor="middle" fontSize="12" fill="currentColor">Интеграм</text>
         <text x={85} y={H - total(b24) * scale - 6} textAnchor="middle" fontSize="12" fontWeight="700" fill="currentColor">{formatRub(total(b24))}</text>
         <text x={245} y={H - total(ig) * scale - 6} textAnchor="middle" fontSize="12" fontWeight="700" fill="currentColor">{formatRub(total(ig))}</text>
       </g>
@@ -211,7 +211,7 @@ export default function PereezdBitrix24() {
                 <input id="pc-integ" type="number" min={0} step={1000} className={INPUT} value={input.integrator} onChange={(e) => change({ integrator: e.target.value })} />
               </div>
               <div>
-                <label className={LABEL} htmlFor="pc-share">Доля доработок, которые в Integram делаются настройкой: {num(input.share)}%</label>
+                <label className={LABEL} htmlFor="pc-share">Доля доработок, которые в Интеграме делаются настройкой: {num(input.share)}%</label>
                 <input id="pc-share" type="range" min={0} max={100} step={5} className="w-full" value={num(input.share)} onChange={(e) => change({ share: e.target.value })} />
               </div>
             </div>
@@ -228,7 +228,7 @@ export default function PereezdBitrix24() {
                   </tbody></table>
                 </div>
                 <div className={CARD}>
-                  <p className="text-sm font-bold mb-3">Integram, «{r.plan.move}»</p>
+                  <p className="text-sm font-bold mb-3">Интеграм, «{r.plan.move}»</p>
                   <table className="w-full text-sm"><tbody>
                     {r.igRows.map((x, i) => (
                       <tr key={x.id}><td className="py-1 pr-2"><span className="inline-block w-2.5 h-2.5 rounded-sm mr-2" style={{ background: SEG_IG[i] }} />{x.label}</td><td className="py-1 text-right whitespace-nowrap">{formatRub(x.value)}</td></tr>
@@ -261,7 +261,7 @@ export default function PereezdBitrix24() {
             <summary className="cursor-pointer font-semibold">Как считаем (формула открыта)</summary>
             <div className="mt-3 space-y-2 leading-relaxed">
               <p>Битрикс24 в месяц = тариф × k + Маркетплейс + коннекторы × {formatRub(CONNECTOR_PRICE)} + интегратор.</p>
-              <p>Integram в месяц = тариф «Переезд» × k + {formatRub(MESSENGER_MODULE_PRICE)} (если коннекторов больше нуля) + интегратор × (1 − доля настройкой). Подписки Маркетплейса нет.</p>
+              <p>Интеграм в месяц = тариф «Переезд» × k + {formatRub(MESSENGER_MODULE_PRICE)} (если коннекторов больше нуля) + интегратор × (1 − доля настройкой). Подписки Маркетплейса нет.</p>
               <p>k = 1 при помесячной оплате и {1 - YEAR_DISCOUNT} при оплате за год. Скидка применяется только к тарифу. Экономия за год = разница × 12, за 3 года = разница × 36 при неизменных условиях.</p>
               <p>Цены Битрикс24 — по <a className="text-blue-600 dark:text-blue-400 underline" href={B24_PRICES_URL} target="_blank" rel="noopener noreferrer">bitrix24.ru/prices</a> на {B24_PRICES_DATE}, без НДС. Стоимость подписки Маркетплейса и коннекторов — рыночные оценки, подставьте свои значения. Телефония в расчёт не входит. Голый тариф «Переезд» ниже тарифа Битрикс24 примерно на треть; в 2–3 раза разница выходит на полной стоимости владения, не у всех.</p>
             </div>

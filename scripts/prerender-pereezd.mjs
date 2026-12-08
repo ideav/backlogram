@@ -43,7 +43,7 @@ const bodyHtml = `
     <h2>Калькулятор: сколько вы платите и сколько заплатите</h2>
     <p>Пример для тарифа Битрикс24 «${escape(calc.plan.b24)}» (до ${calc.plan.users} пользователей), оплата помесячно, подписка Маркетплейса по умолчанию, без коннекторов и интегратора.</p>
     <h3>Битрикс24</h3><ul>${rowsHtml(calc.b24Rows)}<li><strong>Итого: ${formatRub(calc.b24Total)} в месяц</strong></li></ul>
-    <h3>Integram, тариф «${escape(calc.plan.move)}»</h3><ul>${rowsHtml(calc.igRows)}<li><strong>Итого: ${formatRub(calc.igTotal)} в месяц</strong></li></ul>
+    <h3>Интеграм, тариф «${escape(calc.plan.move)}»</h3><ul>${rowsHtml(calc.igRows)}<li><strong>Итого: ${formatRub(calc.igTotal)} в месяц</strong></li></ul>
     <p>Экономия: ${formatRub(calc.saveMonth)} в месяц, ${formatRub(calc.saveYear)} в год, ${formatRub(calc.save3y)} за 3 года (${escape(timesLabel(calc.times))}). Скидка за оплату на год и ваши значения Маркетплейса, коннекторов и интегратора пересчитываются в калькуляторе. Цены Битрикс24 по <a href="${B24_PRICES_URL}">bitrix24.ru/prices</a> на ${B24_PRICES_DATE}.</p>
   </section>
   <section>

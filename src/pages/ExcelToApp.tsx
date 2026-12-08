@@ -474,7 +474,7 @@ export default function ExcelToApp() {
     {
       icon: <Lock size={24} />,
       title: '100% ваши права',
-      desc: 'Данные и логика, сгенерированные из ваших таблиц, принадлежат только вам. Integram AI не использует их для обучения моделей.',
+      desc: 'Данные и логика, сгенерированные из ваших таблиц, принадлежат только вам. Интеграм AI не использует их для обучения моделей.',
     },
     {
       icon: <Eye size={24} />,
@@ -709,7 +709,7 @@ export default function ExcelToApp() {
               Прекратите подстраивать бизнес под софт
             </h2>
             <p className="text-lg text-slate-600 dark:text-slate-300 max-w-2xl mx-auto">
-              Создайте софт под свой бизнес. Сравните Integram AI с привычными подходами — цифры говорят сами за себя.
+              Создайте софт под свой бизнес. Сравните Интеграм AI с привычными подходами — цифры говорят сами за себя.
             </p>
           </div>
 
@@ -724,7 +724,7 @@ export default function ExcelToApp() {
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
                     <Zap size={16} className="text-blue-500 shrink-0" />
-                    <span className="text-sm font-medium text-blue-600 dark:text-blue-400">Integram AI:</span>
+                    <span className="text-sm font-medium text-blue-600 dark:text-blue-400">Интеграм AI:</span>
                     <span className="text-sm text-slate-700 dark:text-slate-300">{row.integram}</span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -751,7 +751,7 @@ export default function ExcelToApp() {
                   <th className="text-left py-4 px-6">
                     <div className="flex items-center gap-2">
                       <Zap size={16} className="text-blue-500" />
-                      <span className="text-sm font-bold text-blue-600 dark:text-blue-400">Integram AI</span>
+                      <span className="text-sm font-bold text-blue-600 dark:text-blue-400">Интеграм AI</span>
                     </div>
                   </th>
                   <th className="text-left py-4 px-6">
