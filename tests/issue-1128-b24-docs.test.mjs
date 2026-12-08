@@ -29,7 +29,7 @@ test('метки ТЗ ведут на существующие разделы р
 test('о себе — только утверждённые цены и формулировки', () => {
   const why = read('docs/bitrix24/pochemu-nelzya-v-bitrix24.md')
   assert.match(why, /1 650/)
-  assert.match(why, /до 3 раз дешевле/)
+  assert.match(why, /в 2–3 раза дешевле/)
   for (const p of ['docs/bitrix24/tipovoe-tz.md', 'docs/bitrix24/pochemu-nelzya-v-bitrix24.md']) {
     const t = read(p)
     assert.doesNotMatch(t, /Integram/, `${p}: бренд кириллицей`)
