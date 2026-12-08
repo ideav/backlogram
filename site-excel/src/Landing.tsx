@@ -338,6 +338,7 @@ function OrderForm({
       const response = await fetch(SUBMIT_ENDPOINT, { method: 'POST', body: data })
       const payload = (await response.json().catch(() => ({}))) as {
         ok?: boolean
+        saved?: boolean
         error?: string
         status?: string
         message?: string
@@ -347,12 +348,16 @@ function OrderForm({
         return
       }
       const praktikum = format === 'praktikum'
-      reachGoal(GOALS.lead, {
-        source: `excel-cpa-landing-${praktikum ? 'praktikum' : kind}`,
-        page: source.page || 'main',
-      })
-      if (praktikum) reachGoal(GOALS.praktikum, { dwell_ms: dwellMs() })
-      if (kind === 'express') reachExpressGoal(plan ?? '')
+      // Цели — только за заявку, которую сервер сохранил (`saved`): ответ
+      // honeypot тоже `ok`, но за него Директ платить не должен.
+      if (payload.saved) {
+        reachGoal(GOALS.lead, {
+          source: `excel-cpa-landing-${praktikum ? 'praktikum' : kind}`,
+          page: source.page || 'main',
+        })
+        if (praktikum) reachGoal(GOALS.praktikum, { dwell_ms: dwellMs() })
+        if (kind === 'express') reachExpressGoal(plan ?? '')
+      }
       if (payload.status === 'pending_confirmation') {
         setPending(payload.message ?? 'Мы отправили письмо со ссылкой — перейдите по ней, и мы начнём сборку.')
       }
@@ -523,9 +528,11 @@ function OrderForm({
         {/* Honeypot: живой посетитель этого поля не видит. */}
         <input
           type="text"
-          name="website"
+          name="hp_extra"
           tabIndex={-1}
           autoComplete="off"
+          data-lpignore="true"
+          data-form-type="other"
           aria-hidden="true"
           className="hidden"
         />

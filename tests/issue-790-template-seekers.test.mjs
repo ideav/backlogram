@@ -157,7 +157,7 @@ test('страница: две кнопки, форма копии, соглас
   assert.ok(tplSource.includes('data-tpl-form'), 'форма kind=copy на странице')
   assert.ok(tplSource.includes("name=\"kind\" value=\"copy\""), 'заявка уходит с kind=copy')
   assert.ok(tplSource.includes('PRIVACY_URL'), 'согласие со ссылкой на политику, как на главной')
-  assert.ok(tplSource.includes('name="website"'), 'honeypot как у главной формы')
+  assert.ok(tplSource.includes('name="hp_extra"'), 'honeypot как у главной формы')
 })
 
 test('скрипт пререндера ставит цели воронки из плана', () => {
