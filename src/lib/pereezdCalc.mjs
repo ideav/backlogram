@@ -30,58 +30,66 @@ export function num(raw) {
   return Number.isFinite(x) && x > 0 ? x : 0
 }
 
-/** Значения по умолчанию: подписка Маркета подставляется из тарифа, остальное — 0. */
+/**
+ * Сколько мессенджеров подключено: выбор, а не ввод. Максимум 7 — все каналы, что дают
+ * коннекторы Маркетплейса Б24: WhatsApp, Telegram, MAX, Авито, ВКонтакте, Viber, Instagram.
+ */
+export const MESSENGER_CHOICES = [0, 1, 2, 3, 5, 7]
+export const MESSENGER_CHANNELS = 'WhatsApp, Telegram, MAX, Авито, ВКонтакте, Viber, Instagram'
+
+/**
+ * Что Б24 продаёт подпиской, а в Интеграме входит в тариф: строки с нулём в колонке Интеграма.
+ * Отдельно вендор продаёт только «BitrixGPT + Маркетплейс»; в неё входят ИИ, вайбкод и приложения.
+ */
+export const FREE_IN_INTEGRAM = [
+  { id: 'ai', label: 'ИИ по вашим данным — вместо BitrixGPT' },
+  { id: 'apps', label: 'Свои приложения — вместо Маркетплейса и вайбкода' },
+]
+
+/** Значения по умолчанию: подписка есть, мессенджеров нет. Клиент ничего не вводит, только выбирает. */
 export function defaultInput(planId = 'standard') {
-  const plan = planById(planId)
-  return { plan: plan.id, yearly: false, market: plan.market, connectors: 0, apps: 0, vibe: 0, setup: 0, dev: 0 }
+  return { plan: planById(planId).id, yearly: false, market: true, messengers: 0 }
+}
+
+/** Число мессенджеров из выбора; чужое значение → ближайшее меньшее допустимое. */
+export function messengersOf(raw) {
+  const n = Math.floor(num(raw))
+  return [...MESSENGER_CHOICES].reverse().find((c) => c <= n) ?? 0
 }
 
 /**
- * Расчёт в ₽/мес. input: { plan, yearly, market, connectors, apps, vibe, setup, dev }.
- *  - apps — платные приложения Маркетплейса сверх подписки; vibe — вайбкод (вайбы и серверы приложений);
- *  - setup — интегратор на настройку: поля, справочники, воронки и стадии, отчёты, права, роботы.
- *    В Интеграме это делает администратор клиента в интерфейсе, входит в тариф → 0;
- *  - dev — интегратор на программирование: интеграции с 1С, сайтом, телефонией, свой код.
- *    Переносится как есть.
- * Функции приложений и вайбкода (формы, отчёты, роботы, шаблоны) в Интеграме собираются той же
- * настройкой → 0; приложение-интеграцию со внешним сервисом пользователь вписывает в dev.
+ * Расчёт в ₽/мес. input: { plan, yearly, market, messengers }.
+ *  - market — есть ли подписка «BitrixGPT + Маркетплейс»; цена — по тарифу из прайса вендора.
+ *    Коннекторы мессенджеров работают только с ней, поэтому при messengers > 0 она считается всегда;
+ *  - messengers — число каналов, каждый — платный коннектор по CONNECTOR_PRICE.
+ * В Интеграме ИИ и свои приложения входят в тариф, мессенджеры — один модуль на все каналы.
  * Скидка за год — только на тариф. Возвращает обе колонки построчно, итоги, экономию и кратность.
  */
 export function computePereezd(input) {
   const plan = planById(input.plan)
   const k = input.yearly ? 1 - YEAR_DISCOUNT : 1
-  const market = num(input.market)
-  const connectors = Math.floor(num(input.connectors))
-  const apps = num(input.apps)
-  const vibe = num(input.vibe)
-  const setup = num(input.setup)
-  const dev = num(input.dev)
+  const messengers = messengersOf(input.messengers)
+  const market = input.market === true || input.market === 'true' || messengers > 0
 
   const b24Rows = [
     { id: 'tariff', label: `Тариф «${plan.b24}»`, value: Math.round(plan.b24Price * k) },
-    { id: 'market', label: 'Подписка «BitrixGPT + Маркетплейс»', value: market },
-    { id: 'connectors', label: 'Коннекторы мессенджеров', value: connectors * CONNECTOR_PRICE },
-    { id: 'apps', label: 'Платные приложения и вайбкод', value: apps + vibe },
-    { id: 'setup', label: 'Интегратор: настройка', value: setup },
-    { id: 'dev', label: 'Интегратор: программирование', value: dev },
+    { id: 'market', label: 'Подписка «BitrixGPT + Маркетплейс»', value: market ? plan.market : 0 },
+    { id: 'connectors', label: messengers > 0 ? `Коннекторы мессенджеров: ${messengers}` : 'Коннекторы мессенджеров', value: messengers * CONNECTOR_PRICE },
   ]
   const igRows = [
     { id: 'tariff', label: `Тариф «${plan.move}»`, value: Math.round(plan.movePrice * k) },
-    { id: 'market', label: 'Подписка Маркетплейса не нужна', value: 0 },
-    { id: 'connectors', label: connectors > 0 ? 'Модуль «Мессенджеры» (все каналы)' : 'Модуль «Мессенджеры»', value: connectors > 0 ? MESSENGER_MODULE_PRICE : 0 },
-    { id: 'apps', label: 'Функции приложений — настройкой в тарифе', value: 0 },
-    { id: 'setup', label: 'Настройка — ваш администратор, в тарифе', value: 0 },
-    { id: 'dev', label: 'Программирование', value: dev },
+    ...FREE_IN_INTEGRAM.map((x) => ({ ...x, value: 0 })),
+    { id: 'connectors', label: messengers > 0 ? 'Модуль «Мессенджеры» (все каналы)' : 'Модуль «Мессенджеры»', value: messengers > 0 ? MESSENGER_MODULE_PRICE : 0 },
   ]
   const sum = (rows) => rows.reduce((a, r) => a + r.value, 0)
   const b24Total = sum(b24Rows)
   const igTotal = sum(igRows)
   const saveMonth = b24Total - igTotal
   return {
-    plan, b24Rows, igRows, b24Total, igTotal,
+    plan, market, messengers, b24Rows, igRows, b24Total, igTotal,
     saveMonth, saveYear: saveMonth * 12, save3y: saveMonth * 36,
     times: igTotal > 0 ? b24Total / igTotal : null,
-    // голый тариф к тарифу — без Маркета, коннекторов и интегратора
+    // голый тариф к тарифу — без Маркета и коннекторов
     tariffOnlyTimes: plan.movePrice > 0 ? plan.b24Price / plan.movePrice : null,
   }
 }
@@ -105,8 +113,7 @@ export function summaryText(input, r) {
   return [
     'Расчёт со страницы «Переезд с Битрикс24»:',
     `тариф Б24: ${r.plan.b24} (${r.plan.users} польз.), оплата ${input.yearly ? 'за год' : 'помесячно'};`,
-    `Маркетплейс: ${formatRub(num(input.market))}/мес; коннекторов: ${Math.floor(num(input.connectors))}; приложения: ${formatRub(num(input.apps))}/мес; вайбкод: ${formatRub(num(input.vibe))}/мес;`,
-    `интегратор: настройка ${formatRub(num(input.setup))}/мес, программирование ${formatRub(num(input.dev))}/мес.`,
+    `подписка «BitrixGPT + Маркетплейс»: ${r.market ? 'есть' : 'нет'}; мессенджеров: ${r.messengers}.`,
     `Сейчас: ${formatRub(r.b24Total)}/мес. В Интеграме («${r.plan.move}»): ${formatRub(r.igTotal)}/мес.`,
     `Экономия: ${formatRub(r.saveMonth)}/мес, ${formatRub(r.saveYear)}/год, ${formatRub(r.save3y)} за 3 года.`,
   ].join('\n')

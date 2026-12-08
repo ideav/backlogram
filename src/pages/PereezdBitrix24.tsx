@@ -10,8 +10,8 @@ import {
   PEREZD_DEMO_URL, PEREZD_PATH, PEREZD_RELATED, PEREZD_SEO, PEREZD_SITE, PEREZD_SOURCE, PEREZD_TIERS, PEREZD_TIERS_NOTE,
 } from '../data/pereezd'
 import {
-  CONNECTOR_PRICE, MESSENGER_MODULE_PRICE, PLANS, YEAR_DISCOUNT, computePereezd, defaultInput, formatRub, num,
-  planById, summaryText, timesLabel,
+  CONNECTOR_PRICE, MESSENGER_CHANNELS, MESSENGER_CHOICES, MESSENGER_MODULE_PRICE, PLANS, YEAR_DISCOUNT, computePereezd,
+  defaultInput, formatRub, summaryText, timesLabel,
 } from '../lib/pereezdCalc'
 import type { PereezdInput } from '../lib/pereezdCalc'
 
@@ -145,7 +145,7 @@ export default function PereezdBitrix24() {
     }
     setInput((v) => ({ ...v, ...patch }))
   }
-  const onPlan = (id: string) => change({ plan: id, market: planById(id).market })
+  const onPlan = (id: string) => change({ plan: id })
 
   const onGetCalc = () => {
     setPrefill((p) => ({ text: summaryText(input, r), nonce: p.nonce + 1 }))
@@ -201,31 +201,23 @@ export default function PereezdBitrix24() {
                 </div>
               </div>
               <div>
-                <label className={LABEL} htmlFor="pc-market">Подписка «BitrixGPT + Маркетплейс», ₽/мес</label>
-                <input id="pc-market" type="number" min={0} step={100} className={INPUT} value={input.market} onChange={(e) => change({ market: e.target.value })} />
+                <span className={LABEL}>Сколько мессенджеров подключено</span>
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Сколько мессенджеров подключено">
+                  {MESSENGER_CHOICES.map((n) => (
+                    <button key={n} type="button" role="radio" aria-checked={r.messengers === n} onClick={() => change({ messengers: n })}
+                      className={`min-w-11 px-3 py-2 rounded-xl border font-bold transition-all ${r.messengers === n ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-200 dark:border-slate-800 hover:border-blue-500'}`}>
+                      {n === 0 ? 'нет' : n}
+                    </button>
+                  ))}
+                </div>
+                <p className={HINT}>{MESSENGER_CHANNELS}. В Битрикс24 каждый — платный коннектор.</p>
               </div>
               <div>
-                <label className={LABEL} htmlFor="pc-conn">Платных коннекторов мессенджеров (× {formatRub(CONNECTOR_PRICE)})</label>
-                <input id="pc-conn" type="number" min={0} step={1} className={INPUT} value={input.connectors} onChange={(e) => change({ connectors: e.target.value })} />
-              </div>
-              <div>
-                <label className={LABEL} htmlFor="pc-apps">Платные приложения Маркетплейса сверх подписки, ₽/мес</label>
-                <input id="pc-apps" type="number" min={0} step={500} className={INPUT} value={input.apps} onChange={(e) => change({ apps: e.target.value })} />
-              </div>
-              <div>
-                <label className={LABEL} htmlFor="pc-vibe">Вайбкод: вайбы и серверы приложений, ₽/мес</label>
-                <input id="pc-vibe" type="number" min={0} step={500} className={INPUT} value={input.vibe} onChange={(e) => change({ vibe: e.target.value })} />
-                <p className={HINT}>Оплачивается отдельно от подписки, по факту использования.</p>
-              </div>
-              <div>
-                <label className={LABEL} htmlFor="pc-setup">Интегратор на настройку, ₽/мес</label>
-                <input id="pc-setup" type="number" min={0} step={1000} className={INPUT} value={input.setup} onChange={(e) => change({ setup: e.target.value })} />
-                <p className={HINT}>Новые поля и справочники, воронки и стадии, отчёты, права, роботы. В Интеграме это делает ваш администратор в интерфейсе, без программиста.</p>
-              </div>
-              <div>
-                <label className={LABEL} htmlFor="pc-dev">Интегратор на программирование, ₽/мес</label>
-                <input id="pc-dev" type="number" min={0} step={1000} className={INPUT} value={input.dev} onChange={(e) => change({ dev: e.target.value })} />
-                <p className={HINT}>Интеграции с 1С, сайтом, телефонией, свой код. Эта часть остаётся и в Интеграме, в расчёте она одинаковая.</p>
+                <label className="flex items-start gap-2">
+                  <input type="checkbox" className="mt-1" checked={r.market} disabled={r.messengers > 0} onChange={(e) => change({ market: e.target.checked })} />
+                  <span><span className="font-semibold">Есть подписка «BitrixGPT + Маркетплейс»</span> — {formatRub(r.plan.market)}/мес на тарифе «{r.plan.b24}»</span>
+                </label>
+                <p className={HINT}>{r.messengers > 0 ? 'Коннекторы мессенджеров работают только с подпиской, поэтому она учтена.' : 'ИИ, вайбкод и приложения Маркетплейса. В Интеграме ИИ и свои приложения входят в тариф.'}</p>
               </div>
             </div>
 
@@ -273,11 +265,11 @@ export default function PereezdBitrix24() {
           <details className="mt-8 text-sm text-slate-600 dark:text-slate-300">
             <summary className="cursor-pointer font-semibold">Как считаем (формула открыта)</summary>
             <div className="mt-3 space-y-2 leading-relaxed">
-              <p>Битрикс24 в месяц = тариф × k + подписка «BitrixGPT + Маркетплейс» + коннекторы × {formatRub(CONNECTOR_PRICE)} + платные приложения + вайбкод + интегратор (настройка + программирование).</p>
-              <p>Интеграм в месяц = тариф «Переезд» × k + {formatRub(MESSENGER_MODULE_PRICE)} (если коннекторов больше нуля) + программирование. Подписки Маркетплейса нет.</p>
-              <p>Почему настройка, приложения и вайбкод в Интеграме — 0: поля, справочники, стадии, отчёты, права, роботы, формы и шаблоны документов ваш администратор собирает в интерфейсе, это входит в тариф. Если приложение — интеграция с внешним сервисом, впишите его стоимость в «программирование»: эта часть в расчёте одинаковая.</p>
+              <p>Битрикс24 в месяц = тариф × k + подписка «BitrixGPT + Маркетплейс» по тарифу (если есть) + мессенджеры × {formatRub(CONNECTOR_PRICE)}.</p>
+              <p>Интеграм в месяц = тариф «Переезд» × k + {formatRub(MESSENGER_MODULE_PRICE)} за модуль «Мессенджеры», если подключён хотя бы один канал. ИИ-вопросы по данным, свои справочники, формы и отчёты входят в тариф; подписки Маркетплейса нет.</p>
+              <p>Работа интегратора в расчёт не входит. Поля, стадии, отчёты, права и роботы в Интеграме ваш администратор настраивает сам, поэтому по факту экономия обычно выше расчётной.</p>
               <p>k = 1 при помесячной оплате и {1 - YEAR_DISCOUNT} при оплате за год. Скидка применяется только к тарифу. Экономия за год = разница × 12, за 3 года = разница × 36 при неизменных условиях.</p>
-              <p>Цены Битрикс24 — по <a className="text-blue-600 dark:text-blue-400 underline" href={B24_PRICES_URL} target="_blank" rel="noopener noreferrer">bitrix24.ru/prices</a> на {B24_PRICES_DATE}, без НДС. Подписка «BitrixGPT + Маркетплейс» по умолчанию — по <a className="text-blue-600 dark:text-blue-400 underline" href="https://www.bitrix24.ru/prices/cloud_subscription.php" target="_blank" rel="noopener noreferrer">прайсу вендора</a> без акций, коннекторы — рыночная оценка; подставьте свои значения. Телефония в расчёт не входит. Голый тариф «Переезд» ниже тарифа Битрикс24 примерно на треть; в 2–3 раза разница выходит на полной стоимости владения, не у всех.</p>
+              <p>Цены Битрикс24 — по <a className="text-blue-600 dark:text-blue-400 underline" href={B24_PRICES_URL} target="_blank" rel="noopener noreferrer">bitrix24.ru/prices</a> на {B24_PRICES_DATE}, без НДС. Подписка «BitrixGPT + Маркетплейс» по умолчанию — по <a className="text-blue-600 dark:text-blue-400 underline" href="https://www.bitrix24.ru/prices/cloud_subscription.php" target="_blank" rel="noopener noreferrer">прайсу вендора</a> без акций, коннектор — рыночная оценка за канал. Телефония в расчёт не входит. Голый тариф «Переезд» ниже тарифа Битрикс24 примерно на треть; в 2–3 раза разница выходит на полной стоимости владения, не у всех.</p>
             </div>
           </details>
         </div>
