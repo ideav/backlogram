@@ -100,7 +100,9 @@ putenv('EFIR_DATE=2027-01-14');
 putenv('EFIR_TIME=15:30');
 putenv('EFIR_END_TIME=16:30');
 putenv('EFIR_URL=https://telemost.yandex.ru/j/other');
+putenv('EFIR_PREP=Приготовьте таблицу Excel.');
 $c2 = efir_config();
-$out['override'] = ['ics' => efir_ics($c2), 'when' => efir_when_text($c2), 'ics_url' => $c2['ics_url'], 'uid' => $c2['uid']];
+$out['override'] = ['ics' => efir_ics($c2), 'when' => efir_when_text($c2), 'ics_url' => $c2['ics_url'], 'uid' => $c2['uid'],
+    'confirm' => efir_compose('confirm', $c2, 'Анна')[1]];
 
 echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
