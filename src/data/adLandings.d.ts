@@ -4,6 +4,7 @@ export const AD_SITE: string
 export const AD_DEMO_URL: string
 export const AD_CASES_URL: string
 export const AD_GOAL: string
+export const AD_PEEK_GOAL: string
 export const AD_BLOCKS: AdBlock[]
 
 export interface AdIconText { icon: string; text: string }

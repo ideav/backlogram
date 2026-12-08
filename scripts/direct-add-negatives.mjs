@@ -13,8 +13,11 @@
  * Окружение:
  *   DIRECT_TOKEN   OAuth-токен кабинета excel-to-app (обязателен)
  *   CAMPAIGN_IDS   кампании через запятую (по умолчанию — поиск Excel-CPA и A/B-копии)
+ *   NEGATIVES_FILE свой список вместо excel-cpa-negatives.json: JSON с полем
+ *                  categories, как у него (#1108: direct-1108.negatives.json)
  */
 
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 import { call } from './lib/direct-api.mjs'
@@ -42,7 +45,9 @@ async function main() {
     process.exit(1)
   }
   const ids = (process.env.CAMPAIGN_IDS ?? DEFAULT_IDS.join(',')).split(',').map(s => s.trim()).filter(Boolean)
-  const wanted = loadNegatives()
+  const wanted = process.env.NEGATIVES_FILE
+    ? Object.values(JSON.parse(readFileSync(process.env.NEGATIVES_FILE, 'utf8')).categories).flat()
+    : loadNegatives()
 
   const { Campaigns = [] } = await call('campaigns', 'get', {
     SelectionCriteria: { Ids: ids },

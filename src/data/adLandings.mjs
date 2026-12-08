@@ -16,6 +16,12 @@ export const AD_DEMO_URL = 'https://ideav.ru/solutions/'
 export const AD_CASES_URL = '/avtomatizaciya-biznesa.html#cases'
 /** Цель Метрики для кнопок «демо/обсудить»: только от человека (humanGoal). */
 export const AD_GOAL = 'ad_lp_cta'
+/**
+ * Частая цель зондов Директа (#1108): посетитель открыл скриншот кейса или
+ * раскрыл вопрос FAQ — второе нажатие, до которого бот не доходит. Директ
+ * платит за неё 1 ₽ и через неё набирает историю конверсий; раз за страницу.
+ */
+export const AD_PEEK_GOAL = 'ad_lp_peek'
 
 /** Ключи блоков; вариант перечисляет их в нужном порядке. */
 export const AD_BLOCKS = ['directions', 'approach', 'tasks', 'results', 'qdm', 'faq']
