@@ -5,9 +5,9 @@
 export const YEAR_DISCOUNT = 0.2
 /** Платный коннектор мессенджера в Б24 за один номер/канал, ₽/мес (оценка рынка, vc.ru/Wazzup, 2026). */
 export const CONNECTOR_PRICE = 2000
-/** Модуль «Мессенджеры» в Integram — один на все каналы, ₽/мес. */
+/** Модуль «Мессенджеры» в Интеграме — один на все каналы, ₽/мес. */
 export const MESSENGER_MODULE_PRICE = 990
-/** Доля доработок, которые в Integram делаются настройкой, по умолчанию. */
+/** Доля доработок, которые в Интеграме делаются настройкой, по умолчанию. */
 export const DEFAULT_SETUP_SHARE = 70
 
 /**
@@ -95,7 +95,7 @@ export function summaryText(input, r) {
     'Расчёт со страницы «Переезд с Битрикс24»:',
     `тариф Б24: ${r.plan.b24} (${r.plan.users} польз.), оплата ${input.yearly ? 'за год' : 'помесячно'};`,
     `Маркетплейс: ${formatRub(num(input.market))}/мес; коннекторов: ${Math.floor(num(input.connectors))}; интегратор: ${formatRub(num(input.integrator))}/мес; доля доработок настройкой: ${Math.min(100, num(input.share))}%.`,
-    `Сейчас: ${formatRub(r.b24Total)}/мес. В Integram («${r.plan.move}»): ${formatRub(r.igTotal)}/мес.`,
+    `Сейчас: ${formatRub(r.b24Total)}/мес. В Интеграме («${r.plan.move}»): ${formatRub(r.igTotal)}/мес.`,
     `Экономия: ${formatRub(r.saveMonth)}/мес, ${formatRub(r.saveYear)}/год, ${formatRub(r.save3y)} за 3 года.`,
   ].join('\n')
 }

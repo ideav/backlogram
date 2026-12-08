@@ -10,7 +10,7 @@ import { pageTarget } from '../src/data/pageTarget.mjs'
 
 // backlogram#961: у каждого раздела помощи своя страница /help/<id>.html,
 // хаб /help.html — ликбез, консультант и оглавление.
-// backlogram#962: латиница «Integram» в мета.
+// backlogram#962: латиница «Integram» в мета; #1121 — видимых «Integram» нет, мы Интеграм.
 
 const repo = fileURLToPath(new URL('..', import.meta.url))
 const read = (p) => readFileSync(resolve(repo, p), 'utf8')
@@ -61,11 +61,11 @@ test('страница раздела: мета, крошки, разметка,
   }
 })
 
-test('хаб: только оглавление, ссылка на каждый раздел, мета с Integram (#962)', () => {
+test('хаб: только оглавление, ссылка на каждый раздел, мета без латиницы Integram (#1121)', () => {
   for (const s of HELP_SECTIONS) assert.ok(hub.includes(`<a href="${s.path}">`), `хаб не ведёт на ${s.path}`)
   assert.ok(!/<ol><li>/.test(hub.split('id="sections"')[1] ?? ''), 'шаги приёмов попали на хаб')
-  assert.match(HELP_META.title, /Integram/)
-  assert.match(HELP_META.description, /Integram/)
+  assert.doesNotMatch(HELP_META.title, /Integram/)
+  assert.doesNotMatch(HELP_META.description, /Integram/)
   assert.ok(HELP_META.title.length <= 70)
   assert.ok(HELP_META.description.length <= 160)
 })

@@ -391,7 +391,7 @@ export default function AgentPlatforms() {
                   </ul>
                 </div>
 
-                {/* Comparison table vs Integram */}
+                {/* Comparison table vs Интеграм */}
                 <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
                   <table className="w-full border-collapse text-sm">
                     <thead>
@@ -506,7 +506,7 @@ export default function AgentPlatforms() {
               </ul>
             </div>
 
-            {/* Integram */}
+            {/* Интеграм */}
             <div className="p-6 rounded-3xl border border-blue-300 dark:border-blue-900/50 bg-gradient-to-b from-blue-50 to-white dark:from-blue-950/40 dark:to-slate-950">
               <div className="flex items-center gap-2 mb-4">
                 <Bot size={20} className="text-blue-500" />
