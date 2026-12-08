@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url'
 import { staticNavLinks } from '../src/data/nav.mjs'
 import { COMPLAINTS, FAQ, PEREZD_SEO, PEREZD_TIERS } from '../src/data/pereezd.mjs'
 import {
-  PLANS, computePereezd, defaultInput, formatRub, summaryText, timesLabel, YEAR_DISCOUNT,
+  CONNECTOR_PRICE, MESSENGER_CHANNELS, MESSENGER_CHOICES, PLANS, computePereezd, defaultInput, formatRub, messengersOf,
+  summaryText, timesLabel, YEAR_DISCOUNT,
 } from '../src/lib/pereezdCalc.mjs'
 
 const repo = fileURLToPath(new URL('..', import.meta.url))
@@ -63,33 +64,31 @@ test('расчёт: Стандартный по умолчанию', () => {
   assert.ok(Math.abs(r.times - 9990 / 4650) < 1e-9)
 })
 
-test('расчёт: Маркет по умолчанию для каждого тарифа', () => {
-  assert.deepEqual(PLANS.map((p) => defaultInput(p.id).market), [1000, 3000, 6000, 13600, 24000, 40000])
+test('расчёт: подписка по тарифу вендора, клиент ничего не вводит', () => {
+  assert.deepEqual(PLANS.map((p) => p.market), [1000, 3000, 6000, 13600, 24000, 40000])
   for (const p of PLANS) {
     const r = computePereezd(defaultInput(p.id))
     assert.equal(r.igTotal, p.movePrice)
     assert.equal(r.b24Total, p.b24Price + p.market)
+    assert.equal(computePereezd({ ...defaultInput(p.id), market: false }).b24Total, p.b24Price)
   }
+  assert.deepEqual(Object.keys(defaultInput()).sort(), ['market', 'messengers', 'plan', 'yearly'])
 })
 
-test('расчёт: год −20% на тариф; настройка, приложения и вайбкод → 0, программирование как есть', () => {
-  const r = computePereezd({ plan: 'basic', yearly: true, market: 1000, connectors: 2, apps: 1500, vibe: 500, setup: 7000, dev: 3000 })
+test('расчёт: мессенджеры выбором 1-2-3-5-7, подписка с ними обязательна', () => {
+  assert.deepEqual(MESSENGER_CHOICES, [0, 1, 2, 3, 5, 7])
+  assert.equal(MESSENGER_CHANNELS.split(', ').length, 7)
+  const r = computePereezd({ plan: 'basic', yearly: true, market: false, messengers: 3 })
   const k = 1 - YEAR_DISCOUNT
-  assert.equal(r.b24Total, Math.round(2490 * k) + 1000 + 4000 + 1500 + 500 + 7000 + 3000)
-  assert.equal(r.igTotal, Math.round(1650 * k) + 990 + 3000)
-  assert.deepEqual(r.igRows.map((x) => x.id), ['tariff', 'market', 'connectors', 'apps', 'setup', 'dev'])
-})
-
-test('расчёт: мусорный ввод не ломает, «в 3 раза» достижимо', () => {
-  const r = computePereezd({ plan: 'nope', yearly: false, market: 'abc', connectors: -3, apps: 'x', vibe: -1, setup: '1 000,5', dev: '' })
-  assert.equal(r.plan.id, 'basic')
-  assert.equal(r.b24Rows[1].value, 0)
-  assert.equal(r.b24Rows[2].value, 0)
-  assert.equal(r.igRows[5].value, 0)
-  assert.equal(r.b24Rows[4].value, 1000.5)
-  assert.ok(Number.isFinite(r.times))
-  const big = computePereezd({ plan: 'standard', yearly: false, market: 3000, connectors: 2, apps: 0, vibe: 0, setup: 21000, dev: 9000 })
-  assert.ok(big.times >= 3)
+  assert.equal(r.market, true)
+  assert.equal(r.b24Total, Math.round(2490 * k) + 1000 + 3 * CONNECTOR_PRICE)
+  assert.equal(r.igTotal, Math.round(1650 * k) + 990)
+  assert.ok(r.igRows.some((x) => x.id === 'ai' && x.value === 0))
+  assert.equal(messengersOf(4), 3)
+  assert.equal(messengersOf(99), 7)
+  assert.equal(messengersOf('мусор'), 0)
+  const big = computePereezd({ plan: 'standard', yearly: false, market: true, messengers: 2 })
+  assert.ok(big.times >= 1.9)
 })
 
 test('подписи: нет экономии — честно; итог в тексте заявки', () => {

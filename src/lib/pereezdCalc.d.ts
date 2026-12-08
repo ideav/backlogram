@@ -7,13 +7,14 @@ export type PereezdPlan = {
 export const PLANS: PereezdPlan[]
 export function planById(id: string): PereezdPlan
 export function num(raw: unknown): number
-export type PereezdInput = {
-  plan: string; yearly: boolean; market: number | string; connectors: number | string; apps: number | string; vibe: number | string
-  setup: number | string; dev: number | string
-}
+export const MESSENGER_CHOICES: number[]
+export const MESSENGER_CHANNELS: string
+export const FREE_IN_INTEGRAM: { id: string; label: string }[]
+export function messengersOf(raw: unknown): number
+export type PereezdInput = { plan: string; yearly: boolean; market: boolean; messengers: number }
 export type PereezdRow = { id: string; label: string; value: number }
 export type PereezdResult = {
-  plan: PereezdPlan; b24Rows: PereezdRow[]; igRows: PereezdRow[]; b24Total: number; igTotal: number
+  plan: PereezdPlan; market: boolean; messengers: number; b24Rows: PereezdRow[]; igRows: PereezdRow[]; b24Total: number; igTotal: number
   saveMonth: number; saveYear: number; save3y: number; times: number | null; tariffOnlyTimes: number | null
 }
 export function defaultInput(planId?: string): PereezdInput
