@@ -6,6 +6,9 @@ import Breadcrumbs from '../components/Breadcrumbs'
 import LossCalculator from '../components/LossCalculator'
 import { CompanyCard, InnForm } from '../components/InnLookup'
 import { reachGoal } from '../lib/metrika'
+import LeadForm from '../components/LeadForm'
+import { looksHuman } from '../lib/humanGoal'
+import { pushLedger, type LeadInfo } from '../lib/ledger'
 import { aiTransformUrl, profileToValues } from '../lib/innProfile'
 import type { InnProfile } from '../lib/innProfile'
 import { LOSS_CTA_URL, LOSS_DEFAULT_CTA, LOSS_EMAIL, LOSS_LANDINGS, LOSS_PHONE, LOSS_SITE } from '../data/lossLandings'
@@ -90,6 +93,12 @@ export default function LossLanding({ slug }: { slug: string }) {
   }
   const cta = page.calc.ctaText ?? LOSS_DEFAULT_CTA
   const onCta = () => reachGoal(page.calc.goal, { page: page.slug })
+  // Заявка прямо на странице (ideav/crm#5989): Директ платит только за подтверждённые владельцем
+  // заявки из журнала «Заявка», а кнопка выше уводит в конфигуратор без формы. Бот в журнал не попадает.
+  const leadSource = `loss:${page.slug}`
+  const onLead = (lead: LeadInfo) => {
+    if (looksHuman()) pushLedger(leadSource, lead)
+  }
   const crumbs = page.indexable
     ? [
         { name: 'Интеграм', to: '/' },
@@ -259,6 +268,14 @@ export default function LossLanding({ slug }: { slug: string }) {
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-3">
             <a href={LOSS_PHONE.href} className="hover:underline">{LOSS_PHONE.text}</a> · <a href={`mailto:${LOSS_EMAIL}`} className="hover:underline">{LOSS_EMAIL}</a>
           </p>
+        </div>
+      </section>
+
+      <section id="lead" className={`${SECTION} scroll-mt-24 bg-slate-50/60 dark:bg-slate-900/30`}>
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="text-2xl md:text-3xl font-bold mb-2 text-center">Обсудить задачу</h2>
+          <p className="text-center text-slate-600 dark:text-slate-300 mb-8">Оставьте контакт — разберём ваш процесс и покажем демо на созвоне.</p>
+          <LeadForm source={leadSource} serverSource={leadSource} onSent={onLead} submitLabel="Отправить заявку" />
         </div>
       </section>
 
