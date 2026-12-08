@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Демо переезда с Битрикс24: как это работает, по шагам | Интеграм</title>
+<meta name="description" content="Как подключить свой Битрикс24 к демо Integram по входящему вебхуку и что вы увидите: канбан с переносом между воронками, аналитика, сводная таблица, ИИ-консультант. Данные идут прямо в браузер, на наш сервер не попадают.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://ideav.ru/bitrix24-demo/kak-eto-rabotaet.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Демо переезда с Битрикс24: как это работает">
+<meta property="og:description" content="Вебхук, загрузка, канбан, аналитика, сводная и ИИ-консультант — по шагам, со скриншотами.">
+<meta property="og:url" content="https://ideav.ru/bitrix24-demo/kak-eto-rabotaet.html">
+<meta property="og:image" content="https://ideav.ru/bitrix24-demo/kak/04-kanban.webp">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:site_name" content="Интеграм">
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="style.css?v=1098">
+<style>
+  .how { max-width: 920px; }
+  .how .lead { max-width: none; }
+  .anon { color: var(--muted); font-size: 13.5px; border-left: 3px solid var(--line); padding: 2px 0 2px 12px; margin: 0 0 28px; }
+  .toc { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px 14px 38px; margin: 0 0 36px; columns: 2; column-gap: 32px; }
+  .toc li { margin: 3px 0; break-inside: avoid; }
+  .step { margin: 0 0 44px; scroll-margin-top: 70px; }
+  .step h2 { display: flex; gap: 12px; align-items: baseline; }
+  .step h2 .n { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 16px; }
+  .step p, .step ul, .step ol { max-width: 72ch; }
+  .step ul, .step ol { padding-left: 22px; }
+  .step li { margin: 4px 0; }
+  figure { margin: 16px 0 0; }
+  figure a { display: block; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 8px 30px rgba(24,32,44,.08); background: var(--surface); }
+  figure img { display: block; width: 100%; height: auto; }
+  figcaption { color: var(--muted); font-size: 13.5px; margin-top: 8px; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .box { background: var(--ok-soft); border: 1px solid #9fd3b6; border-radius: 12px; padding: 16px 20px; margin: 0 0 44px; }
+  .box h2 { color: var(--ok); }
+  .box ul { margin: 0; padding-left: 22px; }
+  .final { background: var(--surface); border: 1px solid var(--accent); border-radius: 14px; padding: 20px 22px; }
+  .final .row { margin-top: 12px; }
+  .faq h3 { margin: 18px 0 6px; }
+  @media (max-width: 720px) { .toc { columns: 1; } .duo { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <a class="logo" href="https://ideav.ru/" aria-label="Интеграм — на главную">
+      <svg class="logo-mark" viewBox="0 0 783.56 133.33" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><polygon fill="#307fe2" points="116.92 41.15 108.17 50.57 123.11 66.66 74.45 118.53 12.68 98.54 12.68 34.79 74.45 14.8 85.63 26.99 94.46 17.68 78.14 0 0 25.29 0 108.04 78.14 133.33 140.69 66.66 116.92 41.15" /><polygon fill="#307fe2" points="85.74 92.18 94.48 82.76 79.55 66.67 128.21 14.8 189.97 34.79 189.97 98.54 128.21 118.53 117 106.31 108.17 115.63 124.51 133.33 202.65 108.05 202.65 25.29 124.51 0 61.96 66.67 85.74 92.18" /><polygon points="257.87 78.16 257.87 35.33 246.14 35.33 246.14 98.44 255.61 98.44 292.13 55.62 292.13 98.44 303.85 98.44 303.85 35.33 294.38 35.33 257.87 78.16" /><polygon points="360.18 56.62 326.82 56.62 326.82 35.33 315.1 35.33 315.1 98.44 326.82 98.44 326.82 67.44 360.18 67.44 360.18 98.44 371.9 98.44 371.9 35.33 360.18 35.33 360.18 56.62" /><polygon points="379.55 46.15 402.09 46.15 402.09 98.44 413.81 98.44 413.81 46.15 436.35 46.15 436.35 35.33 379.55 35.33 379.55 46.15" /><polygon points="444 98.44 498.1 98.44 498.1 87.63 455.72 87.63 455.72 67.34 487.73 67.34 487.73 56.52 455.72 56.52 455.72 46.15 498.1 46.15 498.1 35.33 444 35.33 444 98.44" /><path d="M713.36,117.63h-58.6v63.11h11.72V160.45l25.24-2.25c13.53-1.17,21.64-9.46,21.64-19.83Zm-11.72,20.29c0,6.76-5.41,9-10.37,9.46l-24.79,2.26V128.45h35.16Z" transform="translate(-82.14 -82.3)" /><polygon points="775.9 35.33 763.28 35.33 742.99 78.16 722.71 35.33 710.09 35.33 702.42 98.44 714.14 98.44 719.55 53.37 735.78 87.63 750.21 87.63 766.43 53.37 771.84 98.44 783.57 98.44 775.9 35.33" /><polygon points="507.55 98.44 519.27 98.44 519.27 86.04 519.27 78.16 519.27 67.34 519.27 46.15 554.43 46.15 566.15 46.15 566.15 35.33 507.55 35.33 507.55 98.44" /><path d="M730.93,117.63l-21.64,63.11h12.17l6.94-19.83.21-.64h31.8l.23.64h0l6.77,19.83h12.17L758,117.63Zm.67,32.74,7.9-21.92h9.91l6.51,19.13,1,2.79Z" transform="translate(-82.14 -82.3)" /></svg>
+    </a>
+    <a class="btn btn-cta" href="/pereezd-s-bitrix24.html#zayavka">Перенести по-настоящему</a>
+  </div>
+</header>
+<main class="wrap how" id="main">
+  <p class="kicker">Демо переезда с Битрикс24</p>
+  <h1>Как работает демо: ваш Битрикс24 в Integram за пару минут</h1>
+  <p class="lead">Вы создаёте в Битрикс24 входящий вебхук только для чтения, вставляете его адрес в демо — и видите свои воронки, сделки и отчёты в интерфейсе Integram. Без регистрации. Данные идут из портала прямо в ваш браузер и на наш сервер не попадают.</p>
+  <p class="anon">Скриншоты сняты на рабочем портале Битрикс24 компании-клиента. Названия воронок и стадий, сделки, компании, имена сотрудников и контактов, суммы и количества заменены вымышленными.</p>
+  <ol class="toc">
+    <li><a href="#vebhuk">Создайте вебхук в Битрикс24</a></li>
+    <li><a href="#start">Откройте демо</a></li>
+    <li><a href="#adres">Вставьте адрес вебхука</a></li>
+    <li><a href="#zagruzka">Загрузка</a></li>
+    <li><a href="#kanban">Канбан</a></li>
+    <li><a href="#perenos">Перенос между воронками</a></li>
+    <li><a href="#analitika">Аналитика</a></li>
+    <li><a href="#svodnaya">Сводная таблица</a></li>
+    <li><a href="#ii">ИИ-консультант</a></li>
+    <li><a href="#dannye">Что происходит с данными</a></li>
+  </ol>
+
+  <section class="step" id="vebhuk">
+    <h2><span class="n">1</span>Создайте входящий вебхук в Битрикс24</h2>
+    <p>Вебхук — это адрес, по которому программа может читать данные портала без вашего логина и пароля. Создаёт его администратор портала или сотрудник с правом «Интеграции».</p>
+    <ol>
+      <li>В Битрикс24 откройте <b>Разработчикам → Другое → Входящий вебхук</b>.</li>
+      <li>В блоке «Назначить права» отметьте <b>crm</b>, <b>task</b> и <b>user</b>.</li>
+      <li>Скопируйте «URL для вызова REST»: адрес вида <code>https://ваш-портал.bitrix24.ru/rest/1/xxxxxxxx/</code>.</li>
+    </ol>
+    <p>Демо вызывает только методы чтения списков. Когда посмотрите, удалите вебхук в том же разделе: адрес перестанет работать.</p>
+  </section>
+
+  <section class="step" id="start">
+    <h2><span class="n">2</span>Откройте демо и выберите «Подключить свой Битрикс24»</h2>
+    <p>На стартовом экране две дороги: подключить свой портал или сразу открыть демо на данных вымышленной компании. Второй вариант подойдёт, если вебхука пока нет.</p>
+    <figure>
+      <a href="kak/01-start.webp"><img src="kak/01-start.webp" width="1600" height="800" alt="Стартовый экран демо: подключить свой Битрикс24 или посмотреть на демо-данных" loading="lazy" decoding="async"></a>
+      <figcaption>Зелёная плашка сверху — главное про данные: они идут из Битрикс24 прямо в браузер.</figcaption>
+    </figure>
+  </section>
+
+  <section class="step" id="adres">
+    <h2><span class="n">3</span>Вставьте адрес вебхука</h2>
+    <p>Поле скрывает адрес, как пароль; кнопка «показать» открывает его для проверки. Рядом — та же инструкция по созданию вебхука, что выше.</p>
+    <figure>
+      <a href="kak/02-connect.webp"><img src="kak/02-connect.webp" width="1600" height="725" alt="Экран подключения: инструкция по созданию вебхука и поле для его адреса" loading="lazy" decoding="async"></a>
+      <figcaption>Адрес вебхука не отправляется на наш сервер и нигде не сохраняется.</figcaption>
+    </figure>
+  </section>
+
+  <section class="step" id="zagruzka">
+    <h2><span class="n">4</span>Загрузка: от десяти секунд до минуты</h2>
+    <p>Демо по очереди читает воронки и стадии, сделки, лиды, контакты, компании, сотрудников и задачи. Из каждого раздела — 500 самых свежих записей, сотрудников — всех. Этого хватает, чтобы узнать свои воронки и цифры; при настоящем переезде переносится всё.</p>
+    <p>Запросы идут не чаще двух в секунду, чтобы не упереться в лимиты Битрикс24. На портале из скриншотов загрузка заняла около 10 секунд.</p>
+    <figure>
+      <a href="kak/03-loading.webp"><img src="kak/03-loading.webp" width="1000" height="847" alt="Ход загрузки по разделам: воронки, сделки, лиды, контакты, компании, сотрудники, задачи" loading="lazy" decoding="async" style="max-width:640px"></a>
+      <figcaption>Загрузку можно отменить в любой момент.</figcaption>
+    </figure>
+  </section>
+
+  <section class="step" id="kanban">
+    <h2><span class="n">5</span>Канбан по вашим воронкам</h2>
+    <p>Все воронки портала — в списке сверху, стадии — в том же порядке, что в Битрикс24. На карточке: название сделки, сумма, контакт, ответственный и сколько дней сделка стоит без движения. Карточку можно перетащить в другую стадию.</p>
+    <figure>
+      <a href="kak/04-kanban.webp"><img src="kak/04-kanban.webp" width="1600" height="1025" alt="Канбан сделок: стадии воронки с карточками, суммами и ответственными" loading="lazy" decoding="async"></a>
+      <figcaption>Над доской — сколько записей загружено из каждого раздела.</figcaption>
+    </figure>
+  </section>
+
+  <section class="step" id="perenos">
+    <h2><span class="n">6</span>Перенос сделки в другую воронку — одной кнопкой</h2>
+    <p>В Битрикс24 перенос между воронками есть, но разложен по нескольким механизмам: групповое действие в списке, туннели, роботы. Стадия при этом сбрасывается на начальную, а роботы запускаются заново. В Integram это одна кнопка «Перенести»: выбираете воронку и стадию, история сделки остаётся при ней.</p>
+    <figure>
+      <a href="kak/05-move.webp"><img src="kak/05-move.webp" width="1600" height="1025" alt="Диалог переноса сделки: выбор воронки и стадии" loading="lazy" decoding="async"></a>
+      <figcaption>В демо перенос живёт только на странице: в Битрикс24 ничего не записывается.</figcaption>
+    </figure>
+  </section>
+
+  <section class="step" id="analitika">
+    <h2><span class="n">7</span>Аналитика без настройки отчётов</h2>
+    <p>Графики собираются из загруженных сделок и лидов сразу, без конструктора отчётов:</p>
+    <ul>
+      <li>выручка за 12 месяцев, открытый пайплайн, конверсия в оплату, средний чек, средний цикл сделки, зависшие сделки;</li>
+      <li>выручка по месяцам и средний чек по месяцам;</li>
+      <li>воронка конверсии по стадиям выбранной воронки;</li>
+      <li>сделки по менеджерам: выиграно и в работе;</li>
+      <li>источники лидов — доля в выручке.</li>
+    </ul>
+    <div class="duo">
+      <figure><a href="kak/06-charts.webp"><img src="kak/06-charts.webp" width="1600" height="1025" alt="Ключевые показатели и выручка по месяцам" loading="lazy" decoding="async"></a><figcaption>Показатели и выручка по месяцам.</figcaption></figure>
+      <figure><a href="kak/07-charts-2.webp"><img src="kak/07-charts-2.webp" width="1600" height="945" alt="Воронка конверсии, сделки по менеджерам и источники лидов" loading="lazy" decoding="async"></a><figcaption>Воронка конверсии, менеджеры, источники.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" id="svodnaya">
+    <h2><span class="n">8</span>Сводная таблица</h2>
+    <p>Выберите, что положить в строки и столбцы (менеджер, воронка, стадия, источник, месяц создания) и что считать: количество сделок, сумму или средний чек. Ячейки подсвечены по величине, внизу итоги.</p>
+    <figure>
+      <a href="kak/08-pivot.webp"><img src="kak/08-pivot.webp" width="1600" height="1025" alt="Сводная таблица: менеджеры по строкам, воронки по столбцам" loading="lazy" decoding="async"></a>
+      <figcaption>Менеджеры × воронки, количество сделок.</figcaption>
+    </figure>
+  </section>
+
+  <section class="step" id="ii">
+    <h2><span class="n">9</span>ИИ-консультант по вашим данным</h2>
+    <p>В демо консультант отвечает на девять готовых вопросов: конверсия по воронкам, лучший менеджер по выручке, где застревают сделки, сделки без движения больше 14 дней, прогноз выручки на месяц, лучшие источники лидов, средний цикл сделки, крупнейшие открытые сделки, динамика к прошлому месяцу. Ответ — короткий вывод и таблица, посчитанные в браузере из ваших же данных.</p>
+    <div class="duo">
+      <figure><a href="kak/09-ai.webp"><img src="kak/09-ai.webp" width="1600" height="1025" alt="Ответ консультанта: сделки без движения больше 14 дней" loading="lazy" decoding="async"></a><figcaption>Вывод и список сделок, которые пора дожать или закрыть.</figcaption></figure>
+      <figure><a href="kak/10-ai-input.webp"><img src="kak/10-ai-input.webp" width="1600" height="1025" alt="Неактивное поле ввода с подсказкой" loading="lazy" decoding="async"></a><figcaption>Поле для своего вопроса в демо выключено.</figcaption></figure>
+    </div>
+    <p>В рабочей системе консультанту можно задать любой вопрос по своим данным.</p>
+  </section>
+
+  <section class="box" id="dannye">
+    <h2>Что происходит с данными</h2>
+    <ul>
+      <li>Страница демо загружается с ideav.ru, а данные она запрашивает напрямую у вашего портала: Битрикс24 разрешает браузеру такие запросы к REST. Наш сервер не видит ни адреса вебхука, ни данных.</li>
+      <li>Демо только читает: воронки, стадии, сделки, лиды, контакты, компании, сотрудники, задачи. В Битрикс24 ничего не создаётся и не меняется.</li>
+      <li>Данные живут в открытой вкладке. Закрыли вкладку или нажали «Выбрать другие данные» — их нет.</li>
+      <li>Яндекс Метрика на странице работает без Вебвизора: поле вебхука и данные портала не записываются.</li>
+      <li>Демо работает и с облачным Битрикс24, и с коробочной версией.</li>
+    </ul>
+  </section>
+
+  <section class="final">
+    <h2>Что дальше</h2>
+    <p>При настоящем переезде переносим всё: историю, файлы, права доступа. Перенос стандартных сущностей бесплатный. Сколько вы сэкономите, покажет калькулятор.</p>
+    <div class="row">
+      <a class="btn btn-primary" href="/bitrix24-demo/">Открыть демо</a>
+      <a class="btn" href="/pereezd-s-bitrix24.html#kalkulyator">Посчитать экономию</a>
+      <a class="btn" href="/pereezd-s-bitrix24.html#zayavka">Оставить заявку на переезд</a>
+    </div>
+  </section>
+</main>
+<script>
+  /* Метрика без Вебвизора: webvisor:false — поле вебхука и данные портала не записываются. */
+  (function(m,e,t,r,i,k,a){
+    m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+    m[i].l=1*new Date();
+    for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+    k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+  })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=108758829', 'ym');
+  ym(108758829, 'init', {ssr:true, webvisor:false, clickmap:false, trackLinks:true, accurateTrackBounce:true, referrer: document.referrer, url: location.href});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/108758829" style="position:absolute; left:-9999px;" alt=""></div></noscript>
+</body>
+</html>

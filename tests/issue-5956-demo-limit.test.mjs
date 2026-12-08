@@ -9,7 +9,9 @@ await import('../public/bitrix24-demo/bitrix.js')
 const B24 = globalThis.B24Client
 
 const TOTAL = 3000
-const ENTITIES = ['deals', 'leads', 'contacts', 'companies', 'tasks', 'users']
+const ENTITIES = ['deals', 'leads', 'contacts', 'companies', 'tasks']
+// Сотрудников грузим всех (crm#5942): иначе у сделок вместо имён «Сотрудник №…» — действующие менеджеры с большими ID.
+const USERS_CAP = 5000
 
 function page(method, start) {
   const rows = []
@@ -51,6 +53,7 @@ function fakeClient() {
 test('лимит демо — 500 для каждой таблицы', () => {
   assert.equal(B24.DEMO_LIMIT, 500)
   for (const e of ENTITIES) assert.equal(B24.CAPS[e], 500, e)
+  assert.equal(B24.CAPS.users, USERS_CAP)
 })
 
 test('из большого портала грузится не больше 500 записей каждой таблицы', async () => {
@@ -60,11 +63,13 @@ test('из большого портала грузится не больше 50
   assert.equal(ds.leads.length, 500)
   assert.equal(Object.keys(ds.contacts).length, 500)
   assert.equal(Object.keys(ds.companies).length, 500)
-  assert.equal(ds.managers.length, 500)
+  assert.equal(ds.managers.length, TOTAL)
+  assert.equal(ds.truncated.users, undefined)
   assert.equal(ds.tasks.length, 500)
   for (const e of ENTITIES) assert.deepEqual(ds.truncated[e], { loaded: 500, total: TOTAL }, e)
   // лишних страниц не запрашиваем: 500 / 50 = 10 страниц на метод
   for (const [method, starts] of Object.entries(client.requested)) {
+    if (method === 'user.get') continue
     assert.ok(starts.length <= 10, method + ': ' + starts.length + ' страниц')
     assert.ok(Math.max(...starts) < 500, method)
   }
@@ -72,7 +77,7 @@ test('из большого портала грузится не больше 50
 
 test('подпись демо говорит о 500 записях, bitrix.js с новой версией против годового кэша', () => {
   const html = readFileSync(new URL('../public/bitrix24-demo/index.html', import.meta.url), 'utf8')
-  assert.match(html, /не больше 500 последних записей из каждого раздела/)
+  assert.match(html, /не больше 500 последних записей из каждого раздела, сотрудников — всех/)
   assert.doesNotMatch(html, /5 000 сделок/)
-  assert.match(html, /<script src="bitrix\.js\?v=5956"><\/script>/)
+  assert.match(html, /<script src="bitrix\.js\?v=\d+"><\/script>/)
 })
