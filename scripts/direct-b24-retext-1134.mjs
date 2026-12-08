@@ -14,7 +14,7 @@ const FIELDS = ['Title', 'Title2', 'Text']
 
 /** Новая формулировка владельца (#1134). */
 export function retext(s) {
-  return String(s ?? '').replace(/До 3 раз(?![а-яё])/g, 'В 2–3 раза').replace(/до 3 раз(?![а-яё])/g, 'в 2–3 раза')
+  return String(s ?? '').replace('Посчитайте платёж. До 3 раз', 'Считаем платёж. В 2–3 раза').replace(/До 3 раз(?![а-яё])/g, 'В 2–3 раза').replace(/до 3 раз(?![а-яё])/g, 'в 2–3 раза')
 }
 
 async function raw(token, service, method, params) {
@@ -22,7 +22,7 @@ async function raw(token, service, method, params) {
     headers: { Authorization: `Bearer ${token}`, 'Accept-Language': 'ru', 'Content-Type': 'application/json; charset=utf-8' },
     body: typeof params === 'string' ? params : JSON.stringify({ method, params }),
   })
-  if (status !== 200 || /"error"\s*:/.test(text)) throw new Error(`${service}.${method}: ${text.slice(0, 500)}`)
+  if (status !== 200 || /"(error|Errors)"\s*:/.test(text)) throw new Error(`${service}.${method}: ${text.slice(0, 500)}`)
   return text
 }
 /** Длинные Id — строками, без округления (Node ≥ 21). */
