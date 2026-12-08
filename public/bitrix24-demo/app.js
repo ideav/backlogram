@@ -112,7 +112,8 @@
   }
   $$('.tabs button').forEach(function (b) { b.addEventListener('click', function () { activate(b.dataset.tab); }); });
 
-  $$('.btn-cta, #cta-bottom').forEach(function (a) { a.addEventListener('click', function () { goal('b24demo_lead', { from: a.dataset.from || 'cta' }); }); });
+  $('.calc-link').forEach(function (a) { a.addEventListener('click', function () { goal('b24demo_calc', { from: a.dataset.from || 'link' }); }); });
+  $('.btn-cta, #cta-bottom').forEach(function (a) { a.addEventListener('click', function () { goal('b24demo_lead', { from: a.dataset.from || 'cta' }); }); });
 
   /* ---------- Канбан ---------- */
   function companyOf(d) { return (d.companyId && ds.companies[d.companyId]) || (d.contactId && ds.contacts[d.contactId]) || ''; }
