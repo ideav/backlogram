@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, BookOpen, Check, CheckCircle2, Send } from 'lucide-react'
 import { reachGoal } from '../lib/metrika'
+import { pushLedger } from '../lib/ledger'
 import {
   COMPARE,
   ERP_META,
@@ -178,6 +179,7 @@ export default function ErpSistema() {
           // Общая цель lead (+ параметр источника) и своя цель раздела для Директа.
           reachGoal('lead', { source: 'erp' })
           reachGoal('erp_lead')
+          pushLedger('erp', { name, contact, company, comment: task })
           setStage('done')
         } else {
           setStage('form')

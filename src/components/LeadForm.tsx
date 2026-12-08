@@ -1,6 +1,7 @@
 import React from 'react'
 import { CheckCircle2, Paperclip, Send, X } from 'lucide-react'
 import { reachGoal, leadSource, forgetLeadFrom } from '../lib/metrika'
+import type { LeadInfo } from '../lib/ledger'
 
 /**
  * Форма заявки «Отправить на оценку» — одна на весь сайт (issue #827): стоит
@@ -58,7 +59,7 @@ function hasIdbCookie(): boolean {
 type LeadFormProps = {
   source?: string
   serverSource?: string
-  onSent?: () => void
+  onSent?: (lead: LeadInfo) => void
   submitLabel?: string
   taskPlaceholder?: string
   successText?: string
@@ -175,7 +176,7 @@ export default function LeadForm({ source, serverSource, onSent, submitLabel, ta
         // (source), либо кнопка раздела привела на форму главной.
         reachGoal('lead', { source: source ?? leadSource('home') })
         forgetLeadFrom()
-        onSent?.()
+        onSent?.({ name: String(data.get('name') ?? ''), contact: String(data.get('contact') ?? ''), company: String(data.get('company') ?? ''), comment: String(data.get('task') ?? '') })
         form.reset()
         setAttachedFiles([])
         setCaptchaToken('')

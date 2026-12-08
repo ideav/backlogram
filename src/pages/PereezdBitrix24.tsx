@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { ArrowRight, CheckCircle2, ExternalLink, PlugZap, ShieldCheck } from 'lucide-react'
 import LeadForm from '../components/LeadForm'
 import { reachGoal } from '../lib/metrika'
+import { pushLedger, type LeadInfo } from '../lib/ledger'
 import { LOSS_EMAIL, LOSS_PHONE } from '../data/lossLandings'
 import {
   B24_PRICES_DATE, B24_PRICES_URL, COMPLAINTS, COMPLAINT_SOURCES, FAQ, INCLUDED, MODULES, MODULES_PRICE_NOTE,
@@ -148,7 +149,10 @@ export default function PereezdBitrix24() {
     setPrefill((p) => ({ text: summaryText(input, r), nonce: p.nonce + 1 }))
     document.getElementById('zayavka')?.scrollIntoView({ behavior: 'smooth' })
   }
-  const onLead = () => reachGoal('pereezd_lead', { source: PEREZD_SOURCE })
+  const onLead = (lead: LeadInfo) => {
+    reachGoal('pereezd_lead', { source: PEREZD_SOURCE })
+    pushLedger('pereezd-b24', lead)
+  }
   const onDemo = () => reachGoal('pereezd_demo_open')
 
   const max = Math.max(r.b24Total, r.igTotal)

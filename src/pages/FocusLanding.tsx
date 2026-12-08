@@ -4,7 +4,8 @@ import { motion } from 'framer-motion'
 import { AlertTriangle, ArrowRight, CheckCircle2, Gauge } from 'lucide-react'
 import LeadForm from '../components/LeadForm'
 import { reachGoal, visitParams } from '../lib/metrika'
-import { reachHumanGoal } from '../lib/humanGoal'
+import { reachHumanGoal, looksHuman } from '../lib/humanGoal'
+import { pushLedger, type LeadInfo } from '../lib/ledger'
 import { focusIdFromSearch, headlineFromSearch } from '../lib/focusHeadline'
 import {
   FOCUS_CTA_URL, FOCUS_HUB, FOCUS_LANDINGS, FOCUS_PATH, FOCUS_SITE, FOCUS_STEPS, focusById,
@@ -84,7 +85,11 @@ export default function FocusLanding() {
     document.getElementById('lead')?.scrollIntoView({ behavior: 'smooth' })
   }
   // Заявка тоже целевая конверсия кампаний «Фокус» и тоже только от человека.
-  const onLead = () => reachHumanGoal('focus_click', { focus: focus?.id ?? 'hub', via: 'lead' })
+  const onLead = (lead: LeadInfo) => {
+    const human = looksHuman()
+    reachHumanGoal('focus_click', { focus: focus?.id ?? 'hub', via: 'lead' })
+    if (human) pushLedger(`focus:${focus?.id ?? 'hub'}`, lead)
+  }
   const contacts = (
     <p className="text-sm text-slate-500 dark:text-slate-400 mt-4 text-center">
       <a href={LOSS_PHONE.href} className="hover:underline">{LOSS_PHONE.text}</a> · <a href={`mailto:${LOSS_EMAIL}`} className="hover:underline">{LOSS_EMAIL}</a>

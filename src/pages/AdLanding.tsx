@@ -9,7 +9,8 @@ import {
 } from 'lucide-react'
 import LeadForm from '../components/LeadForm'
 import { visitParams } from '../lib/metrika'
-import { reachHumanGoal } from '../lib/humanGoal'
+import { reachHumanGoal, looksHuman } from '../lib/humanGoal'
+import { pushLedger, type LeadInfo } from '../lib/ledger'
 import {
   AD_APPROACH, AD_BADGES, AD_CASES_URL, AD_DIRECTIONS, AD_FAQ, AD_GOAL, AD_LANDINGS, AD_QDM,
   AD_RESULTS, AD_SITE, AD_TASKS, adLandingById, adLandingBySlug, type AdBlock, type AdLanding as AdLandingData,
@@ -366,7 +367,11 @@ export default function AdLanding({ slug }: { slug: string }) {
     reachHumanGoal(AD_GOAL, { lp: lp.id, at })
     document.getElementById('lead')?.scrollIntoView({ behavior: 'smooth' })
   }
-  const onLead = () => reachHumanGoal(AD_GOAL, { lp: lp.id, at: 'lead' })
+  const onLead = (lead: LeadInfo) => {
+    const human = looksHuman() // тот же вердикт, что у цели ниже: бот в журнал не попадает
+    reachHumanGoal(AD_GOAL, { lp: lp.id, at: 'lead' })
+    if (human) pushLedger(`landing:${lp.slug}`, lead)
+  }
 
   const render: Record<AdBlock, () => ReactNode> = {
     directions: () => <Directions current={lp.id} onCta={onCta} />,
