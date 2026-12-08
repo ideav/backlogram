@@ -48,6 +48,29 @@ function order_respond(int $status, array $payload): void {
     exit;
 }
 
+/**
+ * Журнал срабатываний honeypot: строка JSON на заявку, рядом с tg-spool, вне
+ * webroot. Путь — ORDER_TRAP_LOG из конфига или `<родитель webroot>/order-trap.log`.
+ * Сбой записи заявку не роняет: ответ посетителю тот же.
+ */
+function order_trap_log(array $fields): void {
+    $path = order_config('ORDER_TRAP_LOG');
+    if ($path === null || $path === '') {
+        $root = (string) ($_SERVER['DOCUMENT_ROOT'] ?? '');
+        $path = rtrim(dirname($root !== '' ? $root : __DIR__), '/') . '/order-trap.log';
+    }
+    $line = json_encode([
+        'time' => date('c'),
+        'ip'   => (string) ($_SERVER['REMOTE_ADDR'] ?? ''),
+        'ua'   => mb_substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 300),
+        'ref'  => mb_substr((string) ($_SERVER['HTTP_REFERER'] ?? ''), 0, 500),
+    ] + $fields, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $fresh = !is_file($path);
+    if (@file_put_contents($path, $line . "\n", FILE_APPEND | LOCK_EX) !== false && $fresh) {
+        @chmod($path, 0600);
+    }
+}
+
 // ── Метод и источник ─────────────────────────────────────────────────────────
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     order_respond(405, ['ok' => false, 'error' => 'Метод не поддерживается.']);
@@ -70,7 +93,11 @@ $name    = trim((string) ($data['name'] ?? ''));
 $contact = trim((string) ($data['contact'] ?? ''));
 $task    = trim((string) ($data['task'] ?? ''));
 $consent = (string) ($data['consent'] ?? '');
-$trap    = trim((string) ($data['website'] ?? ''));
+// Honeypot. Поле называлось `website` — встроенный браузер приложения Яндекса
+// на Android подставлял в него адрес сам, и живая заявка молча пропадала
+// (08.12.2026, табель, запрос «бланк»). Новое имя автозаполнению ни о чём не
+// говорит; старое проверяем, пока в кэшах живут прежние страницы.
+$trap    = trim((string) ($data['hp_extra'] ?? '') . (string) ($data['website'] ?? ''));
 // Вид заявки (issue #596): demo — «пришлите Excel, соберём приложение»,
 // razbor — запись на платный разбор заготовки, express — модальная заявка на
 // экспресс-разработку из карточек цен (issue #619), copy — «сделайте копию
@@ -92,8 +119,22 @@ $praktikum = $kind === 'demo' && ($data['format'] ?? '') === 'praktikum';
 $plan    = mb_substr(trim(preg_replace('/[\x00-\x1F]+/', ' ', (string) ($data['plan'] ?? ''))), 0, 200);
 
 // Honeypot: живой посетитель этого поля не видит, значит заполнить его мог
-// только автомат. Отвечаем успехом, чтобы боту нечего было узнать из ответа.
+// автомат — или автозаполнение браузера. Отвечаем успехом, чтобы боту нечего
+// было узнать из ответа, но заявку не выбрасываем: пишем в журнал ловушки,
+// его можно просмотреть руками. В ответе нет `saved` — по нему страница не
+// шлёт цель `lead`, и Директ не платит за заявку, которой никто не увидел.
 if ($trap !== '') {
+    order_trap_log([
+        'kind'    => $kind,
+        'name'    => mb_substr($name, 0, 200),
+        'contact' => mb_substr($contact, 0, 200),
+        'task'    => mb_substr($task, 0, 2000),
+        'page'    => $page,
+        'utm'     => $utm,
+        'tpl'     => $tpl,
+        'who'     => $who,
+        'trap'    => mb_substr($trap, 0, 200),
+    ]);
     order_respond(200, ['ok' => true]);
 }
 
@@ -271,7 +312,7 @@ if ($saved === null) {
         error_log('order.php: spool недоступен и доставка не удалась');
         order_respond(500, ['ok' => false, 'error' => 'Не смогли доставить заявку. Напишите, пожалуйста, в телеграм @Integrammbot.']);
     }
-    order_respond(200, ['ok' => true]);
+    order_respond(200, ['ok' => true, 'saved' => true]);
 }
 
 // Попытка доставить сразу (2 захода) — в большинстве случаев дойдёт, и cron
@@ -281,4 +322,5 @@ if (order_spool_deliver($saved)) {
 }
 order_mail_copy($subject, $name, $body, $server_host);
 
-order_respond(200, ['ok' => true]);
+// `saved` — заявка лежит в очереди: только по нему страница шлёт цель `lead`.
+order_respond(200, ['ok' => true, 'saved' => true]);

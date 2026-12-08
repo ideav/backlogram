@@ -210,7 +210,7 @@ export function TplPage({ page, related }: { page: TplPageData; related: TplPage
               className="mt-8 grid max-w-2xl gap-4 sm:grid-cols-2"
             >
               {/* honeypot как у главной формы: живой человек поля не видит */}
-              <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
+              <input type="text" name="hp_extra" tabIndex={-1} autoComplete="off" data-lpignore="true" data-form-type="other" className="hidden" aria-hidden="true" />
               <input type="hidden" name="kind" value="copy" />
               <input type="hidden" name="tpl" value={page.slug} />
               <input type="hidden" name="page" value={page.slug} />

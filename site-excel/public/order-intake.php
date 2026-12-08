@@ -188,6 +188,7 @@ if (!defined('ORDER_INTAKE_LOADED')) {
         if (intake_mail_send($contact, intake_mail_confirm_subject(), $letter)) {
             return ['status' => 200, 'payload' => [
                 'ok'         => true,
+                'saved'      => true,
                 'status'     => 'pending_confirmation',
                 'request_id' => $created['id'],
                 'message'    => 'Мы отправили письмо на ' . $contact . '. Перейдите по ссылке из письма — и мы начнём собирать приложение. Ссылка действует '
@@ -200,7 +201,7 @@ if (!defined('ORDER_INTAKE_LOADED')) {
         // «принято», человек ответит ему руками.
         error_log('order-intake: письмо-подтверждение не отправлено, заявка ' . $created['id'] . ' уходит оператору сразу');
         order_confirm_publish($queueDir, $created['id'], false);
-        return ['status' => 200, 'payload' => ['ok' => true]];
+        return ['status' => 200, 'payload' => ['ok' => true, 'saved' => true]];
     }
 
     /**
