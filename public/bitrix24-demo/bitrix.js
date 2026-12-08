@@ -6,7 +6,9 @@
   var PAGE = 50, BATCH = 50;
   // Демо-режим (crm#5956): из каждой таблицы — не больше 500 последних записей; полный перенос делаем при подключении.
   var DEMO_LIMIT = 500;
-  var CAPS = { deals: DEMO_LIMIT, leads: DEMO_LIMIT, contacts: DEMO_LIMIT, companies: DEMO_LIMIT, tasks: DEMO_LIMIT, users: DEMO_LIMIT };
+  // Сотрудников грузим всех: их сотни, а без полного списка у сделок вместо имён «Сотрудник №…» (действующие — с большими ID).
+  var USERS_CAP = 5000;
+  var CAPS = { deals: DEMO_LIMIT, leads: DEMO_LIMIT, contacts: DEMO_LIMIT, companies: DEMO_LIMIT, tasks: DEMO_LIMIT, users: USERS_CAP };
 
   function B24Error(kind, message, extra) {
     this.kind = kind; this.message = message; this.name = 'B24Error';
@@ -166,7 +168,7 @@
     function optional(entity, fn) {
       onProgress(entity, { state: 'run', done: 0, total: 0 });
       return fn().then(function (r) {
-        onProgress(entity, { state: 'done', done: r ? r.items.length : 0, total: r ? r.total : 0, note: r && r.truncated ? 'первые ' + r.items.length : '' });
+        onProgress(entity, { state: 'done', done: r ? r.items.length : 0, total: r ? r.total : 0, note: r && r.truncated ? 'последние ' + r.items.length : '' });
         if (r && r.truncated) ds.truncated[entity] = { loaded: r.items.length, total: r.total };
         return r ? r.items : [];
       }, function (e) {
@@ -226,7 +228,7 @@
       }, caps.deals, prog('deals'));
     }).then(function (r) {
       if (r.truncated) ds.truncated.deals = { loaded: r.items.length, total: r.total };
-      onProgress('deals', { state: 'done', done: r.items.length, total: r.total, note: r.truncated ? 'первые ' + r.items.length : '' });
+      onProgress('deals', { state: 'done', done: r.items.length, total: r.total, note: r.truncated ? 'последние ' + r.items.length : '' });
       var stageIdx = {}, curCount = {};
       ds.pipelines.forEach(function (p) { p.stages.forEach(function (s) { stageIdx[s.id] = { p: p, s: s }; }); });
       r.items.forEach(function (d) {
@@ -269,7 +271,7 @@
     }).then(function (cs) {
       cs.forEach(function (c) { ds.companies[c.ID] = c.TITLE || ('Компания №' + c.ID); });
       return optional('users', function () {
-        return fetchList(client, 'user.get', { sort: 'ID', order: 'ASC' }, caps.users, prog('users'));
+        return fetchList(client, 'user.get', { sort: 'ID', order: 'DESC' }, caps.users, prog('users'));
       });
     }).then(function (us) {
       ds.managers = us.map(function (u) { return { id: Number(u.ID), name: fullName(u) }; });

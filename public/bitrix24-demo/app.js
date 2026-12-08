@@ -96,7 +96,7 @@
     var note = live ? 'Данные только в этой вкладке; изменения здесь не сохраняются и в Битрикс24 не пишутся.'
       : 'Вымышленная компания, данные сгенерированы в вашем браузере. Изменения не сохраняются.';
     var tr = Object.keys(ds.truncated || {});
-    if (tr.length) note += ' В демо показаны первые: ' + tr.map(function (k) { return ENT_RU[k] + ' ' + C.nf(ds.truncated[k].loaded) + ' из ' + C.nf(ds.truncated[k].total); }).join(', ') + '.';
+    if (tr.length) note += ' В демо загружены последние по дате создания: ' + tr.map(function (k) { return ENT_RU[k] + ' ' + C.nf(ds.truncated[k].loaded) + ' из ' + C.nf(ds.truncated[k].total); }).join(', ') + '.';
     (ds.warnings || []).forEach(function (w) { note += ' ' + w.message; });
     $('#data-note').textContent = note;
     st.kPipe = ds.pipelines[0].id; st.fPipe = ds.pipelines[0].id; st.kMsg = '';
