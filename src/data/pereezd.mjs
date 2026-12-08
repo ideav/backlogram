@@ -143,6 +143,8 @@ export const PEREZD_TIERS_NOTE =
   'Корпорация 500 — 39 990 ₽/мес, Корпорация 1000 — 66 990 ₽/мес (Битрикс24 Энтерпрайз 500 и 1000 — 59 990 и 99 990 ₽/мес).'
 
 export const PEREZD_RELATED = [
+  { name: 'Типовое ТЗ, которое в Битрикс24 не сделать', href: '/bitrix24/tipovoe-tz.html' },
+  { name: 'Почему нельзя в Битрикс24: разбор', href: '/bitrix24/pochemu-nelzya.html' },
   { name: 'Сравнение Интеграм и Битрикс24 / AmoCRM', href: '/sravnenie-s-bitrix-amocrm.html' },
   { name: 'Дашборд собственника поверх Битрикс24', href: '/dashbord-sobstvennika-bitrix24.html' },
   { name: 'CRM: учёт клиентов', href: '/crm-uchet-klientov.html' },
