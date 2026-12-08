@@ -8,7 +8,8 @@
  *
  * Вердикт по дням с показами из последних N: «стабильно» — показы были в ≥5/7
  * дней (масштабировать: копия с другим набором ключей или лимитом), «пробы» —
- * 1–4 дня (ждать), «мёртвый» — ни одного (после 5 дней — архив).
+ * 1–4 дня (ждать), «новый» — показов нет, но зонду меньше 5 дней (модерация,
+ * разгон), «мёртвый» — ни одного показа за 5+ дней (остановить). Сегодня входит в окно.
  */
 import { pathToFileURL } from 'node:url'
 
@@ -21,7 +22,7 @@ function arg(name, fallback) {
 }
 
 /** Строки TSV отчёта → по кампании: дни с показами, суммы, конверсии по целям. */
-export function summarize(tsv, goals, days, allNames = []) {
+export function summarize(tsv, goals, days, allNames = [], startDates = {}, today = new Date().toISOString().slice(0, 10)) {
   const [head, ...rows] = tsv.trim().split('\n').map(line => line.split('\t'))
   const col = name => head.indexOf(name)
   const num = v => (v === '--' || v === undefined ? 0 : Number(v))
@@ -43,8 +44,13 @@ export function summarize(tsv, goals, days, allNames = []) {
   return [...byName.values()].map(s => ({
     ...s,
     shownDays: s.days.size,
-    verdict: s.days.size === 0 ? 'мёртвый' : s.days.size >= Math.ceil(days * 5 / 7) ? 'стабильно' : 'пробы',
+    verdict: s.days.size === 0 ? (ageDays(startDates[s.name], today) < 5 ? 'новый' : 'мёртвый') : s.days.size >= Math.ceil(days * 5 / 7) ? 'стабильно' : 'пробы',
   })).sort((a, b) => b.shownDays - a.shownDays || b.clicks - a.clicks)
+}
+
+/** Дней от старта кампании до сегодня; без даты — считаем старым. */
+function ageDays(start, today) {
+  return start ? (Date.parse(today) - Date.parse(start)) / 864e5 : Infinity
 }
 
 export function table(items, goals, days) {
@@ -67,7 +73,7 @@ async function main() {
   const goals = Object.values(MATRIX.landings).filter(l => l.cabinet === cabinet)
     .flatMap(l => l.goals.map(g => ({ ...g, id: Number(g.id || process.env[`GOAL_${g.name.toUpperCase()}`] || 0) })))
     .filter((g, i, all) => g.id && all.findIndex(x => x.id === g.id) === i)
-  const to = new Date(Date.now() - 864e5)
+  const to = new Date()
   const from = new Date(to.getTime() - (days - 1) * 864e5)
   const tsv = await report({
     SelectionCriteria: { DateFrom: from.toISOString().slice(0, 10), DateTo: to.toISOString().slice(0, 10) },
@@ -80,9 +86,9 @@ async function main() {
     Format: 'TSV',
     IncludeVAT: 'YES',
   }, token)
-  const camps = await call('campaigns', 'get', { SelectionCriteria: { States: ['ON', 'SUSPENDED', 'OFF'] }, FieldNames: ['Name'] }, token)
-  const names = (camps?.Campaigns ?? []).map(c => c.Name).filter(n => n.startsWith(PREFIX))
-  const items = summarize(tsv, goals, days, names)
+  const camps = await call('campaigns', 'get', { SelectionCriteria: { States: ['ON', 'SUSPENDED', 'OFF'] }, FieldNames: ['Name', 'StartDate'] }, token)
+  const probes = (camps?.Campaigns ?? []).filter(c => c.Name.startsWith(PREFIX))
+  const items = summarize(tsv, goals, days, probes.map(c => c.Name), Object.fromEntries(probes.map(c => [c.Name, c.StartDate])))
   console.log(items.length ? table(items, goals, days) : `Зондов с показами или без в отчёте нет (кабинет ${cabinet}).`)
 }
 

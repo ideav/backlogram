@@ -43,12 +43,13 @@ test('стратегия: оплата по нескольким целям то
   assert.equal(tc.PriorityGoals.Items[0].Value, 1_000_000)
 })
 
-test('отчёт: зонд без показов — «мёртвый», 5 дней из 7 — «стабильно»', () => {
+test('отчёт: «стабильно» 5 из 7, «мёртвый» без показов 5+ дней, «новый» — моложе', () => {
   const goals = [{ name: 'g', id: 1 }]
   const days = ['01', '02', '03', '04', '05'].map(d => `2026-12-${d}\tЗонд а\t3\t1\t0.5\t1`)
   const tsv = ['Date\tCampaignName\tImpressions\tClicks\tCost\tConversions_1_AUTO', ...days, '2026-12-01\tЧужая\t9\t9\t9\t9'].join('\n')
-  const items = summarize(tsv, goals, 7, ['Зонд а', 'Зонд б'])
-  assert.deepEqual(items.map(i => [i.name, i.verdict, i.conv.g]), [['Зонд а', 'стабильно', 5], ['Зонд б', 'мёртвый', 0]])
+  const starts = { 'Зонд б': '2026-11-20', 'Зонд в': '2026-12-08' }
+  const items = summarize(tsv, goals, 7, ['Зонд а', 'Зонд б', 'Зонд в'], starts, '2026-12-09')
+  assert.deepEqual(items.map(i => [i.name, i.verdict, i.conv.g]), [['Зонд а', 'стабильно', 5], ['Зонд б', 'мёртвый', 0], ['Зонд в', 'новый', 0]])
 })
 
 test('запуск: 19-значные Id не округляются', () => {
