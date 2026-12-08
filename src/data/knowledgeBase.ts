@@ -1,6 +1,6 @@
 export interface KnowledgeBaseArticleSource {
   title: string
-  url: string
+  url?: string
   note?: string
 }
 
@@ -89,7 +89,7 @@ export interface KnowledgeBaseArticle {
 }
 
 export const knowledgeBaseSourceRoot =
-  'https://github.com/ideav/crm/blob/main/docs/integram-article-reviews'
+  'https://github.com/ideav/audit/blob/main/docs/integram-article-reviews'
 
 export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
   {
@@ -125,7 +125,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       'Интеграм — не табличный процессор. Если задача — быстрый расчёт с формулами, сводная таблица или условное форматирование в стиле Excel, Google Sheets для этого удобнее. Интеграм решает другую задачу: хранить данные, управлять доступом, собирать формы и делать отчёты.',
     conclusion:
       'Google Sheets подходит для совместной таблицы с умеренным объёмом данных. Когда таблица становится ежедневной рабочей базой с разными ролями, большим числом записей и связями между объектами, нагрузка на инструмент выходит за пределы его исходного назначения. Интеграм проектировался именно для таких сценариев.',
-    sourceUrl: `${'https://github.com/ideav/crm/blob/main/docs/integram-article-reviews'}/01-google-sheets-150k.md`,
+    sourceUrl: `${'https://github.com/ideav/audit/blob/main/docs/integram-article-reviews'}/01-google-sheets-150k.md`,
     relatedSlugs: [
       '17-smart-google-import',
       '04-related-tables',
@@ -197,7 +197,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       },
     ],
     relatedSlugs: ['01-google-sheets-150k', '03-excel-file-versions', '04-related-tables'],
-    sourceUrl: `${'https://github.com/ideav/crm/blob/main/docs/integram-article-reviews'}/02-excel-row-limit.md`,
+    sourceUrl: `${'https://github.com/ideav/audit/blob/main/docs/integram-article-reviews'}/02-excel-row-limit.md`,
   },
   {
     slug: '03-excel-file-versions',
@@ -260,7 +260,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       '04-related-tables',
       '01-google-sheets-150k',
     ],
-    sourceUrl: `${'https://github.com/ideav/crm/blob/main/docs/integram-article-reviews'}/03-excel-file-versions.md`,
+    sourceUrl: `${'https://github.com/ideav/audit/blob/main/docs/integram-article-reviews'}/03-excel-file-versions.md`,
   },
   {
     slug: '04-related-tables',
@@ -323,7 +323,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       '03-excel-file-versions',
       '07-notion-relational-data',
     ],
-    sourceUrl: `${'https://github.com/ideav/crm/blob/main/docs/integram-article-reviews'}/04-related-tables.md`,
+    sourceUrl: `${'https://github.com/ideav/audit/blob/main/docs/integram-article-reviews'}/04-related-tables.md`,
   },
   {
     slug: '05-access-rights',
@@ -396,7 +396,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       '06-airtable-control',
       '07-notion-relational-data',
     ],
-    sourceUrl: `${'https://github.com/ideav/crm/blob/main/docs/integram-article-reviews'}/05-access-rights.md`,
+    sourceUrl: `${'https://github.com/ideav/audit/blob/main/docs/integram-article-reviews'}/05-access-rights.md`,
   },
   {
     slug: '06-airtable-control',
@@ -486,7 +486,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       '13-api-json-export',
       '05-access-rights',
     ],
-    sourceUrl: `${'https://github.com/ideav/crm/blob/main/docs/integram-article-reviews'}/06-airtable-control.md`,
+    sourceUrl: `${'https://github.com/ideav/audit/blob/main/docs/integram-article-reviews'}/06-airtable-control.md`,
   },
   {
     slug: '07-notion-relational-data',
@@ -589,7 +589,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       '13-api-json-export',
       '06-airtable-control',
     ],
-    sourceUrl: `${'https://github.com/ideav/crm/blob/main/docs/integram-article-reviews'}/07-notion-relational-data.md`,
+    sourceUrl: `${'https://github.com/ideav/audit/blob/main/docs/integram-article-reviews'}/07-notion-relational-data.md`,
   },
   {
     slug: '08-html-templates',
@@ -669,7 +669,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       '11-ai-interface-data-safety',
       '15-local-control-files',
     ],
-    sourceUrl: `${'https://github.com/ideav/crm/blob/main/docs/integram-article-reviews'}/08-html-templates.md`,
+    sourceUrl: `${'https://github.com/ideav/audit/blob/main/docs/integram-article-reviews'}/08-html-templates.md`,
   },
   {
     slug: '08a-vibe-coding-templates',
@@ -800,28 +800,19 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
     sources: [
       {
         title: 'ideav/crm#2109 — funnel.html для встраивания в main.html',
-        url: 'https://github.com/ideav/crm/issues/2109',
         note: 'Пример задачи: воронка по report/7701?JSON_KV, шаблон в templates/funnel.html.',
       },
       {
         title: 'ideav/crm#2091 — struct.html по образцу и данным',
-        url: 'https://github.com/ideav/crm/issues/2091',
         note: 'Пример задачи: структура компании по report/8027?JSON_KV, встраивание в main.html.',
       },
       {
         title: 'ideav/crm#2061 — табличный компонент и <!-- File: a -->',
-        url: 'https://github.com/ideav/crm/issues/2061',
         note: 'Правило встраивания: templates/table.html вставляется в templates/main.html на месте <!-- File: a -->.',
       },
       {
         title: 'ideav/crm#2533 — gssync.html, страница настроек в main.html',
-        url: 'https://github.com/ideav/crm/issues/2533',
         note: 'Пример: страница конфигуратора как обычное рабочее место с навигацией main.html.',
-      },
-      {
-        title: 'Поиск задач по main.html в ideav/crm',
-        url: 'https://github.com/ideav/crm/issues?q=is%3Aissue%20state%3Aclosed%20main.html',
-        note: 'Десятки закрытых задач с примерами встраивания шаблонов в main.html.',
       },
     ],
     relatedSlugs: [
@@ -830,7 +821,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       '12-ai-prototype-rewrite',
       '15-local-control-files',
     ],
-    sourceUrl: `${'https://github.com/ideav/crm/blob/main/docs/integram-article-reviews'}/08-html-templates.md`,
+    sourceUrl: `${'https://github.com/ideav/audit/blob/main/docs/integram-article-reviews'}/08-html-templates.md`,
   },
   {
     slug: '09-custom-development-prototype',
@@ -884,7 +875,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       'В этих случаях Интеграм может остаться слоем учёта и ролей, а разработка фокусируется на узкой части. Это меньший объём работы, чем разработка системы целиком.',
     conclusion:
       'Заказная разработка даёт максимальную гибкость, но требует времени, бюджета и точного ТЗ до старта. Интеграм позволяет запустить рабочий прототип в формате конкретного процесса и сформулировать реальные требования на основе работы пользователей, а не предположений. Уникальную часть логики можно доработать потом, когда понятно, что именно нужно — и часто её объём оказывается меньше, чем казалось из ТЗ.',
-    sourceUrl: `${'https://github.com/ideav/crm/blob/main/docs/integram-article-reviews'}/09-custom-development-prototype.md`,
+    sourceUrl: `${'https://github.com/ideav/audit/blob/main/docs/integram-article-reviews'}/09-custom-development-prototype.md`,
     relatedSlugs: [
       '10-no-release-changes',
       '12-ai-prototype-rewrite',
@@ -937,7 +928,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       'Не все изменения можно сделать без технического специалиста. Сложные вычисления, нестандартная бизнес-логика в обработчиках данных, специфические интеграции — это по-прежнему разработка. Интеграм снижает долю рутинных изменений, которые проходят через разработчика, но не обнуляет её.',
     conclusion:
       'В заказной системе любое изменение — задача для команды разработки. В Интеграме значительная часть операционных изменений (поля, отчёты, права, шаблоны) доступна администратору или аналитику без написания кода. Это снижает стоимость сопровождения и скорость реакции на изменения бизнес-процессов.',
-    sourceUrl: `${'https://github.com/ideav/crm/blob/main/docs/integram-article-reviews'}/10-no-release-changes.md`,
+    sourceUrl: `${'https://github.com/ideav/audit/blob/main/docs/integram-article-reviews'}/10-no-release-changes.md`,
     relatedSlugs: [
       '09-custom-development-prototype',
       '12-ai-prototype-rewrite',
@@ -1004,7 +995,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       'Если задача — предельно нестандартный интерфейс, который не укладывается в возможности HTML-шаблонов Интеграма (сложная клиентская анимация, специфический визуальный редактор, тяжёлая интерактивная графика), вайб-кодинг даёт больше свободы в UI. Но эта свобода имеет цену: архитектуру данных, права и надёжность нужно обеспечивать своими силами, и большая часть «скорости ИИ» уходит на эту работу.',
     conclusion:
       'ИИ ускоряет создание интерфейсов, но не заменяет архитектуру данных, управление доступом и устойчивость к реальному использованию. Интеграм предоставляет эту основу. ИИ-инструменты при этом можно использовать поверх — для генерации HTML-шаблонов рабочих мест, дашбордов и карточек, оставляя данные и права на платформе.',
-    sourceUrl: `${'https://github.com/ideav/crm/blob/main/docs/integram-article-reviews'}/11-ai-interface-data-safety.md`,
+    sourceUrl: `${'https://github.com/ideav/audit/blob/main/docs/integram-article-reviews'}/11-ai-interface-data-safety.md`,
     relatedSlugs: [
       '12-ai-prototype-rewrite',
       '08-html-templates',
@@ -1080,7 +1071,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       'Если на этапе внедрения выясняется, что задача требует специфической бизнес-логики, которую Интеграм не поддерживает (отраслевые расчёты амортизации со сложной налоговой схемой, многошаговые согласования с ветвлением и SLA, нестандартный UI для цеха с офлайн-режимом), часть кода придётся писать в любом случае — но уже как дополнение к работающей системе с данными, ролями и API, а не вместо неё. Платформа не отменяет разработку, она убирает её из тех мест, где она не нужна.',
     conclusion:
       'Первый прототип важен для проверки направления, а не как финальное решение. Разница между чистым ИИ-прототипом и Интеграмом — в том, что во втором появление новых требований не приводит к переписыванию с нуля. Типовые расширения (импорт, роли и маски, API, файлы, новые рабочие места) — это настройка существующей платформы, и переход «прототип → рабочая система» идёт без выбрасывания результата первой проверки.',
-    sourceUrl: `${'https://github.com/ideav/crm/blob/main/docs/integram-article-reviews'}/12-ai-prototype-rewrite.md`,
+    sourceUrl: `${'https://github.com/ideav/audit/blob/main/docs/integram-article-reviews'}/12-ai-prototype-rewrite.md`,
     relatedSlugs: [
       '11-ai-interface-data-safety',
       '09-custom-development-prototype',
@@ -1177,7 +1168,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       'Конкретный синтаксис JSON-экспорта не зафиксирован как обещание платформы: имя параметра в URL и формат токена нужно подтверждать по актуальной документации при подготовке скриншотов и интеграции.',
     conclusion:
       'Ручная выгрузка данных — это операционная нагрузка и источник ошибок. JSON-API Интеграма позволяет внешним системам забирать данные напрямую, без участия сотрудника. Дашборд в Power BI или отчёт в финансовой системе остаются актуальными, а команда не зависит от того, кто и когда отправил очередной CSV.',
-    sourceUrl: `${'https://github.com/ideav/crm/blob/main/docs/integram-article-reviews'}/13-api-json-export.md`,
+    sourceUrl: `${'https://github.com/ideav/audit/blob/main/docs/integram-article-reviews'}/13-api-json-export.md`,
     relatedSlugs: [
       '05-access-rights',
       '06-airtable-control',
@@ -1257,7 +1248,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       'Интеграм — конструктор внутреннего контура, а не специализированный сервис лендингов. Если нужна публичная форма с тонким подбором шрифтов, рекламной кнопкой и маркетинговыми трекерами, Tally или Typeform могут быть быстрее на старте. Сложные многошаговые формы с большим числом ветвлений нужно проверять на актуальной версии конструктора.',
     conclusion:
       'Когда форма и таблица — разные сервисы, изменение в одном месте становится отдельным проектом по починке интеграции. В Интеграме форма — это представление той же таблицы: добавил поле — оно появилось в форме, настроил роль — она действует и в форме, и в таблице. Точек обрыва меньше, а поддержка процесса становится проще.',
-    sourceUrl: `${'https://github.com/ideav/crm/blob/main/docs/integram-article-reviews'}/14-forms.md`,
+    sourceUrl: `${'https://github.com/ideav/audit/blob/main/docs/integram-article-reviews'}/14-forms.md`,
     relatedSlugs: ['14a-reports', '14b-dashboards', '05-access-rights', '04-related-tables'],
   },
   {
@@ -1335,7 +1326,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       'Интеграм не заменяет специализированные BI-системы для сложных OLAP-срезов, оконных функций, материализованных представлений, кастомных визуализаций или ML-аналитики. Большие JSON-отчёты ограничены производительностью базы и сети, а сводная таблица на клиенте подходит для тысяч строк, но не для десятков миллионов.',
     conclusion:
       'Отчёт в Интеграме — это представление тех же таблиц, а не отдельная BI-система с собственным коннектором, кэшем и списком пользователей. Фильтр в URL сразу применён, экспорт и JSON работают на том же источнике, а ячейку можно поправить без ухода из отчёта. Вопрос «где правда?» снимается, потому что источник один.',
-    sourceUrl: `${'https://github.com/ideav/crm/blob/main/docs/integram-article-reviews'}/14a-reports.md`,
+    sourceUrl: `${'https://github.com/ideav/audit/blob/main/docs/integram-article-reviews'}/14a-reports.md`,
     relatedSlugs: [
       '14-forms',
       '14b-dashboards',
@@ -1427,7 +1418,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       'Дашборды Интеграма закрывают типовые операционные срезы: количества, агрегаты, распределения, простую воронку, KPI с инлайн-правкой и сводные таблицы. Сложные кастомные визуализации, многомерные срезы поверх десятка источников и ML-прогнозы остаются областью выделенных BI-инструментов, подключаемых через JSON-эндпоинт отчёта.',
     conclusion:
       'Когда дашборд живёт во внешней BI-системе, между ним и данными всегда есть граница. Дашборд Интеграма строится на тех же отчётах, что и табличный просмотр; фильтр периода применяется ко всем плиткам сразу; KPI редактируется по клику и сохраняется в исходную таблицу с теми же правами. Форма, отчёт и дашборд становятся частями одной системы.',
-    sourceUrl: `${'https://github.com/ideav/crm/blob/main/docs/integram-article-reviews'}/14b-dashboards.md`,
+    sourceUrl: `${'https://github.com/ideav/audit/blob/main/docs/integram-article-reviews'}/14b-dashboards.md`,
     relatedSlugs: ['14-forms', '14a-reports', '13-api-json-export', '05-access-rights'],
   },
   {
@@ -1496,7 +1487,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       'Самостоятельная установка и обслуживание — операционная нагрузка, которой нет у SaaS: обновления, мониторинг, резервные копии, доступность и информационная безопасность — ответственность организации, а не поставщика. Для команд без собственной ИТ-службы это может быть барьером — потребуется подрядчик на сопровождение или управляемая установка в корпоративном облаке.',
     conclusion:
       'Интеграм — не SaaS и не управляемый сервис по умолчанию. Это платформа, которую можно развернуть в собственном контуре заказчика. Для компаний с требованиями к размещению данных это означает, что их учётная система не зависит от решений стороннего поставщика — в части доступности, ценообразования и условий обработки данных.',
-    sourceUrl: `${'https://github.com/ideav/crm/blob/main/docs/integram-article-reviews'}/15-local-control-files.md`,
+    sourceUrl: `${'https://github.com/ideav/audit/blob/main/docs/integram-article-reviews'}/15-local-control-files.md`,
     relatedSlugs: [
       '18-on-premise-procurement',
       '05-access-rights',
@@ -1611,8 +1602,8 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       'SaaS-конструкторы тарифицируют состав команды; Интеграм тарифицирует нагрузку. Когда в системе много людей с разной активностью — штатные сотрудники, подрядчики, наблюдатели, гости публичных форм — модель «за пользователя» создаёт перерасход на тех, кто заходит редко. Модель в токенах считает действия и поэтому лучше соответствует сценариям, где периметр шире активной команды. Для случаев, где важны собственный контур и контроль эксплуатации, тарифная сетка «за пользователя» не применяется вовсе.',
     sources: [
       {
-        title: 'ideav/crm — 16-pricing-policy.md',
-        url: 'https://github.com/ideav/crm/blob/main/docs/integram-article-reviews/16-pricing-policy.md',
+        title: 'ideav/audit — 16-pricing-policy.md',
+        url: 'https://github.com/ideav/audit/blob/main/docs/integram-article-reviews/16-pricing-policy.md',
         note: 'Исходный материал статьи: тарифы в токенах и сравнение с per-seat моделями SaaS-конструкторов.',
       },
       {
@@ -1652,7 +1643,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       '06-airtable-control',
       '13-api-json-export',
     ],
-    sourceUrl: `${'https://github.com/ideav/crm/blob/main/docs/integram-article-reviews'}/16-pricing-policy.md`,
+    sourceUrl: `${'https://github.com/ideav/audit/blob/main/docs/integram-article-reviews'}/16-pricing-policy.md`,
   },
   {
     slug: '17-smart-google-import',
@@ -1767,33 +1758,23 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
     sources: [
       {
         title: 'ideav/crm#2533 — gssync.html: конфигуратор загрузки',
-        url: 'https://github.com/ideav/crm/issues/2533',
         note: 'Рабочее место `/{db}/gssync`, JSON-конфиги, credentials.json, запуск по API и хранение настроек.',
       },
       {
         title: 'ideav/crm#2558 — пути gssync',
-        url: 'https://github.com/ideav/crm/issues/2558',
         note: 'Папки `templates/custom/{db}/gss` и `templates/custom/{db}/logs`, пользовательский credentials рядом с конфигом.',
       },
       {
         title: 'ideav/crm#2576 — логика применения конфигурации',
-        url: 'https://github.com/ideav/crm/issues/2576',
         note: 'Описание `sheets`, `rows`, `columns`, `[from, to, label]`, альтернатив, wildcard и объединённых ячеек шапки.',
       },
       {
         title: 'ideav/crm#2582 — сохранение пустых значений',
-        url: 'https://github.com/ideav/crm/issues/2582',
         note: 'Настройка «Сохранять пустые значения» и `skip_empty_values: false`.',
       },
       {
         title: 'ideav/crm#2584 — allowEmptyValue при BKI-импорте',
-        url: 'https://github.com/ideav/crm/issues/2584',
         note: 'Передача `allowEmptyValue=1`, чтобы пустая запись не трактовалась как удалённая.',
-      },
-      {
-        title: 'Поиск закрытых задач gssync в ideav/crm',
-        url: 'https://github.com/ideav/crm/issues?q=is%3Aissue%20state%3Aclosed%20gssync',
-        note: 'Исходная подборка задач, на основе которой собрана статья.',
       },
     ],
     relatedSlugs: [
@@ -1802,7 +1783,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       '13-api-json-export',
       '14a-reports',
     ],
-    sourceUrl: 'https://github.com/ideav/crm/issues?q=is%3Aissue%20state%3Aclosed%20gssync',
+    sourceUrl: 'https://github.com/ideav/audit/blob/main/docs/kb/import.md',
   },
   {
     slug: '18-on-premise-procurement',
@@ -1977,8 +1958,8 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       'Три подхода отвечают на разные вопросы. Заказная разработка — «как получить ровно то, что я опишу», ценой техзадания и согласований. Готовая коробка — «как начать сейчас», ценой чужих правил. Интеграм с ИИ-агентом — «как получить готовое приложение под мой бизнес, не принимая технических решений и не теряя контроль над логикой»: агент достраивает типовые экраны, роли и структуру по лучшим практикам, а заказчику остаётся понять и сформулировать боль клиента.',
     sources: [
       {
-        title: 'Рабочий регламент ИИ-агента integram-app-workflow.md (репозиторий ideav/crm)',
-        url: 'https://github.com/ideav/crm/blob/main/docs/integram-app-workflow.md',
+        title: 'Рабочий регламент ИИ-агента integram-app-workflow.md (репозиторий ideav/audit)',
+        url: 'https://github.com/ideav/audit/blob/main/docs/integram-app-workflow.md',
         note: 'Пошаговый протокол сборки приложения: инициация, постановка задачи, шесть технических этапов, документ-подтверждение для заказчика.',
       },
     ],
@@ -1991,7 +1972,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       '32-erp-customization',
       '33-event-spec-ai-agents',
     ],
-    sourceUrl: 'https://github.com/ideav/crm/blob/main/docs/integram-app-workflow.md',
+    sourceUrl: 'https://github.com/ideav/audit/blob/main/docs/integram-app-workflow.md',
   },
   {
     slug: '20-semantic-memory-without-vector-db',
@@ -2985,18 +2966,18 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
     ],
     sources: [
       {
-        title: 'ideav/crm — query-engine-capabilities.md',
-        url: 'https://github.com/ideav/crm/blob/main/docs/query-engine-capabilities.md',
+        title: 'ideav/audit — query-engine-capabilities.md',
+        url: 'https://github.com/ideav/audit/blob/main/docs/query-engine-capabilities.md',
         note: 'Первоисточник статьи: возможности движка запросов по коду ядра, с примерами из клиентских проектов.',
       },
       {
-        title: 'ideav/crm — kb/report-building.md',
-        url: 'https://github.com/ideav/crm/blob/main/docs/kb/report-building.md',
+        title: 'ideav/audit — kb/report-building.md',
+        url: 'https://github.com/ideav/audit/blob/main/docs/kb/report-building.md',
         note: 'Атрибуты колонок запроса и типовые приёмы построения, статистика по 165 запросам пяти рабочих баз.',
       },
       {
-        title: 'ideav/crm — integram_airflow_dwh_runbook.md',
-        url: 'https://github.com/ideav/crm/blob/main/docs/integram_airflow_dwh_runbook.md',
+        title: 'ideav/audit — integram_airflow_dwh_runbook.md',
+        url: 'https://github.com/ideav/audit/blob/main/docs/integram_airflow_dwh_runbook.md',
         note: 'Выгрузка в хранилище данных через запрос по расписанию: отчёт как стабильный интерфейс для внешнего BI.',
       },
       {
@@ -3013,7 +2994,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       '26-mcp-server-explained',
       '13-api-json-export',
     ],
-    sourceUrl: 'https://github.com/ideav/crm/blob/main/docs/query-engine-capabilities.md',
+    sourceUrl: 'https://github.com/ideav/audit/blob/main/docs/query-engine-capabilities.md',
   },
   {
     slug: '29-query-as-stored-procedure',
@@ -3130,18 +3111,18 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
     ],
     sources: [
       {
-        title: 'ideav/crm — query-as-stored-procedure.md',
-        url: 'https://github.com/ideav/crm/blob/main/docs/query-as-stored-procedure.md',
+        title: 'ideav/audit — query-as-stored-procedure.md',
+        url: 'https://github.com/ideav/audit/blob/main/docs/query-as-stored-procedure.md',
         note: 'Первоисточник статьи: SET-запросы, EXECUTE, права владельца, InTransaction и запуск автоматизации — по коду ядра.',
       },
       {
-        title: 'ideav/crm — kb/queries.md',
-        url: 'https://github.com/ideav/crm/blob/main/docs/kb/queries.md',
+        title: 'ideav/audit — kb/queries.md',
+        url: 'https://github.com/ideav/audit/blob/main/docs/kb/queries.md',
         note: 'Вызов отчётов через API, фильтры, права запроса «как у хранимой процедуры» — официальная формулировка.',
       },
       {
-        title: 'ideav/crm — integram-reports.md, раздел про SET-действия',
-        url: 'https://github.com/ideav/crm/blob/main/docs/integram-reports.md',
+        title: 'ideav/audit — integram-reports.md, раздел про SET-действия',
+        url: 'https://github.com/ideav/audit/blob/main/docs/integram-reports.md',
         note: 'Запрос как триггер: кнопка «Согласовать», approve_order и approve_position на живой базе заказчика.',
       },
       {
@@ -3157,7 +3138,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       '26-mcp-server-explained',
       '13-api-json-export',
     ],
-    sourceUrl: 'https://github.com/ideav/crm/blob/main/docs/query-as-stored-procedure.md',
+    sourceUrl: 'https://github.com/ideav/audit/blob/main/docs/query-as-stored-procedure.md',
   },
   {
     slug: '30-universal-import-excel',
@@ -3320,8 +3301,8 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
     ],
     sources: [
       {
-        title: 'templates/upload.html — исходник универсальной загрузки (ideav/crm)',
-        url: 'https://github.com/ideav/crm/blob/main/templates/upload.html',
+        title: 'templates/upload.html — исходник универсальной загрузки (ideav/integram)',
+        url: 'https://github.com/ideav/integram/blob/main/templates/upload.html',
         note: 'Исходный код страницы импорта: форматы, сетка выбора диапазона, формулы, статистика. Фактура статьи сверена по нему.',
       },
       {
@@ -3337,7 +3318,7 @@ export const knowledgeBaseArticles: KnowledgeBaseArticle[] = [
       '28-query-engine-capabilities',
       '29-query-as-stored-procedure',
     ],
-    sourceUrl: 'https://github.com/ideav/crm/blob/main/templates/upload.html',
+    sourceUrl: 'https://github.com/ideav/integram/blob/main/templates/upload.html',
   },
   {
     slug: '31-1c-wrappers',

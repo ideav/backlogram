@@ -2,7 +2,7 @@
 set -euo pipefail
 
 REPO="ideav/backlogram"
-SRC_ROOT="https://github.com/ideav/crm/blob/main/docs/integram-article-reviews"
+SRC_ROOT="https://github.com/ideav/audit/blob/main/docs/integram-article-reviews"
 
 # slug|number|shortTitle|compare
 articles=(
@@ -59,7 +59,7 @@ gh issue create --repo "$REPO" \
 2. Отчёты
 3. Дашборды
 
-Структуру разделения определяет апстрим-задача [`ideav/crm#2622`](https://github.com/ideav/crm/issues/2622) в репозитории `ideav/crm`. **Эту задачу нужно запускать только после завершения работы по `ideav/crm#2622`** — когда там появятся 3 готовых markdown-файла, мы:
+Структуру разделения определяет апстрим-задача `ideav/crm#2622` в репозитории `ideav/crm`. **Эту задачу нужно запускать только после завершения работы по `ideav/crm#2622`** — когда там появятся 3 готовых markdown-файла, мы:
 
 - разнесём их по 3 записям в `src/data/knowledgeBase.ts` (с новыми slug-ами),
 - удалим или перенаправим старую запись `14-forms-reports-dashboards`,
@@ -68,7 +68,7 @@ gh issue create --repo "$REPO" \
 
 Связано с #156. Базовый раздел добавлен в PR #157.
 
-> Заблокировано: [`ideav/crm#2622`](https://github.com/ideav/crm/issues/2622).
+> Заблокировано: `ideav/crm#2622`.
 EOF
 )"
 

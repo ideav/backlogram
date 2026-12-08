@@ -3523,7 +3523,7 @@ function dashApplyGeneralBarDataset(dataset, general) {
 // a bar chart). Stored on the viz entry as { customOptions: "<json string>" }.
 
 var DASH_CUSTOM_OPTIONS_MAX_LENGTH = 8000;
-var DASH_CUSTOM_OPTIONS_DOC_URL = 'https://github.com/ideav/crm/blob/main/docs/CHART_CUSTOM_OPTIONS.md';
+var DASH_CUSTOM_OPTIONS_DOC_URL = 'https://github.com/ideav/audit/blob/main/docs/CHART_CUSTOM_OPTIONS.md';
 
 function dashNormalizeCustomOptionsString(value) {
     var raw;

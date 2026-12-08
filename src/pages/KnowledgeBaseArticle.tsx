@@ -504,15 +504,19 @@ export default function KnowledgeBaseArticle() {
                     key={i}
                     className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed"
                   >
-                    <a
-                      href={src.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-medium underline decoration-slate-300 dark:decoration-slate-700 hover:text-blue-500 dark:hover:text-blue-400 hover:decoration-blue-400"
-                    >
-                      {src.title}
-                      <ExternalLink size={11} />
-                    </a>
+                    {src.url ? (
+                      <a
+                        href={src.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-medium underline decoration-slate-300 dark:decoration-slate-700 hover:text-blue-500 dark:hover:text-blue-400 hover:decoration-blue-400"
+                      >
+                        {src.title}
+                        <ExternalLink size={11} />
+                      </a>
+                    ) : (
+                      <span className="font-medium">{src.title}</span>
+                    )}
                     {src.note && (
                       <span className="block text-slate-500 dark:text-slate-400 mt-1">
                         {src.note}

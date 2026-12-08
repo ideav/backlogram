@@ -105,14 +105,14 @@ export const SECTION = {
       ],
       tags: ['скачать', 'исходники', 'github', 'git clone', 'дистрибутив', 'on-premise'],
       level: 'pro',
-      summary: 'Исходный код Интеграма открыт и лежит в репозитории github.com/ideav/crm; установка — из этого репозитория или из архива локального комплекта.',
+      summary: 'Исходный код Интеграма открыт и лежит в репозитории github.com/ideav/integram; установка — из этого репозитория или из архива локального комплекта.',
       steps: [
-        'Скачайте код: `git clone https://github.com/ideav/crm.git integram`.',
+        'Скачайте код: `git clone https://github.com/ideav/integram.git integram`.',
         'Выберите путь установки: Docker (рекомендуется) или вручную на Apache, PHP и MariaDB.',
         'Начните с файла `local/README.md` — там оба пути и ссылки на инструкции.',
       ],
       blocks: [
-        { t: 'code', lang: 'bash', code: 'git clone https://github.com/ideav/crm.git integram\ncd integram\nbash scripts/install-local-docker.sh' },
+        { t: 'code', lang: 'bash', code: 'git clone https://github.com/ideav/integram.git integram\ncd integram\nbash scripts/install-local-docker.sh' },
         { t: 'p', text: 'В комплекте: приложение `index.php`, папки `include`, `js`, `css`, `templates`, начальная схема базы `docker/mysql/010-integram-bootstrap.sql`, `Dockerfile` и `compose.yaml`, установщик `scripts/install-local-docker.sh` и инструкции в папке `local`.' },
       ],
       links: [{ href: '/help.html#onprem-install', text: 'Помощь: установка на свой сервер' }],

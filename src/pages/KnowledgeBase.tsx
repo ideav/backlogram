@@ -163,16 +163,7 @@ export default function KnowledgeBase() {
               распространённые инструменты — от Google Sheets до заказной разработки.
               Каждая статья описывает контекст, что Интеграм делает иначе, и где у него
               есть ограничения. Примеры взяты из ежедневной работы над платформой —
-              правки дашбордов, отчётов, шаблонов и форм. Журнал этой работы открыт:{' '}
-              <a
-                href="https://github.com/ideav/crm/issues?q=is%3Aissue+state%3Aclosed+html"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline hover:text-blue-500 dark:hover:text-blue-400"
-              >
-                выполненные задачи в&nbsp;репозитории
-              </a>
-              .
+              правки дашбордов, отчётов, шаблонов и форм. Статьи опираются на закрытые задачи платформы.
             </p>
           </div>
         </div>

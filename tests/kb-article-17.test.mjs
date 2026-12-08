@@ -54,11 +54,10 @@ test('article #17 cites the gssync issues and links related knowledge-base artic
   const block = extractArticleBlock('17-smart-google-import')
 
   assert.match(block, /sources:/)
-  assert.match(block, /github\.com\/ideav\/crm\/issues\/2533/)
-  assert.match(block, /github\.com\/ideav\/crm\/issues\/2576/)
-  assert.match(block, /github\.com\/ideav\/crm\/issues\/2582/)
-  assert.match(block, /github\.com\/ideav\/crm\/issues\/2584/)
-  assert.match(block, /sourceUrl: 'https:\/\/github\.com\/ideav\/crm\/issues\?q=is%3Aissue%20state%3Aclosed%20gssync'/)
+  // ideav/crm приватный (crm#5974): задачи названы в тексте, без ссылок
+  for (const n of [2533, 2576, 2582, 2584]) assert.match(block, new RegExp('ideav/crm#' + n))
+  assert.doesNotMatch(block, /github\.com\/ideav\/crm/)
+  assert.match(block, /sourceUrl: 'https:\/\/github\.com\/ideav\/audit\/blob\/main\/docs\/kb\/import\.md'/)
   assert.match(block, /relatedSlugs:/)
   assert.match(block, /'01-google-sheets-150k'/)
   assert.match(block, /'04-related-tables'/)

@@ -95,7 +95,7 @@ const casesHtml = CASES.map((c) => {
       <ul>${r.wishes.map((w) => `<li>${escape(w)}</li>`).join('')}</ul>
       <p>${escape(r.how)}</p>
       <p>${escape(r.note)}</p>
-      <p>${r.links.map((l) => a(l.href, l.label)).join(' · ')}</p>`
+      ${r.links.length ? `<p>${r.links.map((l) => a(l.href, l.label)).join(' · ')}</p>` : ''}`
     : ''
   return `
     <section class="ap-prerender__group" id="case-${c.key}">

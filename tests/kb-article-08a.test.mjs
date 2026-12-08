@@ -9,7 +9,7 @@ const kbDataSource = readFileSync(
 
 function extractArticleBlock(slug) {
   const re = new RegExp(
-    `slug: '${slug}'[\\s\\S]*?sourceUrl: \`\\$\\{'https://github.com/ideav/crm/blob/main/docs/integram-article-reviews'\\}/[^\`]+\\.md\`,`,
+    `slug: '${slug}'[\\s\\S]*?sourceUrl: \`\\$\\{'https://github.com/ideav/audit/blob/main/docs/integram-article-reviews'\\}/[^\`]+\\.md\`,`,
   )
   const match = kbDataSource.match(re)
   assert.ok(match, `article ${slug} block should be present`)
@@ -70,13 +70,11 @@ test('article #08a ships its own SEO metadata fields', () => {
 
 test('article #08a cites the ideav/crm issues referenced in the issue description', () => {
   const block = extractArticleBlock('08a-vibe-coding-templates')
-  assert.match(block, /github\.com\/ideav\/crm\/issues\/2109/)
-  assert.match(block, /github\.com\/ideav\/crm\/issues\/2091/)
-  assert.match(block, /github\.com\/ideav\/crm\/issues\/2061/)
-  assert.match(
-    block,
-    /github\.com\/ideav\/crm\/issues\?q=is%3Aissue%20state%3Aclosed%20main\.html/,
-  )
+  // ideav/crm приватный (crm#5974): задачи названы в тексте, без ссылок
+  assert.match(block, /ideav\/crm#2109/)
+  assert.match(block, /ideav\/crm#2091/)
+  assert.match(block, /ideav\/crm#2061/)
+  assert.doesNotMatch(block, /github\.com\/ideav\/crm/)
 })
 
 test('article #08 links to the new vibe-coding sub-article', () => {
