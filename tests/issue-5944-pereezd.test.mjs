@@ -32,8 +32,8 @@ test('prerender вписан в build до prerender-landing; маршрут е�
 test('title и description в лимитах, H1 и девиз по ТЗ', () => {
   assert.ok(PEREZD_SEO.title.length <= 66, `title ${PEREZD_SEO.title.length}`)
   assert.ok(PEREZD_SEO.description.length <= 158, `description ${PEREZD_SEO.description.length}`)
-  assert.equal(PEREZD_SEO.h1, 'Тратите много на Битрикс24? Снизим платёж до 3 раз и добавим нужное')
-  assert.equal(PEREZD_SEO.motto, '100% гибкость в 3 раза дешевле')
+  assert.equal(PEREZD_SEO.h1, 'Тратите много на Битрикс24? Снизим платёж в 2–3 раза и добавим нужное')
+  assert.equal(PEREZD_SEO.motto, '100% гибкость в 2–3 раза дешевле')
   assert.match(PEREZD_SEO.mottoNote, /полную стоимость/)
 })
 

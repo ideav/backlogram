@@ -26,7 +26,7 @@ test('зонды Б24: только утверждённые формулиро�
   for (const t of adTexts) {
     assert.doesNotMatch(t, /%|скидк|акци|Увидьте/i, t)
   }
-  assert.ok(adTexts.some(t => /до 3 раз/i.test(t)))
+  assert.ok(adTexts.some(t => /в 2–3 раза/i.test(t)))
 })
 
 test('зонды Б24: минус-слова — вакансии, бесплатно скачать, вход, обучение', () => {
