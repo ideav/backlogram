@@ -6,6 +6,7 @@
  *
  *   DIRECT_TOKEN=… node scripts/direct-probes-launch.mjs            # сверка
  *   DIRECT_TOKEN=… node scripts/direct-probes-launch.mjs --launch   # модерация + resume
+ *   DIRECT_TOKEN=… node scripts/direct-probes-launch.mjs --prefix "Зонд Б24" --launch   # только зонды Битрикс24 (#1126)
  *
  * Id объявлений 19-значные: JSON.parse их округляет («Объявление не найдено»,
  * #1017), поэтому Id берутся из сырого ответа строкой и в тело идут без кавычек.
@@ -13,11 +14,20 @@
 import { pathToFileURL } from 'node:url'
 
 import { postJson } from './lib/direct-api.mjs'
-import { PREFIX } from './direct-probes.mjs'
+import { B24_PREFIX, PREFIX } from './direct-probes.mjs'
 
 const API = 'https://api.direct.yandex.com/json/v5'
 const token = process.env.DIRECT_TOKEN ?? ''
 const launch = process.argv.includes('--launch')
+const prefixArg = process.argv.indexOf('--prefix') > 0 ? process.argv[process.argv.indexOf('--prefix') + 1] : ''
+
+/**
+ * Чьё имя запускаем. Без --prefix — «Зонд …» без «Зонд Б24 …» (#1126): зонды
+ * клиентов Битрикс24 запускаются отдельно, `--prefix "Зонд Б24"`.
+ */
+export function isProbe(name, prefix = prefixArg) {
+  return prefix ? name.startsWith(prefix) : name.startsWith(PREFIX) && !name.startsWith(B24_PREFIX)
+}
 
 /** Тело запроса с Id как есть: ids — строки цифр, кладутся числами без округления. */
 export function rawBody(method, params, ids) {
@@ -42,13 +52,13 @@ export function pick(text, field) {
 async function main() {
   if (!token) throw new Error('DIRECT_TOKEN: токен кабинета')
   const camps = pick(await raw('campaigns', 'get', { SelectionCriteria: { States: ['OFF', 'SUSPENDED'] }, FieldNames: ['Id', 'Name'] }), 'Name')
-  const probeIds = camps.filter(c => c.value.startsWith(PREFIX)).map(c => c.id)
+  const probeIds = camps.filter(c => isProbe(c.value)).map(c => c.id)
   // Группы-доноры (Г2): группа «Зонд …» в кампании с другим именем.
   const allCamps = pick(await raw('campaigns', 'get', { SelectionCriteria: { States: ['ON'] }, FieldNames: ['Id', 'Name'] }), 'Name')
   const donorGroups = []
   for (let i = 0; i < allCamps.length; i += 10) {
     const text = await raw('adgroups', 'get', { SelectionCriteria: { CampaignIds: '__IDS__' }, FieldNames: ['Id', 'Name'] }, allCamps.slice(i, i + 10).map(c => c.id))
-    donorGroups.push(...pick(text, 'Name').filter(g => g.value.startsWith(PREFIX)).map(g => g.id))
+    donorGroups.push(...pick(text, 'Name').filter(g => isProbe(g.value)).map(g => g.id))
   }
   const drafts = []
   for (let i = 0; i < probeIds.length; i += 10) {
@@ -60,7 +70,7 @@ async function main() {
     drafts.push(...pick(text, 'Status').map(a => a.id))
   }
   console.log(`Зондов остановлено: ${probeIds.length}; групп-доноров: ${donorGroups.length}; объявлений-черновиков: ${drafts.length}`)
-  for (const c of camps.filter(c => c.value.startsWith(PREFIX))) console.log(`  ${c.id} ${c.value}`)
+  for (const c of camps.filter(c => isProbe(c.value))) console.log(`  ${c.id} ${c.value}`)
   if (!launch) return console.log('Сверка. С --launch объявления уйдут на модерацию, кампании — в показ.')
   for (let i = 0; i < drafts.length; i += 1000) {
     console.log(await raw('ads', 'moderate', { SelectionCriteria: { Ids: '__IDS__' } }, drafts.slice(i, i + 1000)).then(t => `модерация: ${(t.match(/"Id"/g) ?? []).length}`))
