@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
@@ -11,7 +11,7 @@ import LeadForm from '../components/LeadForm'
 import { visitParams } from '../lib/metrika'
 import { reachHumanGoal } from '../lib/humanGoal'
 import {
-  AD_APPROACH, AD_BADGES, AD_CASES_URL, AD_DIRECTIONS, AD_FAQ, AD_GOAL, AD_LANDINGS, AD_QDM,
+  AD_APPROACH, AD_BADGES, AD_CASES_URL, AD_DIRECTIONS, AD_FAQ, AD_GOAL, AD_LANDINGS, AD_PEEK_GOAL, AD_QDM,
   AD_RESULTS, AD_SITE, AD_TASKS, adLandingById, adLandingBySlug, type AdBlock, type AdLanding as AdLandingData,
 } from '../data/adLandings'
 import { LOSS_EMAIL, LOSS_PHONE } from '../data/lossLandings'
@@ -304,7 +304,7 @@ function Qdm() {
   )
 }
 
-function Faq() {
+function Faq({ onPeek }: { onPeek: (at: string) => void }) {
   return (
     <div className={`${PANEL} grid gap-6 lg:grid-cols-[0.6fr_2fr]`}>
       <div className="lg:border-r lg:border-blue-200 dark:lg:border-slate-700 lg:pr-6">
@@ -313,7 +313,7 @@ function Faq() {
       </div>
       <div className="grid gap-3">
         {AD_FAQ.items.map((f) => (
-          <details key={f.q} className={`${CARD} group px-5 py-3`}>
+          <details key={f.q} className={`${CARD} group px-5 py-3`} onToggle={(e) => e.currentTarget.open && onPeek('faq')}>
             <summary className="flex items-center justify-between gap-3 cursor-pointer list-none font-bold">
               {f.q} <ChevronDown size={20} className="shrink-0 transition-transform group-open:rotate-180" />
             </summary>
@@ -330,6 +330,16 @@ export default function AdLanding({ slug }: { slug: string }) {
   const source = `ad-${lp.id}`
   const [zoom, setZoom] = useState<Shot | null>(null)
   const closeZoom = useCallback(() => setZoom(null), [])
+  const peeked = useRef(false)
+  const onPeek = useCallback((at: string) => {
+    if (peeked.current) return
+    peeked.current = true
+    reachHumanGoal(AD_PEEK_GOAL, { lp: lp.id, at })
+  }, [lp.id])
+  const onZoom = useCallback((shot: Shot | null) => {
+    setZoom(shot)
+    if (shot) onPeek('zoom')
+  }, [onPeek])
 
   useEffect(() => {
     document.title = lp.seoTitle
@@ -372,14 +382,14 @@ export default function AdLanding({ slug }: { slug: string }) {
     directions: () => <Directions current={lp.id} onCta={onCta} />,
     approach: () => <Approach onCta={onCta} />,
     tasks: () => <Tasks />,
-    results: () => <Results onZoom={setZoom} />,
+    results: () => <Results onZoom={onZoom} />,
     qdm: () => <Qdm />,
-    faq: () => <Faq />,
+    faq: () => <Faq onPeek={onPeek} />,
   }
 
   return (
     <div className="overflow-hidden">
-      <Hero lp={lp} onCta={onCta} onZoom={setZoom} />
+      <Hero lp={lp} onCta={onCta} onZoom={onZoom} />
       <Lightbox shot={zoom} onClose={closeZoom} />
       <div className={`${WRAP} py-8 grid gap-6 [&>*]:min-w-0`}>
         {lp.blocks.map((b) => <section key={b} id={b} className="scroll-mt-24">{render[b]()}</section>)}
