@@ -166,3 +166,16 @@ AddDefaultCharset UTF-8
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set Strict-Transport-Security "max-age=300" "expr=%{HTTPS} == 'on'"
 </IfModule>
+
+# Мини-приложение Telegram-бота @ideav_finhelp_bot (ideav/crm#6065): помощник /mfo/app открывается
+# веб-клиентами Telegram во фрейме. Только для этой страницы frame-ancestors пускает домены Telegram,
+# X-Frame-Options не трогаем: Caddy впереди всё равно ставит SAMEORIGIN, если его нет, а браузеры,
+# получившие CSP frame-ancestors, X-Frame-Options игнорируют.
+<IfModule mod_headers.c>
+  # Условие — по THE_REQUEST: страницы базы переписываются на index.php, и REQUEST_URI
+  # к моменту разбора <If> уже /index.php (проверено на ideav.ru). Разделитель m!…!: «#» внутри m#…# ломает
+  # выражение — весь вебрут отдаёт 500.
+  <If "%{THE_REQUEST} =~ m!^[A-Z]+ /mfo/app/?(\?\S*)? HTTP/!">
+    Header always set Content-Security-Policy "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org https://webvisor.com https://*.webvisor.com https://metrika.yandex.ru https://*.metrika.yandex.ru"
+  </If>
+</IfModule>
