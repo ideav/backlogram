@@ -76,6 +76,7 @@ const bodyHtml = `
   <section id="vnedrenie">
     <h2>${escape(STEPS.h)}</h2>
     <ol>${STEPS.items.map((s) => `<li>${escape(s.p)} — <em>${escape(s.who)}</em></li>`).join('')}</ol>${note(STEPS.note)}
+    <p><a href="${escape(STEPS.link.href)}">${escape(STEPS.link.label)}</a></p>
   </section>
   <section id="urovni">
     <h2>${escape(LEVELS.h)}</h2>${cards(LEVELS.cards)}

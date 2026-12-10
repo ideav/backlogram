@@ -293,6 +293,13 @@ export default function Partners() {
             ))}
           </ol>
           <p className={NOTE_CLASS}>{STEPS.note}</p>
+          <a
+            href={STEPS.link.href}
+            className="mt-6 inline-flex items-center gap-2 px-6 py-3 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 font-semibold rounded-xl transition-colors"
+          >
+            {STEPS.link.label}
+            <ArrowRight size={18} aria-hidden="true" />
+          </a>
         </div>
       </section>
 
