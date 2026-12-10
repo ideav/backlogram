@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, CheckCircle2, Presentation, Send } from 'lucide-react'
 import { reachGoal } from '../lib/metrika'
+import PartnersHeroArt from '../components/PartnersHeroArt'
 import {
   AUDIENCE,
   BOUNDARY,
@@ -201,7 +202,8 @@ export default function Partners() {
       {/* Hero */}
       <section className="relative isolate overflow-hidden px-4 sm:px-6 lg:px-8 pt-24 sm:pt-32 lg:pt-44 pb-12">
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top,rgba(37,99,235,0.10)_0%,transparent_60%)]" />
-        <div className="max-w-4xl mx-auto">
+        <div className="max-w-6xl mx-auto grid gap-10 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-center">
+          <div>
           <p className="text-sm font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400">Партнёрская программа</p>
           <h1 className="mt-3 text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white">
             {PARTNERS_META.h1}
@@ -232,6 +234,8 @@ export default function Partners() {
               </a>
             ))}
           </div>
+          </div>
+          <PartnersHeroArt className="w-full max-w-md mx-auto lg:max-w-none" />
         </div>
       </section>
 

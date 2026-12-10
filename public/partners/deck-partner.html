@@ -1,5 +1,5 @@
-<title>Сопоставление каталогов</title>
-    <meta name="description" content="Презентация для партнёров Интеграм: база клиента создаётся из шаблона сопоставления каталогов в Личном кабинете, отраслевая специфика настраивается данными, а не кодом." />
+<title>Партнёрская программа Интеграма: продаёте весь каталог решений</title>
+    <meta name="description" content="Презентация для партнёров Интеграм: продаёте весь каталог из 45 решений, база клиента создаётся из шаблона, 15% с оплат клиента, после сертификации 40% с локальной лицензии." />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -18,6 +18,14 @@
         --accent-wash: #F6E9D6;
         --match: #2F7A4F;
         --nomatch: #A6432F;
+        --cat-a: #B26A15;
+        --cat-b: #2F7A4F;
+        --cat-c: #3B6EA5;
+        --cat-d: #7A5BA6;
+        --cat-e: #A6432F;
+        --cat-f: #1F8A8A;
+        --cat-g: #8A7A1F;
+        --cat-h: #5B6775;
         --shadow: 0 1px 2px rgba(23, 32, 43, .06), 0 12px 32px rgba(23, 32, 43, .07);
 
         --step-0: 1rem;
@@ -41,6 +49,14 @@
             --accent-wash: #2A2116;
             --match: #67B98A;
             --nomatch: #DC8871;
+            --cat-a: #C98A3C;
+            --cat-b: #4E9C70;
+            --cat-c: #5A8FC9;
+            --cat-d: #9A7CC9;
+            --cat-e: #C26550;
+            --cat-f: #3FA8A8;
+            --cat-g: #A89A3A;
+            --cat-h: #7A8796;
             --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 32px rgba(0, 0, 0, .35);
         }
     }
@@ -57,6 +73,14 @@
         --accent-wash: #2A2116;
         --match: #67B98A;
         --nomatch: #DC8871;
+        --cat-a: #C98A3C;
+        --cat-b: #4E9C70;
+        --cat-c: #5A8FC9;
+        --cat-d: #9A7CC9;
+        --cat-e: #C26550;
+        --cat-f: #3FA8A8;
+        --cat-g: #A89A3A;
+        --cat-h: #7A8796;
         --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 32px rgba(0, 0, 0, .35);
     }
 
@@ -167,7 +191,7 @@
 
     .card-accent { border-left: 3px solid var(--accent); }
 
-    /* Мотив колоды: наименование, распавшееся на токены. */
+    /* Мотив колоды: плитки категорий каталога. */
     .chips { display: flex; flex-wrap: wrap; gap: 7px; }
     .chip {
         font-family: "IBM Plex Mono", ui-monospace, monospace;
@@ -184,6 +208,13 @@
     .hero-chips .chip { animation: drop .5s ease both; }
     @keyframes drop { from { opacity: 0; transform: translateY(-6px) rotate(-1.5deg); } to { opacity: 1; transform: none; } }
     @media (prefers-reduced-motion: reduce) { .hero-chips .chip { animation: none; } }
+
+
+    .hero-art { width: 100%; max-height: 340px; height: auto; display: block; }
+    .cats { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    .cat { border-left: 3px solid var(--accent); background: var(--surface); padding: 8px 12px; }
+    .cat h3 { font-size: .98rem; margin: 0 0 3px; }
+    .cat p { font-size: .88rem; line-height: 1.4; }
 
     .source-line {
         font-family: "IBM Plex Mono", ui-monospace, monospace;
@@ -315,224 +346,189 @@
 </style>
 
 <div class="deck">
-    <section class="slide" data-active="true" data-eyebrow="Партнёрский шаблон">
-        <div class="eyebrow"><span>Интеграм · партнёрский шаблон</span></div>
-        <h1>Сопоставление каталогов</h1>
-        <p class="lead">Заявка покупателя, написанная его словами, автоматически ложится на вашу номенклатуру.</p>
-        <div class="source-line">Картридж HP CF280A черный 2700 страниц</div>
-        <div class="chips hero-chips" id="heroChips" aria-hidden="true"></div>
-        <p class="muted" style="margin-top:4px">Наименование разбирается на токены — на них и строится подбор. Дальше в этой презентации: что продавать, как внедрять и где проходит граница вашей ответственности.</p>
+    <section class="slide" data-active="true" data-eyebrow="Партнёрская программа">
+        <div class="eyebrow"><span>Интеграм · партнёрская программа</span></div>
+        <h1>Продаёте весь каталог решений Интеграма</h1>
+        <p class="lead">Готовые решения для разных отделов и отраслей: база клиента создаётся из шаблона за один шаг, внедрение вы продаёте по своей цене.</p>
+        <svg class="hero-art" viewBox="0 0 640 300" role="img" aria-label="Каталог решений: восемь категорий, из шаблонов создаются базы клиентов, ими управляет партнёр">
+            <g class="art-lines" fill="none" stroke="var(--rule)" stroke-width="2">
+                <path d="M258 150 C 310 150, 310 60, 352 60" />
+                <path d="M258 150 L 352 150" />
+                <path d="M258 150 C 310 150, 310 240, 352 240" />
+                <path d="M432 60 C 490 60, 500 150, 536 150" />
+                <path d="M432 150 L 536 150" />
+                <path d="M432 240 C 490 240, 500 150, 536 150" />
+            </g>
+            <g stroke="var(--surface)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+                <g transform="translate(10 93)"><rect width="52" height="52" rx="6" fill="var(--cat-a)" stroke="none"/><path d="M14 38 V28 M26 38 V18 M38 38 V24"/></g>
+                <g transform="translate(72 93)"><rect width="52" height="52" rx="6" fill="var(--cat-b)" stroke="none"/><circle cx="26" cy="19" r="6"/><path d="M13 39 C13 29 39 29 39 39"/></g>
+                <g transform="translate(134 93)"><rect width="52" height="52" rx="6" fill="var(--cat-c)" stroke="none"/><circle cx="26" cy="26" r="13"/><path d="M23 33 V19 H28 a3.5 3.5 0 0 1 0 7 H20 M20 29.5 H28"/></g>
+                <g transform="translate(196 93)"><rect width="52" height="52" rx="6" fill="var(--cat-d)" stroke="none"/><path d="M13 20 L26 13 L39 20 V34 L26 41 L13 34 Z M13 20 L26 27 L39 20 M26 27 V41"/></g>
+                <g transform="translate(10 155)"><rect width="52" height="52" rx="6" fill="var(--cat-e)" stroke="none"/><path d="M13 39 V24 L24 30 V24 L35 30 V16 H39 V39 Z"/></g>
+                <g transform="translate(72 155)"><rect width="52" height="52" rx="6" fill="var(--cat-f)" stroke="none"/><path d="M13 15 H39 V32 H27 L20 39 V32 H13 Z"/></g>
+                <g transform="translate(134 155)"><rect width="52" height="52" rx="6" fill="var(--cat-g)" stroke="none"/><path d="M13 17 H17 M22 17 H39 M13 26 H17 M22 26 H39 M13 35 H17 M22 35 H39"/></g>
+                <g transform="translate(196 155)"><rect width="52" height="52" rx="6" fill="var(--cat-h)" stroke="none"/><ellipse cx="26" cy="17" rx="12" ry="5"/><path d="M14 17 V35 C14 41 38 41 38 35 V17 M14 26 C14 32 38 32 38 26"/></g>
+            </g>
+            <text x="129" y="80" text-anchor="middle" font-size="14" fill="var(--muted)">Каталог: 8 категорий, 45 решений</text>
+            <g stroke="var(--accent)" stroke-width="2.5" fill="var(--surface)">
+                <g transform="translate(352 35)"><path d="M0 8 V42 C0 52 80 52 80 42 V8"/><ellipse cx="40" cy="8" rx="40" ry="9"/></g>
+                <g transform="translate(352 125)"><path d="M0 8 V42 C0 52 80 52 80 42 V8"/><ellipse cx="40" cy="8" rx="40" ry="9"/></g>
+                <g transform="translate(352 215)"><path d="M0 8 V42 C0 52 80 52 80 42 V8"/><ellipse cx="40" cy="8" rx="40" ry="9"/></g>
+            </g>
+            <g font-size="11" fill="var(--accent-ink)" text-anchor="middle">
+                <text x="392" y="75">база клиента</text>
+                <text x="392" y="165">база клиента</text>
+                <text x="392" y="255">база клиента</text>
+            </g>
+            <g transform="translate(570 150)">
+                <circle r="38" fill="var(--accent-wash)" stroke="var(--accent)" stroke-width="2.5"/>
+                <circle cx="0" cy="-10" r="9" fill="var(--accent)"/>
+                <path d="M-18 20 C-18 3 18 3 18 20" fill="var(--accent)"/>
+                <text y="62" text-anchor="middle" font-size="14" fill="var(--ink)">партнёр</text>
+            </g>
+        </svg>
     </section>
 
-    <section class="slide" data-eyebrow="Задача">
-        <div class="eyebrow"><span>Задача</span></div>
-        <h2>Одно и то же. Формально — разные строки</h2>
-        <div class="cols-2">
-            <div class="card card-accent">
-                <h3>Заявка покупателя</h3>
-                <p class="mono">картридж hp cf280a чёрный, 2700 стр.</p>
-            </div>
-            <div class="card card-accent">
-                <h3>Ваш каталог</h3>
-                <p class="mono">Картридж HP CF280A черный 2700 страниц</p>
-            </div>
+    <section class="slide" data-eyebrow="Что продаёте">
+        <h2>Весь каталог решений: 8 категорий, 45 решений</h2>
+        <p class="muted">Каждое решение — база Интеграма с таблицами, отчётами, ролями и рабочими местами. На карточке: для кого оно, какие системы дополняет, ориентир срока внедрения и, у большинства, вход в демо-базу под разными ролями.</p>
+        <div class="cats">
+            <div class="cat"><h3>Продажи и клиенты</h3><p class="muted">Переезд с Битрикс24, B2B-портал и кабинет дилера, Конфигуратор КП, PIM, Программа лояльности</p></div>
+            <div class="cat"><h3>Люди и кадры</h3><p class="muted">WFM, KPI и премии, Онбординг новичков, КЭДО, Охрана труда</p></div>
+            <div class="cat"><h3>Финансы и планирование</h3><p class="muted">Бюджетирование для групп компаний, Платёжный календарь, Консолидация МСФО, Дебиторка и стоп-отгрузка</p></div>
+            <div class="cat"><h3>Закупки и поставщики</h3><p class="muted">SRM и портал поставщиков, Закупки и запасы с автозаказом, WMS: склад по ячейкам</p></div>
+            <div class="cat"><h3>Производство и оборудование</h3><p class="muted">MES, ТОиР, Мониторинг оборудования, Качество, TMS и автопарк</p></div>
+            <div class="cat"><h3>Сервис и поддержка</h3><p class="muted">Service Desk, Выездной сервис, Программа для клиники, Бронирование мест</p></div>
+            <div class="cat"><h3>Проекты и процессы</h3><p class="muted">Управление проектами и портфелями, Трекер задач, BPM, СЭД/ECM, Управление договорами (CLM), GRC</p></div>
+            <div class="cat"><h3>Данные и аналитика</h3><p class="muted">BI: дашборды из нескольких источников, MDM, Подготовка данных для аналитика, LLM-маршрутизатор</p></div>
         </div>
-        <ul>
-            <li>ВПР ищет точное совпадение — здесь его нет ни в одной строке.</li>
-            <li>Поиск по артикулу работает, пока покупатель пишет ваш артикул. Обычно он пишет свой.</li>
-            <li>Руками — работает, но не масштабируется и не повторяется: при обновлении каталога всё заново.</li>
-        </ul>
+        <p class="muted">Каталог пополняется: новое решение появляется на портале, как только у него готова демо-база. Каталог: ideav.ru/solutions/catalog</p>
     </section>
 
-    <section class="slide" data-eyebrow="Что это">
-        <h2>Не библиотека, а разворачиваемое приложение</h2>
-        <p class="lead">Схема данных, отчёты, права, меню и шесть рабочих мест приезжают вместе с базой из шаблона. Дальше всё настраивается данными.</p>
+    <section class="slide" data-eyebrow="Как устроено решение">
+        <h2>База из шаблона: таблицы, отчёты, роли, рабочие места</h2>
+        <p class="lead">Всё приезжает вместе с базой, созданной из шаблона решения в Личном кабинете.</p>
         <div class="cols">
-            <div class="card"><h3>Создаётся</h3><p class="muted">Один шаг в Личном кабинете — таблицы, отчёты, роли, гранты, меню, файлы рабочих мест.</p></div>
-            <div class="card"><h3>Настраивается</h3><p class="muted">Мастер на два Excel и конфиг категории. В конструктор базы заходить не нужно.</p></div>
-            <div class="card"><h3>Обновляется</h3><p class="muted">Повторным прогоном установщика: он идемпотентен и не трогает настройки базы.</p></div>
+            <div class="card"><h3>Показываете до договора</h3><p class="muted">Решение можно открыть на демо-базе под разными ролями до подписания договора.</p></div>
+            <div class="card"><h3>Создаёте за один шаг</h3><p class="muted">База клиента появляется в Личном кабинете из шаблона решения. Клиент начинает с демо-данных и заменяет их своими.</p></div>
+            <div class="card"><h3>Настраиваете под процесс</h3><p class="muted">Справочники, поля, роли и права подгоняете под клиента. Срок в неделях вместо месяцев разработки.</p></div>
         </div>
     </section>
 
-    <section class="slide" data-eyebrow="Механика">
-        <h2>Как устроен подбор</h2>
-        <div class="steps">
-            <div class="step"><div class="step-n">01</div><div><h3>Токенизация</h3><p class="muted">Наименования обеих сторон разбираются на слова и складываются в общий справочник.</p></div></div>
-            <div class="step"><div class="step-n">02</div><div><h3>Подбор по общим токенам</h3><p class="muted">Чем больше общих токенов, тем выше вес пары. Совпали товар, марка и модель — признак ТММ поднимает пару отдельно.</p></div></div>
-            <div class="step"><div class="step-n">03</div><div><h3>Человек в конце</h3><p class="muted">Спорные пары подтверждает оператор. Решение запоминается и больше не переспрашивается.</p></div></div>
-        </div>
-        <p><strong>Никакой чёрной коробки.</strong> На вопрос «почему эта пара» всегда есть ответ: вот общие токены, вот вес, вот кто подтвердил.</p>
-    </section>
-
-    <section class="slide" data-eyebrow="Рынок">
+    <section class="slide" data-eyebrow="Кому продавать">
         <h2>Кому это продавать</h2>
-        <div class="table-wrap">
-            <table>
-                <thead><tr><th>Кому</th><th>Их боль</th></tr></thead>
-                <tbody>
-                    <tr><td>Дистрибьюторы и поставщики</td><td class="muted">Входящие заявки в наименованиях покупателя</td></tr>
-                    <tr><td>Тендерные отделы</td><td class="muted">Сопоставить позиции закупки со своим ассортиментом в срок</td></tr>
-                    <tr><td>Снабжение производств</td><td class="muted">Прайсы разных поставщиков на одну номенклатуру</td></tr>
-                    <tr><td>Сети и маркетплейс-операторы</td><td class="muted">Слияние карточек товаров из разных источников</td></tr>
-                </tbody>
-            </table>
+        <p class="lead">Лучший клиент — тот, у кого процесс уже есть, но живёт в Excel, почте и мессенджерах или упирается в типовую систему.</p>
+        <div class="cols">
+            <div class="card card-accent"><h3>Компании на Excel</h3><p class="muted">Отдел ведёт учёт в таблицах: данные расходятся, история теряется, отчёт собирают вручную.</p></div>
+            <div class="card card-accent"><h3>Клиенты 1С и Битрикс24</h3><p class="muted">Решение работает рядом с учётной системой и забирает из неё данные. Ничего не нужно переносить, команде не нужно переучиваться.</p></div>
+            <div class="card card-accent"><h3>Отраслевые задачи</h3><p class="muted">Производство, торговля, сервис, стройка, логистика, медицина: на карточке решения указано, для каких отраслей оно собрано.</p></div>
         </div>
-        <p><strong>Признак хорошего клиента:</strong> у обеих сторон есть текстовое наименование и хотя бы один устойчивый признак — артикул, бренд, модель, размер. Позиции, описанные только кодами, чертежами или фотографиями, — не наш сценарий.</p>
+        <p class="muted">Если задача клиента не похожа ни на одно решение каталога, это отдельный проект. Пришлите описание, оценим вместе.</p>
     </section>
 
     <section class="slide" data-eyebrow="Внедрение">
-        <h2>Шесть шагов до первого прогона</h2>
+        <h2>Как проходит внедрение</h2>
         <div class="steps">
-            <div class="step"><div class="step-n">01</div><div><span class="step-who">партнёр</span><p>Получает от клиента два файла — его заявку и свой каталог</p></div></div>
-            <div class="step"><div class="step-n">02</div><div><span class="step-who">партнёр</span><p>Создаёт базу клиента из шаблона «Сопоставление каталогов» в Личном кабинете</p></div></div>
-            <div class="step"><div class="step-n">03</div><div><span class="step-who">партнёр</span><p>Проходит мастер: раскладывает колонки Excel по полям</p></div></div>
-            <div class="step"><div class="step-n">04</div><div><span class="step-who">партнёр</span><p>Загружает данные и прогоняет токенизацию</p></div></div>
-            <div class="step"><div class="step-n">05</div><div><span class="step-who">оператор клиента</span><p>Размечает верхние токены: что товар, что марка, что модель</p></div></div>
-            <div class="step"><div class="step-n">06</div><div><span class="step-who">оператор клиента</span><p>Массовый подбор, проверка спорных пар, выгрузка</p></div></div>
+            <div class="step"><div class="step-n">01</div><div><span class="step-who">партнёр</span><p>Подбираете с клиентом решение в каталоге и показываете его на демо-базе</p></div></div>
+            <div class="step"><div class="step-n">02</div><div><span class="step-who">партнёр</span><p>Создаёте базу клиента в Личном кабинете из шаблона решения</p></div></div>
+            <div class="step"><div class="step-n">03</div><div><span class="step-who">партнёр</span><p>Настраиваете справочники, поля, роли и права под процесс клиента</p></div></div>
+            <div class="step"><div class="step-n">04</div><div><span class="step-who">партнёр</span><p>Загружаете данные клиента из Excel, 1С или другой системы</p></div></div>
+            <div class="step"><div class="step-n">05</div><div><span class="step-who">клиент</span><p>Сотрудники работают на своих рабочих местах и присылают правки</p></div></div>
+            <div class="step"><div class="step-n">06</div><div><span class="step-who">партнёр и мы</span><p>То, что не решается настройкой, передаёте нам отдельным проектом</p></div></div>
         </div>
-        <p><span class="bignum">60 минут</span> — целевой норматив от двух файлов до первого прогона. Это норматив, а не замер: он зафиксирован до пилота и проверяется на первом наблюдаемом внедрении.</p>
+        <p class="muted">Сроки зависят от решения и данных клиента. Ориентир указан на карточке решения в каталоге: от нескольких недель до пары месяцев.</p>
     </section>
 
-    <section class="slide" data-eyebrow="Настройка · уровень 1">
-        <h2>Первичная: создание базы и мастер</h2>
-        <pre>«Мои базы данных» → «Создать БД» → имя базы
-Шаблон: «Сопоставление каталогов»</pre>
-        <p>Таблицы, отчёты, роли, меню и конфиг приезжают вместе с базой. Дальше мастер в четыре шага: два Excel разбираются прямо в браузере, система предлагает соответствие колонок, вы подтверждаете или правите, настройка сохраняется.</p>
-        <div class="card card-accent">
-            <h3>Это и есть граница</h3>
-            <p class="muted">В конструктор базы заходить не нужно. Если для внедрения пришлось его открыть — что-то пошло не по шаблону.</p>
+    <section class="slide" data-eyebrow="Настройка">
+        <h2>Три уровня настройки</h2>
+        <div class="cols">
+            <div class="card card-accent"><span class="step-who">Уровень 1</span><h3>База из шаблона</h3><p class="muted">Таблицы, отчёты, роли, права и рабочие места приезжают вместе с базой. Клиент начинает с демо-данных и заменяет их своими.</p></div>
+            <div class="card card-accent"><span class="step-who">Уровень 2</span><h3>Настройка без кода</h3><p class="muted">Справочники, новые поля, статусы, отчёты, роли и права настраиваются в конструкторе базы. Это данные, а не разработка. Здесь партнёр работает сам и всегда.</p></div>
+            <div class="card card-accent"><span class="step-who">Уровень 3</span><h3>Доработки</h3><p class="muted">Кнопки с триггерами, хранимые процедуры, запросы и шаблоны документов делаете сами по документации разработчика. Интеграции и новые экраны — отдельным проектом с нами.</p></div>
         </div>
-    </section>
-
-    <section class="slide" data-eyebrow="Настройка · уровень 2">
-        <h2>Тонкая: конфиг категории</h2>
-        <p class="lead">Отраслевая специфика живёт в настройках, а не в коде. Правится формой.</p>
-        <div class="table-wrap">
-            <table>
-                <thead><tr><th>Что</th><th>Зачем крутить</th></tr></thead>
-                <tbody>
-                    <tr><td>Обязательные атрибуты</td><td class="muted">Жёсткий отсев: обе стороны заполнены и различаются — пара отбрасывается до расчёта</td></tr>
-                    <tr><td>Мягкие веса атрибутов</td><td class="muted">Совпал бренд или размер — оценка выше, но пара остаётся</td></tr>
-                    <tr><td>Вес точного артикула</td><td class="muted">Насколько доверять совпадению кода</td></tr>
-                    <tr><td>Серая зона</td><td class="muted">Диапазон, где решает человек, а не автомат</td></tr>
-                    <tr><td>Отраслевой пресет</td><td class="muted">Стартовый набор правил — отправная точка, не готовое решение</td></tr>
-                </tbody>
-            </table>
-        </div>
-        <p><strong>Здесь партнёр работает сам и всегда.</strong> Правка конфига — это данные, не разработка.</p>
-    </section>
-
-    <section class="slide" data-eyebrow="Настройка · уровень 3">
-        <h2>Сложная: правка запросов токенизации</h2>
-        <p>Разбор наименования задан выражением в отчётах «Токенизация SKU» и «Токенизация RFP». Это SET-запросы: сначала превью, затем применение, до 10 000 записей за прогон.</p>
-        <div class="split">
-            <div class="split-yes">
-                <h3>Партнёр делает сам</h3>
-                <ul>
-                    <li>стоп-слова: выкинуть отраслевой мусор</li>
-                    <li>разделители: не резать артикулы по дефису</li>
-                    <li>нормализация написаний</li>
-                </ul>
-            </div>
-            <div class="split-no">
-                <h3>Присылайте нам — час-два</h3>
-                <ul>
-                    <li>правила для единиц измерения</li>
-                    <li>объём, мощность, длина, ресурс</li>
-                    <li>всё, что меняет подбор на всём каталоге</li>
-                </ul>
-            </div>
-        </div>
-    </section>
-
-    <section class="slide" data-eyebrow="Настройка · уровень 3">
-        <h2>Показательный случай: ресурс в страницах</h2>
-        <p>В каталогах картриджей его пишут по-разному: <span class="mono">2700 страниц</span>, <span class="mono">2700 стр.</span>, <span class="mono">2700 ст</span>, <span class="mono">2700 с</span>.</p>
-        <div class="cols-2">
-            <div class="card">
-                <h3>Обычный разбор даёт мусор</h3>
-                <div class="chips"><span class="chip">2700</span><span class="chip">страниц</span></div>
-                <p class="muted">Число совпадает с любой позицией, где есть 2700 чего угодно. «страниц» совпадает вообще со всеми картриджами. Разные написания не совпадут между собой.</p>
-            </div>
-            <div class="card card-accent">
-                <h3>Правило склейки</h3>
-                <div class="chips"><span class="chip chip-on">2700стр</span></div>
-                <p class="muted">Число от трёх цифр склеивается с обозначением ресурса в один различающий токен, одинаковый для всех написаний. Порог в три цифры не даёт слепить «10 шт».</p>
-            </div>
-        </div>
-        <p class="muted">Цена ошибки в таких правилах высокая — поэтому они и приходят к нам, а не настраиваются на месте.</p>
-    </section>
-
-    <section class="slide" data-eyebrow="Ответственность">
-        <h2>Где проходит граница</h2>
-        <p class="lead">Решается данными — это шаблон. Требует правки кода или схемы — это кастомный проект.</p>
-        <div class="split">
-            <div class="split-yes">
-                <h3>Остаётся шаблоном</h3>
-                <ul>
-                    <li>другая категория: свои атрибуты, веса, маппинг</li>
-                    <li>другие имена колонок и листов Excel</li>
-                    <li>пороги, серая зона, включение ИИ</li>
-                    <li>стоп-слова и разделители токенизации</li>
-                </ul>
-            </div>
-            <div class="split-no">
-                <h3>Становится кастомом</h3>
-                <ul>
-                    <li>новые сущности данных</li>
-                    <li>изменение самого алгоритма оценки</li>
-                    <li>интеграции дальше JSON-экспорта</li>
-                    <li>другая модель процесса</li>
-                </ul>
-            </div>
-        </div>
-        <p class="muted">Первая линия — вы, по гайду внедренца. Вторая — мы, через issue с версией шаблона, конфигом базы, пройденными шагами и обезличенным образцом данных. Без этого набора диагноз не ставится.</p>
     </section>
 
     <section class="slide" data-eyebrow="Экономика">
         <h2>На чём вы зарабатываете</h2>
-        <div class="cols-2">
-            <div class="card card-accent">
-                <h3>Локальная лицензия</h3>
-                <p><span class="bignum">40%</span></p>
-                <p class="muted">агентская комиссия с продажи после сертификации (до неё — 15%). Лицензия 590 000 ₽/год — вам 236 000 ₽ с одной сделки.</p>
+        <div class="cols">
+            <div class="card card-accent"><h3>Внедрение</h3><p class="muted">Продаёте сами и назначаете свою цену. Аргумент: готовое решение, которое открывается на демо-базе до договора, и срок в неделях.</p></div>
+            <div class="card card-accent"><h3>Оплаты клиента</h3><p><span class="bignum">15%</span></p><p class="muted">Со всех оплат клиента Интеграму: облако, токены, ИИ-сервисы, работы «под ключ». Бессрочно, пока клиент платит, кто бы ни делал для него работы.</p></div>
+            <div class="card card-accent"><h3>Локальная лицензия</h3><p><span class="bignum">40%</span></p><p class="muted">Агентская комиссия после сертификации партнёра, до неё — 15%. Лицензия 590 000 ₽ в год, ваша комиссия с одной сделки — 236 000 ₽.</p></div>
+        </div>
+        <p class="muted">Сделку в контур предприятия вы ведёте целиком: ИБ, согласование, установка на сервере клиента, первая линия поддержки. За шаблон решения отдельно не платят: он входит в облачную подписку и в локальную лицензию платформы. Чем больше баз клиентов, тем больше постоянная часть дохода.</p>
+    </section>
+
+    <section class="slide" data-eyebrow="Граница">
+        <h2>Где проходит граница</h2>
+        <p>Решается настройкой базы — это внедрение. Требует нового кода или интеграции — отдельный проект.</p>
+        <div class="split">
+            <div class="split-yes">
+                <h3>Делаете сами</h3>
+                <ul>
+                    <li>справочники, поля, статусы и отчёты под клиента</li>
+                    <li>роли, права и рабочие места сотрудников</li>
+                    <li>загрузка данных из Excel и выгрузки учётной системы</li>
+                    <li>кнопки с триггерами, запросы и шаблоны документов</li>
+                </ul>
             </div>
-            <div class="card card-accent">
-                <h3>Оплаты клиента</h3>
-                <p><span class="bignum">15%</span></p>
-                <p class="muted">со всех оплат клиента Интеграму: облако, токены, ИИ-сервисы, работы «под ключ». Бессрочно, пока клиент платит.</p>
+            <div class="split-no">
+                <h3>Зовёте нас</h3>
+                <ul>
+                    <li>интеграции дальше документированного API</li>
+                    <li>новые экраны и рабочие места с кодом</li>
+                    <li>изменение логики, заложенной в решение</li>
+                    <li>процесс, которого нет ни в одном решении каталога</li>
+                </ul>
             </div>
         </div>
-        <p><strong>Внедрение</strong> вы продаёте сами и назначаете свою цену: час работы вместо недель ручного сопоставления. Лицензия даёт разовую сумму уровня внедренческого проекта, облако — recurring, растущий с числом развёрнутых баз.</p>
+        <p class="muted">Первая линия поддержки — вы, вторая — мы. К обращению нужны название решения и версия шаблона, база клиента, пройденные шаги и обезличенный образец данных.</p>
     </section>
 
-    <section class="slide" data-eyebrow="Честно">
-        <h2>Что говорить про ограничения</h2>
-        <ul>
-            <li><strong>Стопроцентной автоматики не будет</strong> и не обещается. Спорные пары проверяет человек — это свойство задачи, а не недоделка.</li>
-            <li><strong>Разметку токенов ведёт человек</strong> и возвращается к ней после каждой загрузки. Весь справочник размечать не нужно: список отсортирован по частоте, верхняя сотня даёт работающий ТММ.</li>
-            <li><strong>ИИ-доуточнение — опция,</strong> по умолчанию выключено. Без него всё работает; включение добавляет внешнюю зависимость и стоимость запросов.</li>
-            <li><strong>Наблюдаемый пилот ещё не проведён.</strong> Норматив 60 минут — цель, а не измеренный факт.</li>
-        </ul>
-        <p class="muted">Этот слайд продаёт лучше остальных: человек, который сам называет границы, вызывает доверие.</p>
+    <section class="slide" data-eyebrow="Подготовка">
+        <h2>Что учесть до старта</h2>
+        <div class="cols">
+            <div class="card"><h3>Человек со стороны клиента</h3><p class="muted">Нужен сотрудник, который знает процесс и отвечает на вопросы. Без него настройка превращается в угадывание.</p></div>
+            <div class="card"><h3>Первые недели — правки</h3><p class="muted">Пока сотрудники привыкают, они находят, что поменять в полях и отчётах. Заложите это в план внедрения.</p></div>
+            <div class="card"><h3>Порядок в данных</h3><p class="muted">Перед загрузкой данные клиента чистят: дубли, разные написания, пустые поля. В каталоге для этого есть решения MDM и подготовки данных.</p></div>
+        </div>
     </section>
 
-    <section class="slide" data-eyebrow="Дальше">
-        <h2>С чего начать</h2>
+    <section class="slide" data-eyebrow="Свой шаблон">
+        <h2>Свой шаблон</h2>
+        <p class="lead">Решение, которое вы собрали для одного клиента, можно тиражировать.</p>
         <div class="steps">
-            <div class="step"><div class="step-n">01</div><div><p>Прочитать гайд внедренца — он пошаговый</p></div></div>
-            <div class="step"><div class="step-n">02</div><div><p>Развернуть шаблон на тестовой базе и пройти цикл на своих данных</p></div></div>
-            <div class="step"><div class="step-n">03</div><div><p>Показать презентацию для заказчика первому кандидату</p></div></div>
-            <div class="step"><div class="step-n">04</div><div><p>Первое боевое внедрение провести с нами на связи — это и есть наблюдаемый пилот</p></div></div>
+            <div class="step"><div class="step-n">01</div><div><p>В меню файлов базы фиксируете версию</p></div></div>
+            <div class="step"><div class="step-n">02</div><div><p>Сервер сохраняет данные и файлы базы без пользователей, паролей и токенов</p></div></div>
+            <div class="step"><div class="step-n">03</div><div><p>После проверки модератором шаблон появляется в Личном кабинете при создании базы и в каталоге шаблонов</p></div></div>
         </div>
-        <div class="chips hero-chips" style="margin-top:8px" aria-hidden="true">
-            <span class="chip chip-on">картридж</span><span class="chip chip-on">hp</span><span class="chip chip-on">cf</span><span class="chip chip-on">280</span><span class="chip chip-on">a</span><span class="chip chip-on">2700стр</span>
+        <p class="muted">Правки исходной базы в шаблон сами не попадают: следующую версию вы фиксируете, когда она готова. Базы клиентов, созданные раньше, не меняются.</p>
+    </section>
+
+    <section class="slide" data-eyebrow="Пример решения">
+        <h2>Пример из каталога: сопоставление каталогов</h2>
+        <p class="lead">Заявка покупателя, написанная его словами, автоматически ложится на вашу номенклатуру.</p>
+        <div class="cols-2">
+            <div class="card card-accent"><h3>Заявка покупателя</h3><p class="mono">картридж hp cf280a чёрный, 2700 стр.</p></div>
+            <div class="card card-accent"><h3>Ваш каталог</h3><p class="mono">Картридж HP CF280A черный 2700 страниц</p></div>
         </div>
+        <p class="muted">Подходит дистрибьюторам и поставщикам, тендерным отделам, снабжению производств, сетям и маркетплейс-операторам. Спорные пары подтверждает оператор клиента, решение запоминается. Отдельные презентации для партнёра и для клиента есть на странице «Партнёрам».</p>
+    </section>
+
+    <section class="slide" data-eyebrow="Как стать партнёром">
+        <h2>Как стать партнёром</h2>
+        <p class="lead">Оставьте контакты: покажем решения каталога на демо-базах и обсудим условия.</p>
+        <p>Если у вас уже есть клиент с задачей, возьмём его первым пилотом и пройдём внедрение вместе.</p>
+        <div class="cols">
+            <div class="card card-accent"><h3>Заявка</h3><p class="muted">ideav.ru/partners.html, кнопка «Обсудить партнёрство»</p></div>
+            <div class="card card-accent"><h3>Telegram</h3><p class="muted">@ideavr</p></div>
+            <div class="card card-accent"><h3>Телефон</h3><p class="muted">+7 (995) 506-01-67, ежедневно с 8:00 до 22:00 по Москве</p></div>
+        </div>
+        <p class="muted">Каталог решений: ideav.ru/solutions/catalog</p>
     </section>
 </div>
 
 <nav class="bar" aria-label="Навигация по слайдам">
-    <span class="deck-name">Сопоставление каталогов · партнёру</span>
+    <span class="deck-name">Каталог решений · партнёру</span>
     <button class="navbtn" type="button" data-nav="prev" aria-label="Предыдущий слайд">←</button>
     <button class="navbtn" type="button" data-nav="next" aria-label="Следующий слайд">→</button>
     <div class="progress"><span id="progressFill"></span></div>
@@ -612,17 +608,6 @@
             touchX = null;
         }, { passive: true });
 
-        // Мотив титульного слайда: наименование распадается на токены.
-        var hero = document.getElementById('heroChips');
-        if (hero) {
-            'картридж hp cf 280 a черный 2700стр'.split(' ').forEach(function (token, i) {
-                var chip = document.createElement('span');
-                chip.className = 'chip' + (i > 3 ? ' chip-on' : '');
-                chip.textContent = token;
-                chip.style.animationDelay = (120 + i * 70) + 'ms';
-                hero.appendChild(chip);
-            });
-        }
 
         var fromHash = parseInt((location.hash || '').replace('#', ''), 10);
         show(isNaN(fromHash) ? 0 : fromHash - 1);
