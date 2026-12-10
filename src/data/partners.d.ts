@@ -35,7 +35,7 @@ export const CATALOG: {
   extra: { href: string; label: string }
 }
 export const AUDIENCE: PartnerSection & { p: string; note: string }
-export const STEPS: { h: string; items: { p: string; who: string }[]; note: string }
+export const STEPS: { h: string; items: { p: string; who: string }[]; note: string; link: { href: string; label: string } }
 export const LEVELS: PartnerSection
 export const MONEY: PartnerSection & { note: string }
 

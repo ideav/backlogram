@@ -30,7 +30,7 @@ export interface PartnerDoc {
   sections: PartnerDocSection[]
 }
 
-export type PartnerDocKey = 'partner-offer' | 'adept-offer' | 'partner-adept'
+export type PartnerDocKey = 'partner-offer' | 'adept-offer' | 'partner-adept' | 'partner-deploy'
 
 export const PARTNER_DOCS: Record<PartnerDocKey, PartnerDoc>
 

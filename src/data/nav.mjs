@@ -171,6 +171,8 @@ export const staticExtraLinks = [
   { name: 'ИИ в 1С, Битрикс24 и amoCRM', href: '/ii-v-1c-bitrix24-amocrm.html' },
   { name: 'Локальный ИИ для бизнеса', href: '/lokalnyj-ii-dlya-biznesa.html' },
   { name: 'ИИ для интеграторов', href: '/ii-dlya-integratorov.html' },
+  // #1149: тиражирование решения в базе клиента (ссылка — со страницы «Партнёрам»).
+  { name: 'Как развернуть решение у клиента', href: '/partner-deploy.html' },
 ]
 
 /** Все внутренние ссылки статического блока, без внешних и без дублей. */

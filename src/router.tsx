@@ -217,6 +217,7 @@ export const router = createBrowserRouter([
       { path: 'partner-offer.html', element: <PartnerDoc doc="partner-offer" /> },
       { path: 'adept-offer.html', element: <PartnerDoc doc="adept-offer" /> },
       { path: 'partner-adept.html', element: <PartnerDoc doc="partner-adept" /> },
+      { path: 'partner-deploy.html', element: <PartnerDoc doc="partner-deploy" /> },
       // Соглашение об использовании сервиса. Раньше страница лежала статикой в
       // public/ (копия integram.io/terms.html в вёрстке старого сайта) — теперь
       // её собирает сам сайт; URL /terms.html сохранён, он в индексе.
