@@ -28,16 +28,20 @@ function ifBlocks(text) {
   return out
 }
 
-/** Условие вида %{REQUEST_URI} =~ m#…# → RegExp. */
-function uriRegex(cond) {
-  const m = cond.match(/%\{REQUEST_URI\}\s*=~\s*m#(.*)#$/)
-  return m ? new RegExp(m[1]) : null
+/** Условие вида %{THE_REQUEST} =~ m!…! → проверка строки запроса «GET <uri> HTTP/1.1».
+    Именно THE_REQUEST: страницы базы переписываются на index.php, и REQUEST_URI в <If> уже /index.php. */
+function requestMatcher(cond) {
+  const m = cond.match(/^%\{THE_REQUEST\}\s*=~\s*m!(.*)!$/)
+  if (!m) return null
+  assert.ok(!m[1].includes('!'), 'разделитель «!» внутри выражения сломает .htaccess (500 на весь сайт)')
+  const re = new RegExp(m[1])
+  return uri => re.test('GET ' + uri + ' HTTP/1.1')
 }
 
 const blocks = ifBlocks(htaccess).filter(b => b.headers.some(h => h.name === 'content-security-policy'))
 
 function cspFor(uri) {
-  const b = blocks.find(x => uriRegex(x.cond)?.test(uri))
+  const b = blocks.find(x => requestMatcher(x.cond)?.(uri))
   return b ? b.headers.find(h => h.name === 'content-security-policy' && h.op === 'set')?.value : null
 }
 
@@ -49,6 +53,12 @@ test('/mfo/app пускает во фрейм веб-клиенты Telegram, с
   assert.ok(src.includes('https://web.telegram.org'))
   assert.ok(src.some(s => /webvisor\.com$/.test(s)))
   assert.ok(!src.includes('*') && !src.includes('https:'))
+})
+
+test('условие — по исходной строке запроса, а не по REQUEST_URI', () => {
+  assert.ok(blocks.length, 'нет блока <If> с CSP')
+  for (const b of blocks) assert.ok(requestMatcher(b.cond), 'условие не по THE_REQUEST: ' + b.cond)
+  assert.ok(cspFor('/mfo/app?a=e30'), 'ссылка с параметрами')
 })
 
 test('исключение не распространяется на остальной сайт и на другие страницы базы mfo', () => {
