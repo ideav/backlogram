@@ -1,20 +1,20 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { CheckCircle2, Presentation, Send } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Presentation, Send } from 'lucide-react'
 import { reachGoal } from '../lib/metrika'
 import {
   AUDIENCE,
   BOUNDARY,
+  CATALOG,
   DECKS,
   DIRECT,
-  FIRST_TEMPLATE,
   HERO_LEAD,
   JOIN,
   LEAD_SOURCE,
   LEVELS,
   MONEY,
-  NO_PROMISES,
   OWN_TEMPLATE,
   PARTNERS_META,
+  PREPARE,
   STEPS,
   leadSummary,
   type PartnerCard,
@@ -208,6 +208,14 @@ export default function Partners() {
           </h1>
           <p className="mt-6 text-lg sm:text-xl text-slate-600 dark:text-slate-300 leading-relaxed">{HERO_LEAD}</p>
           <div className="mt-8 flex flex-wrap gap-3">
+            <a
+              href={CATALOG.link.href}
+              onClick={() => reachGoal('partners_catalog')}
+              className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-lg shadow-blue-600/20 transition-colors"
+            >
+              {CATALOG.link.label}
+              <ArrowRight size={18} aria-hidden="true" />
+            </a>
             {DECKS.map(d => (
               <a
                 key={d.href}
@@ -227,19 +235,33 @@ export default function Partners() {
         </div>
       </section>
 
-      {/* Первый шаблон */}
-      <section id="shablon" className="mt-12 px-4 sm:px-6 lg:px-8 scroll-mt-24">
+      {/* Каталог решений (#1145) */}
+      <section id="katalog" className="mt-12 px-4 sm:px-6 lg:px-8 scroll-mt-24">
         <div className="max-w-6xl mx-auto">
-          <h2 className={H2_CLASS}>{FIRST_TEMPLATE.h}</h2>
-          <p className={LEAD_CLASS}>{FIRST_TEMPLATE.p}</p>
-          <div className="mt-8 rounded-2xl bg-slate-100 dark:bg-slate-900/60 p-6 font-mono text-sm sm:text-base overflow-x-auto">
-            {FIRST_TEMPLATE.example.map(r => (
-              <div key={r.label} className={`my-1 whitespace-pre ${r.mark ? 'text-blue-600 dark:text-blue-400' : 'text-slate-700 dark:text-slate-200'}`}>
-                {r.label.padEnd(8, ' ')} → {r.text}
-              </div>
+          <h2 className={H2_CLASS}>{CATALOG.h}</h2>
+          <p className={LEAD_CLASS}>{CATALOG.p}</p>
+          <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {CATALOG.groups.map(g => (
+              <li key={g.h} className={CARD_CLASS}>
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{g.h}</h3>
+                <ul className="mt-3 space-y-1.5 text-slate-600 dark:text-slate-300 leading-snug">
+                  {g.items.map(it => <li key={it}>{it}</li>)}
+                </ul>
+              </li>
             ))}
-          </div>
-          <Cards cards={FIRST_TEMPLATE.cards} />
+          </ul>
+          <a
+            href={CATALOG.link.href}
+            onClick={() => reachGoal('partners_catalog')}
+            className="mt-8 inline-flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-lg shadow-blue-600/20 transition-colors"
+          >
+            {CATALOG.link.label}
+            <ArrowRight size={18} aria-hidden="true" />
+          </a>
+          <p className={NOTE_CLASS}>
+            {CATALOG.note}{' '}
+            <a href={CATALOG.extra.href} className="text-blue-600 dark:text-blue-400 underline hover:no-underline">{CATALOG.extra.label}</a>.
+          </p>
         </div>
       </section>
 
@@ -306,11 +328,11 @@ export default function Partners() {
         </div>
       </section>
 
-      {/* Что не обещаем */}
-      <section id="ne-obeshchaem" className="mt-24 px-4 sm:px-6 lg:px-8 scroll-mt-24">
+      {/* Что учесть до старта */}
+      <section id="do-starta" className="mt-24 px-4 sm:px-6 lg:px-8 scroll-mt-24">
         <div className="max-w-6xl mx-auto">
-          <h2 className={H2_CLASS}>{NO_PROMISES.h}</h2>
-          <Cards cards={NO_PROMISES.cards} />
+          <h2 className={H2_CLASS}>{PREPARE.h}</h2>
+          <Cards cards={PREPARE.cards} />
         </div>
       </section>
 
@@ -367,7 +389,7 @@ export default function Partners() {
                 <div>
                   <label htmlFor="pt-comment" className="block text-sm font-medium text-slate-700 dark:text-slate-300">Есть клиент с такой задачей?</label>
                   <textarea id="pt-comment" rows={3} value={comment} onChange={e => setComment(e.target.value)}
-                    placeholder="Необязательно: отрасль, объём каталога, сроки" className={INPUT_CLASS} />
+                    placeholder="Необязательно: отрасль, задача, сроки" className={INPUT_CLASS} />
                 </div>
               </div>
 

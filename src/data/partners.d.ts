@@ -25,9 +25,14 @@ export const PARTNERS_META: {
 export const HERO_LEAD: string
 export const DECKS: { href: string; label: string; primary: boolean }[]
 
-export const FIRST_TEMPLATE: PartnerSection & {
+export const CATALOG_URL: string
+export const CATALOG: {
+  h: string
   p: string
-  example: { label: string; text: string; mark?: boolean }[]
+  link: { href: string; label: string }
+  groups: { h: string; items: string[] }[]
+  note: string
+  extra: { href: string; label: string }
 }
 export const AUDIENCE: PartnerSection & { p: string; note: string }
 export const STEPS: { h: string; items: { p: string; who: string }[]; note: string }
@@ -39,7 +44,7 @@ export interface PartnerList {
   items: string[]
 }
 export const BOUNDARY: { h: string; p: string; self: PartnerList; us: PartnerList; note: string }
-export const NO_PROMISES: PartnerSection
+export const PREPARE: PartnerSection
 export const OWN_TEMPLATE: {
   h: string
   before: string
