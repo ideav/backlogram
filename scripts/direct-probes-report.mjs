@@ -66,20 +66,27 @@ export function table(items, goals, days) {
   return lines.join('\n')
 }
 
-async function main() {
-  const cabinet = arg('cabinet', 'excel-to-app')
-  const days = Number(arg('days', 7))
-  const prefix = arg('prefix', '')
-  const token = process.env.DIRECT_TOKEN
-  if (!token) throw new Error('DIRECT_TOKEN: токен кабинета ' + cabinet)
-  // Цели всех посадок кабинета (у цели без id в матрице — env GOAL_<ИМЯ>).
-  const goals = Object.values(MATRIX.landings).filter(l => l.cabinet === cabinet)
-    .flatMap(l => l.goals.map(g => ({ ...g, id: Number(g.id || process.env[`GOAL_${g.name.toUpperCase()}`] || 0) })))
+/** Цели всех посадок кабинета (у цели без id в матрице — env GOAL_<ИМЯ>), без повторов. */
+export function cabinetGoals(cabinet, matrix = MATRIX, env = process.env) {
+  return Object.values(matrix.landings).filter(l => l.cabinet === cabinet)
+    .flatMap(l => l.goals.map(g => ({ ...g, id: Number(g.id || env[`GOAL_${g.name.toUpperCase()}`] || 0) })))
     .filter((g, i, all) => g.id && all.findIndex(x => x.id === g.id) === i)
-  const to = new Date()
+}
+
+/** Окно отчёта: последние days дней, сегодня включительно. */
+export function dateRange(days, to = new Date()) {
   const from = new Date(to.getTime() - (days - 1) * 864e5)
+  return { DateFrom: from.toISOString().slice(0, 10), DateTo: to.toISOString().slice(0, 10) }
+}
+
+/**
+ * Зонды кабинета со статистикой за days дней: сводка summarize плюс Id и State
+ * кампании (ротации нужно знать, что уже остановлено и что останавливать).
+ */
+export async function collectProbes({ cabinet, days, prefix = '', token }) {
+  const goals = cabinetGoals(cabinet)
   const tsv = await report({
-    SelectionCriteria: { DateFrom: from.toISOString().slice(0, 10), DateTo: to.toISOString().slice(0, 10) },
+    SelectionCriteria: dateRange(days),
     Goals: goals.map(g => g.id),
     AttributionModels: ['AUTO'],
     FieldNames: ['Date', 'CampaignName', 'Impressions', 'Clicks', 'Cost', 'Conversions'],
@@ -89,9 +96,20 @@ async function main() {
     Format: 'TSV',
     IncludeVAT: 'YES',
   }, token)
-  const camps = await call('campaigns', 'get', { SelectionCriteria: { States: ['ON', 'SUSPENDED', 'OFF'] }, FieldNames: ['Name', 'StartDate'] }, token)
+  const camps = await call('campaigns', 'get', { SelectionCriteria: { States: ['ON', 'SUSPENDED', 'OFF'] }, FieldNames: ['Id', 'Name', 'State', 'StartDate'] }, token)
   const probes = (camps?.Campaigns ?? []).filter(c => isProbe(c.Name, prefix))
+  const meta = new Map(probes.map(c => [c.Name, c]))
   const items = summarize(tsv, goals, days, probes.map(c => c.Name), Object.fromEntries(probes.map(c => [c.Name, c.StartDate])), undefined, prefix)
+    .map(s => ({ ...s, id: meta.get(s.name)?.Id, state: meta.get(s.name)?.State, startDate: meta.get(s.name)?.StartDate }))
+  return { goals, items }
+}
+
+async function main() {
+  const cabinet = arg('cabinet', 'excel-to-app')
+  const days = Number(arg('days', 7))
+  const token = process.env.DIRECT_TOKEN
+  if (!token) throw new Error('DIRECT_TOKEN: токен кабинета ' + cabinet)
+  const { goals, items } = await collectProbes({ cabinet, days, prefix: arg('prefix', ''), token })
   console.log(items.length ? table(items, goals, days) : `Зондов с показами или без в отчёте нет (кабинет ${cabinet}).`)
 }
 

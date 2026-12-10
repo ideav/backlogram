@@ -14,6 +14,7 @@
  *   … --kit junk,brands --slot search-gaps                                   # часть матрицы
  *   … --landing tabel --retarget --apply      # Г4: сети на скачавших шаблон
  *   … --landing lp --donor 712345678 --apply  # Г2: группа в обученную кампанию
+ *   … --kit junk --slot search-all --generation 2 --apply   # та же ячейка новой кампанией «… #2» (#1153)
  *
  * Кампании создаются остановленными, объявления — черновиками; на модерацию
  * и в показ их отправляет владелец (ad-launch по именам с префиксом «Зонд»).
@@ -85,7 +86,12 @@ export function strategyFor(place, weeklyRub) {
 /** Объявления набора ключей для посадки: у набора свои тексты (`kit.ads[<посадка>]`) или общие посадки. */
 export const adsFor = (landing, kit) => kit?.ads?.[landing.key] ?? landing.ads
 
-export const probeName = (landing, kit, slot) => `${PREFIX} ${landing.title} ${kit.title} ${slot.title}`
+/**
+ * Имя зонда. Поколение 2+ (#1153) — та же ячейка новой кампанией: Директ даёт
+ * пробные показы новым кампаниям, и мёртвую ячейку можно попробовать ещё раз.
+ */
+export const probeName = (landing, kit, slot, generation = 1) =>
+  `${PREFIX} ${landing.title} ${kit.title} ${slot.title}${generation > 1 ? ` #${generation}` : ''}`
 
 /** utm_campaign = probe-<посадка>-<набор>-<слот>: по нему отчёт разводит зонды в Метрике. */
 export function href(landing, utm) {
@@ -93,9 +99,9 @@ export function href(landing, utm) {
   return `${landing.site}${landing.path}${landing.path.includes('?') ? '&' : '?'}${q.join('&')}`
 }
 
-export function campaignPayload(landing, kit, slot, { weeklyRub = MATRIX.weeklyRub, env = process.env, name } = {}) {
+export function campaignPayload(landing, kit, slot, { weeklyRub = MATRIX.weeklyRub, env = process.env, name, generation = 1 } = {}) {
   return {
-    Name: name ?? probeName(landing, kit, slot),
+    Name: name ?? probeName(landing, kit, slot, generation),
     StartDate: new Date().toISOString().slice(0, 10),
     TimeZone: 'Europe/Moscow',
     ...(MATRIX.negatives?.length ? { NegativeKeywords: { Items: MATRIX.negatives } } : {}),
@@ -111,15 +117,18 @@ export function campaignPayload(landing, kit, slot, { weeklyRub = MATRIX.weeklyR
   }
 }
 
-/** Ячейки матрицы по фильтрам; посадки из разных кабинетов в одном прогоне не смешиваются. */
-export function probesFor({ landings, kits, slots } = {}) {
+/**
+ * Ячейки матрицы по фильтрам; посадки из разных кабинетов в одном прогоне не смешиваются.
+ * Набор с `landings` (находки ротации, #1153) идёт только в свои посадки.
+ */
+export function probesFor({ landings, kits, slots, generation = 1 } = {}) {
   const ls = list(landings, MATRIX.landings)
   const cabinets = new Set(ls.map(l => MATRIX.landings[l]?.cabinet))
   if (cabinets.size > 1) throw new Error(`посадки из разных кабинетов (${[...cabinets].join(', ')}) — по одной за прогон`)
-  return ls.flatMap(l => list(kits, MATRIX.kits).flatMap(k => list(slots, MATRIX.slots).map(s => {
+  return ls.flatMap(l => list(kits, MATRIX.kits).filter(k => !MATRIX.kits[k]?.landings || MATRIX.kits[k].landings.includes(l)).flatMap(k => list(slots, MATRIX.slots).map(s => {
     const [landing, kit, slot] = [MATRIX.landings[l], MATRIX.kits[k], MATRIX.slots[s]]
     if (!landing || !kit || !slot) throw new Error(`нет в матрице: ${[!landing && l, !kit && k, !slot && s].filter(Boolean).join(', ')}`)
-    return { landing, kit, slot, utm: `probe-${l}-${k}-${s}` }
+    return { landing, kit, slot, generation, utm: `probe-${l}-${k}-${s}${generation > 1 ? `-g${generation}` : ''}` }
   })))
 }
 
@@ -287,8 +296,9 @@ async function main() {
 
   const callouts = await calloutIds(MATRIX.landings[landingKey].callouts)
   const weeklyRub = Number(process.env.WEEKLY_RUB ?? MATRIX.weeklyRub)
-  for (const { landing, kit, slot, utm } of probesFor({ landings: landingKey, kits: arg('kit'), slots: arg('slot') })) {
-    const payload = campaignPayload(landing, kit, slot, { weeklyRub })
+  const generation = Number(arg('generation') ?? 1)
+  for (const { landing, kit, slot, utm } of probesFor({ landings: landingKey, kits: arg('kit'), slots: arg('slot'), generation })) {
+    const payload = campaignPayload(landing, kit, slot, { weeklyRub, generation })
     console.log(`\n=== ${payload.Name} (${utm}) ===`)
     if (taken.has(payload.Name)) { console.log('уже есть — пропускаю'); continue }
     const campaignId = await createCampaign(payload)
