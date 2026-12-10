@@ -19,13 +19,13 @@ import {
   PARTNERS_META,
   HERO_LEAD,
   DECKS,
-  FIRST_TEMPLATE,
+  CATALOG,
   AUDIENCE,
   STEPS,
   LEVELS,
   MONEY,
   BOUNDARY,
-  NO_PROMISES,
+  PREPARE,
   OWN_TEMPLATE,
   JOIN,
   DIRECT,
@@ -60,12 +60,14 @@ const bodyHtml = `
     <p class="pt-prerender__eyebrow">Партнёрская программа</p>
     <h1>${escape(PARTNERS_META.h1)}</h1>
     <p class="pt-prerender__lead">${escape(HERO_LEAD)}</p>
-    <p>${DECKS.map((d) => `<a href="${escape(d.href)}">${escape(d.label)}</a>`).join(' · ')}</p>
+    <p><a href="${escape(CATALOG.link.href)}">${escape(CATALOG.link.label)}</a> · ${DECKS.map((d) => `<a href="${escape(d.href)}">${escape(d.label)}</a>`).join(' · ')}</p>
   </header>
-  <section id="shablon">
-    <h2>${escape(FIRST_TEMPLATE.h)}</h2>
-    <p>${escape(FIRST_TEMPLATE.p)}</p>
-    <pre>${FIRST_TEMPLATE.example.map((r) => `${escape(r.label.padEnd(8, ' '))} → ${escape(r.text)}`).join('\n')}</pre>${cards(FIRST_TEMPLATE.cards)}
+  <section id="katalog">
+    <h2>${escape(CATALOG.h)}</h2>
+    <p>${escape(CATALOG.p)}</p>
+    ${CATALOG.groups.map((g) => `<h3>${escape(g.h)}</h3><ul>${g.items.map((it) => `<li>${escape(it)}</li>`).join('')}</ul>`).join('\n    ')}
+    <p><a href="${escape(CATALOG.link.href)}">${escape(CATALOG.link.label)}</a></p>
+    <p class="pt-prerender__note">${escape(CATALOG.note)} <a href="${escape(CATALOG.extra.href)}">${escape(CATALOG.extra.label)}</a>.</p>
   </section>
   <section id="komu">
     <h2>${escape(AUDIENCE.h)}</h2>
@@ -86,8 +88,8 @@ const bodyHtml = `
     <p>${escape(BOUNDARY.p)}</p>
     ${[BOUNDARY.self, BOUNDARY.us].map((col) => `<h3>${escape(col.h)}</h3><ul>${col.items.map((it) => `<li>${escape(it)}</li>`).join('')}</ul>`).join('\n    ')}${note(BOUNDARY.note)}
   </section>
-  <section id="ne-obeshchaem">
-    <h2>${escape(NO_PROMISES.h)}</h2>${cards(NO_PROMISES.cards)}
+  <section id="do-starta">
+    <h2>${escape(PREPARE.h)}</h2>${cards(PREPARE.cards)}
   </section>
   <section id="svoj-shablon">
     <h2>${escape(OWN_TEMPLATE.h)}</h2>
@@ -100,6 +102,7 @@ const bodyHtml = `
   </section>
   <footer class="pt-prerender__footer">
     <p>
+      <a href="https://ideav.ru/solutions/catalog">Каталог решений</a> ·
       <a href="/shablony-reshenij.html">Шаблоны решений</a> ·
       <a href="/catalog-matching.html">Сопоставление каталогов</a> ·
       <a href="/uslugi.html">Услуги и цены</a> ·
@@ -115,7 +118,6 @@ const bodyHtml = `
   #pt-prerender h3 { font-size: 1.1rem; margin: 1rem 0 0.25rem; }
   #pt-prerender p  { line-height: 1.6; margin: 0.5rem 0; }
   #pt-prerender ul, #pt-prerender ol { line-height: 1.7; margin: 0.5rem 0; padding-left: 1.2rem; }
-  #pt-prerender pre { white-space: pre-wrap; background: #f1f5f9; padding: 1rem; border-radius: 0.75rem; }
   #pt-prerender .pt-prerender__eyebrow { text-transform: uppercase; letter-spacing: 0.1em;
     font-size: 0.72rem; color: #3b82f6; font-weight: 700; margin: 0; }
   #pt-prerender .pt-prerender__lead { font-size: 1.1rem; color: #475569; max-width: 50rem; }
@@ -126,7 +128,6 @@ const bodyHtml = `
     border-top: 1px solid #e2e8f0; font-size: 0.92rem; }
   /* Dark colours follow the app theme (.dark on <html>), NOT prefers-color-scheme. */
   .dark #pt-prerender { color: #e2e8f0; }
-  .dark #pt-prerender pre { background: #0f172a; }
   .dark #pt-prerender .pt-prerender__lead, .dark #pt-prerender .pt-prerender__note,
   .dark #pt-prerender .pt-prerender__footer { color: #94a3b8; }
 </style>`
