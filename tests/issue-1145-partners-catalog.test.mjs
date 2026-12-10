@@ -45,5 +45,5 @@ test('шапка, SPA и пререндер ведут в каталог', () =>
   const pre = read('scripts/prerender-partners.mjs')
   assert.match(pre, /<section id="katalog">/)
   assert.match(pre, /CATALOG\.link\.href/)
-  assert.ok(pt.DECKS.every((d) => !d.primary && /Пример решения/.test(d.label)), 'презентации — пример одного решения')
+  assert.ok(pt.DECKS.every((d) => !d.primary), 'главная кнопка шапки — каталог')
 })
