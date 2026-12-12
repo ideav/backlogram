@@ -11,7 +11,7 @@
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import css from './index.css?inline'
-import { OrderForm, type DemoFormat } from './Landing'
+import { OrderForm, PRAKTIKUM_FORM, type DemoFormat } from './Landing'
 
 /**
  * #1180: карточки «Сколько стоит» (их кнопки ставит prerender-site-excel.mjs) ведут
@@ -42,7 +42,7 @@ function usePlanLinks(): [PlanKey | null, (plan: PlanKey | null) => void] {
 
 function HomeOrder() {
   // #praktikum — старый адрес формы практикума (страница практикума ведёт сюда).
-  const [format, setFormat] = useState<DemoFormat>(
+  const [format] = useState<DemoFormat>(
     window.location.hash === '#praktikum' ? 'praktikum' : 'demo',
   )
   const [plan, setPlan] = usePlanLinks()
@@ -73,14 +73,13 @@ function HomeOrder() {
     <div className="font-sans text-slate-900 max-w-2xl mx-auto">
       <OrderForm
         kind="demo"
-        title="Пришлите Excel — получите приложение"
-        sub="Демонстрация бесплатна. Выберите, как удобнее прислать файл."
-        submitLabel="Отправить на демонстрацию"
+        title={format === 'praktikum' ? PRAKTIKUM_FORM.title : 'Пришлите Excel — получите приложение'}
+        sub={format === 'praktikum' ? PRAKTIKUM_FORM.sub : 'Демонстрация бесплатна. Выберите, как удобнее прислать файл.'}
+        submitLabel={format === 'praktikum' ? 'Записаться на практикум' : 'Отправить на демонстрацию'}
         withFiles
         taskLabel="Что за процесс и что должно получиться"
         format={format}
-        onFormat={setFormat}
-        quickTelegram
+        quickTelegram={format !== 'praktikum'}
       />
     </div>
   )

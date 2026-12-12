@@ -236,18 +236,15 @@ function landingSource(): { page: string; utm: string } {
  */
 export type DemoFormat = 'demo' | 'praktikum'
 
-const DEMO_FORMATS: { value: DemoFormat; title: string; body: string }[] = [
-  {
-    value: 'demo',
-    title: 'Только приложение',
-    body: 'Соберём и пришлём ссылку — разберётесь сами.',
-  },
-  {
-    value: 'praktikum',
-    title: 'Практикум: час с ведущим',
-    body: `Соберём заранее, потом за час онлайн разберём его вместе на ваших данных. ${PRAKTIKUM.price}, ссылку на оплату пришлём после подтверждения.`,
-  },
-]
+/**
+ * #1182: выбора «приложение / практикум» в форме больше нет — обычная форма
+ * всегда заказывает приложение. Практикум — только для пришедших со страницы
+ * практикума (адрес #praktikum): та же форма с этим заголовком, без выбора.
+ */
+export const PRAKTIKUM_FORM = {
+  title: 'Запись на практикум: час с ведущим',
+  sub: `Соберём приложение по вашему Excel заранее, потом за час онлайн разберём его вместе на ваших данных. ${PRAKTIKUM.price}, ссылку на оплату пришлём после подтверждения.`,
+}
 
 /** Адрес, по которому форма на главной открывается с выбранным практикумом. */
 const PRAKTIKUM_HASH = '#praktikum'
@@ -271,7 +268,6 @@ export function OrderForm({
   taskLabel,
   plan,
   format,
-  onFormat,
   onSent,
   quickTelegram,
 }: {
@@ -283,9 +279,8 @@ export function OrderForm({
   taskLabel: string
   /** Карточка цен, с которой открыта форма, — уходит в заявку. */
   plan?: string
-  /** Выбор «демонстрация / практикум» — только у формы демонстрации. */
+  /** Практикум (только по адресу #praktikum) — уходит в заявку как format. */
   format?: DemoFormat
-  onFormat?: (format: DemoFormat) => void
   onSent?: () => void
   /**
    * #1182: над полями — быстрый путь «файл в телеграм-бот», ниже разделитель
@@ -440,42 +435,6 @@ export function OrderForm({
       )}
 
       <div className={quickTelegram ? 'mt-4 space-y-4' : 'mt-6 space-y-4'}>
-        {format && onFormat && (
-          <fieldset>
-            <legend className="text-sm font-medium text-slate-700">Что вам удобнее</legend>
-            <div className="mt-2 grid gap-3 sm:grid-cols-2">
-              {DEMO_FORMATS.map(option => (
-                <label
-                  key={option.value}
-                  className={`flex items-start gap-3 rounded-xl border p-3 cursor-pointer transition-colors ${
-                    format === option.value ? 'border-blue-500 bg-blue-50/60' : 'border-slate-300 hover:border-blue-400'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="format-choice"
-                    value={option.value}
-                    checked={format === option.value}
-                    onChange={() => onFormat(option.value)}
-                    className="mt-1"
-                  />
-                  <span>
-                    <span className="block font-semibold text-sm">{option.title}</span>
-                    <span className="block text-xs text-slate-500 mt-0.5">{option.body}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-            <p className="mt-2 text-xs text-slate-500">
-              Что нужно уметь для практикума и как проходит час —{' '}
-              <a href={`${SITE_BASE}${PRAKTIKUM.slug}/`} className="text-blue-600 hover:underline">
-                на странице практикума
-              </a>
-              .
-            </p>
-          </fieldset>
-        )}
-
         <label className="block">
           <span className="text-sm font-medium text-slate-700">Как вас зовут</span>
           <input
@@ -974,14 +933,13 @@ export default function Landing() {
             <section id="demo" className="scroll-mt-16 max-w-2xl mx-auto px-4 sm:px-6 py-8">
               <OrderForm
                 kind="demo"
-                title="Пришлите Excel — получите приложение"
-                sub="Демонстрация бесплатна. Выберите, как удобнее прислать файл."
-                submitLabel="Отправить на демонстрацию"
+                title={format === 'praktikum' ? PRAKTIKUM_FORM.title : 'Пришлите Excel — получите приложение'}
+                sub={format === 'praktikum' ? PRAKTIKUM_FORM.sub : 'Демонстрация бесплатна. Выберите, как удобнее прислать файл.'}
+                submitLabel={format === 'praktikum' ? 'Записаться на практикум' : 'Отправить на демонстрацию'}
                 withFiles
                 taskLabel="Что за процесс и что должно получиться"
                 format={format}
-                onFormat={setFormat}
-                quickTelegram
+                quickTelegram={format !== 'praktikum'}
               />
             </section>
           </>

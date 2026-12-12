@@ -99,7 +99,7 @@ test('главная excel-to-app.ru — страница владельца: к
 
 test('#1161: форма заявки на главной excel-to-app.ru вместо блока «Ваши таблицы»', () => {
   const entry = read('site-excel/src/home-order.tsx')
-  assert.match(entry, /import \{ OrderForm, type DemoFormat \} from '\.\/Landing'/)
+  assert.match(entry, /import \{ OrderForm, PRAKTIKUM_FORM, type DemoFormat \} from '\.\/Landing'/)
   assert.match(entry, /attachShadow\(\{ mode: 'open' \}\)/)
   assert.match(entry, /@property/, 'начальные значения @property Tailwind продублированы для Shadow DOM')
   assert.match(read('site-excel/src/Landing.tsx'), /^export function OrderForm\(/m)
