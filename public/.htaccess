@@ -46,6 +46,8 @@ DirectoryIndex index.html
   # путь движку Интеграма, а тот читал «privacy» как имя базы и отвечал ошибкой
   # вместо документа. Правило обязано стоять ВЫШЕ front controller.
   RewriteRule ^privacy/?$ /privacy.html [R=301,L]
+  # /soglasie → /soglasie.html (issue #1173) — по той же причине, что /privacy.
+  RewriteRule ^soglasie/?$ /soglasie.html [R=301,L]
 
   # /uslugi → /uslugi.html (issue #578): без правила безрасширенный путь ушёл бы
   # front controller'ом в движок Интеграма как имя базы «uslugi».

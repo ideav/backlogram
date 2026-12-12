@@ -775,15 +775,15 @@ export default function ExcelConstructor() {
                   className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 dark:border-slate-600 accent-blue-600 cursor-pointer"
                 />
                 <span className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Я даю согласие на{' '}
-                  <a
-                    href="/privacy.html"
+                  Я даю{' '}<a href="/soglasie.html"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="underline hover:text-blue-500 transition-colors"
-                  >
-                    обработку персональных данных
-                  </a>
+                  >согласие на обработку персональных данных</a>{' '}и ознакомлен(а) с{' '}<a href="/privacy.html"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline hover:text-blue-500 transition-colors"
+                  >политикой</a>
                 </span>
               </label>
 
