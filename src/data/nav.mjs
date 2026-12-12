@@ -90,9 +90,13 @@ export const footerNavGroups = [
       { name: 'Технология', href: '/avtomatizaciya-biznesa.html#integration' },
       // #827: схема работы и примеры переехали в раздел «Автоматизация бизнеса»,
       // цены — в разделы и на /uslugi.html.
-      // crm#5954: схема работы — три шага #problem (блок #pilot снят).
-      { name: 'Схема работы', href: '/avtomatizaciya-biznesa.html#problem' },
-      { name: 'Примеры', href: '/avtomatizaciya-biznesa.html#cases' },
+      // #1157: поисковые ключи прежней главной (#518) — пунктами подвала, на каждой
+      // странице и в статическом блоке ссылок (scripts/lib/static-nav.mjs).
+      { name: 'Информационные системы без кода', href: '/informatsionnaya-sistema.html' },
+      { name: 'Автоматизация бизнес-процессов', href: '/avtomatizaciya-biznesa.html#problem' },
+      { name: 'Управление бизнес-процессами', href: '/avtomatizaciya-biznesa.html#cases' },
+      { name: 'Описание и анализ бизнес-процессов', href: '/avtomatizaciya-biznesa.html#project-types' },
+      { name: 'Автоматизация рутинных задач', href: '/avtomatizaciya-biznesa-s-ii.html' },
       // #578: каталог услуг с ценами — сигнал «сайта услуг» для Яндекса.
       { name: 'Услуги и цены', href: '/uslugi.html' },
     ],

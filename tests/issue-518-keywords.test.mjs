@@ -17,6 +17,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import { HOME_FAQ } from '../src/data/home-faq.mjs'
+import { footerNavGroups, staticNavLinks } from '../src/data/nav.mjs'
 import { SITE_SECTIONS } from '../src/data/siteSections.mjs'
 
 const repo = new URL('..', import.meta.url).pathname
@@ -44,29 +45,30 @@ const h2Text = [
   ...auto.blocks.map((b) => b.h2),
 ].join(' | ')
 
-test('высокочастотные ключи стоят в H2 главной и раздела', { skip: '#1157: ключ ушёл с главной вместе с прежним макетом — вернуть на главную или снять, решает владелец' }, () => {
-  for (const phrase of [
-    'информационные системы',
-    'управление бизнес-процессами',
-    'автоматизация бизнес-процессов',
-  ]) {
-    assert.ok(
-      h2Text.toLowerCase().includes(phrase.toLowerCase()),
-      `ключ «${phrase}» пропал из H2. Сейчас: ${h2Text}`,
-    )
-  }
-})
+// #1157: главная стала лендингом «по вашим правилам» — ключи прежней главной
+// живут пунктами подвала (на каждой странице) и в статическом блоке ссылок.
+const KEYS = [
+  'Информационные системы без кода',
+  'Автоматизация бизнес-процессов',
+  'Управление бизнес-процессами',
+  'Описание и анализ бизнес-процессов',
+  'Автоматизация рутинных задач',
+]
 
-test('процессные ключи есть в тексте главной и раздела', { skip: '#1157: ключ ушёл с главной вместе с прежним макетом — вернуть на главную или снять, решает владелец' }, () => {
-  // В текстах стоят неразрывные пробелы (issue #41) — для поиска фраз
-  // приводим их к обычным, иначе «и анализ» не совпадёт с «и анализ».
-  const text = (homeTsx + sectionText).replace(/ /g, ' ').toLowerCase()
-  for (const phrase of [
-    'описание и анализ бизнес-процессов',
-    'описываем бизнес-процессы',
-    'автоматизация рутинных задач',
-  ]) {
-    assert.ok(text.includes(phrase.toLowerCase()), `фраза «${phrase}» пропала со страницы`)
+test('ключи прежней главной — пунктами подвала с рабочими ссылками', () => {
+  const links = footerNavGroups.flatMap((g) => g.links)
+  const ids = new Map(SITE_SECTIONS.map((s) => [`/${s.slug}.html`, new Set(s.blocks.map((b) => b.id))]))
+  for (const key of KEYS) {
+    const link = links.find((l) => l.name === key)
+    assert.ok(link, `в подвале нет пункта «${key}»`)
+    assert.ok(!link.more, `«${key}» не должен прятаться под «Ещё…»`)
+    const [page, id] = link.href.split('#')
+    if (id) assert.ok(ids.get(page)?.has(id), `«${key}»: нет блока #${id} в ${page}`)
+  }
+  // Пункты с собственным адресом попадают и в сырой HTML (статический блок ссылок).
+  const names = staticNavLinks().map((l) => l.name)
+  for (const key of ['Автоматизация бизнес-процессов', 'Управление бизнес-процессами', 'Описание и анализ бизнес-процессов']) {
+    assert.ok(names.includes(key), `«${key}» нет в статическом блоке ссылок`)
   }
 })
 
@@ -95,37 +97,3 @@ test('FAQ закрывает кластеры «информационная с�
   assert.ok(links.includes('/informatsionnaya-sistema.html'))
 })
 
-test('SEO-блок подвала — список, а не абзац-перечисление', { skip: '#1157: ключ ушёл с главной вместе с прежним макетом — вернуть на главную или снять, решает владелец' }, () => {
-  // Один абзац на ~100 слов со сплошным перечислением читался как переспам.
-  const footer = homeTsx.slice(homeTsx.indexOf('16. SEO-текст в подвал'))
-  assert.match(footer, /<ul className=/, 'подвальный SEO-блок должен быть списком')
-  assert.match(footer, /информационных систем/)
-  assert.match(footer, /Управление бизнес-процессами/)
-  assert.match(footer, /to="\/informatsionnaya-sistema\.html"/)
-})
-
-test('снапшот главной несёт те же ключи в заголовках', { skip: '#1157: ключ ушёл с главной вместе с прежним макетом — вернуть на главную или снять, решает владелец' }, () => {
-  const work = mkdtempSync(resolve(tmpdir(), 'issue-518-'))
-  mkdirSync(resolve(work, 'dist'), { recursive: true })
-  mkdirSync(resolve(work, 'scripts'), { recursive: true })
-  cpSync(resolve(repo, 'scripts/lib/root-main.mjs'), resolve(work, 'scripts/lib/root-main.mjs'))
-  cpSync(resolve(repo, 'scripts/lib/ad-landing-html.mjs'), resolve(work, 'scripts/lib/ad-landing-html.mjs'))
-  cpSync(resolve(repo, 'scripts/prerender-landing.mjs'), resolve(work, 'scripts/prerender-landing.mjs'))
-  cpSync(resolve(repo, 'src/data'), resolve(work, 'src/data'), { recursive: true })
-  writeFileSync(resolve(work, 'dist/index.html'), read('index.html'))
-  execFileSync('node', ['scripts/prerender-landing.mjs'], { cwd: work })
-  const out = readFileSync(resolve(work, 'dist/index.html'), 'utf8')
-
-  const snapshotH2 = [...out.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g)]
-    .map((m) => m[1].replace(/<[^>]+>/g, '').trim())
-    .join(' | ')
-
-  // «Управление бизнес-процессами» — в снапшоте раздела «Автоматизация бизнеса»
-  // (его проверяет tests/issue-827-section-pages.test.mjs).
-  for (const phrase of ['информационные системы', 'бизнес-процессов']) {
-    assert.ok(
-      snapshotH2.toLowerCase().includes(phrase.toLowerCase()),
-      `ключ «${phrase}» не доехал до снапшота. Сейчас: ${snapshotH2}`,
-    )
-  }
-})

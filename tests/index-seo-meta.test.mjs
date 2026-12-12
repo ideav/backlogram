@@ -18,10 +18,11 @@ const description = indexSource.match(/<meta name="description" content="([^"]*)
 // issue #516: заголовок и описание укорочены под пиксельные лимиты выдачи —
 // было 721 px и 1168 px при лимитах 580 px и 1000 px.
 test('index.html exposes SEO title, description and keywords', () => {
-  assert.equal(title, 'Интеграм — no-code конструктор приложений | Замена Excel')
+  // #1157: главная — про автоматизацию бизнеса; замена Excel — на excel-to-app.ru.
+  assert.equal(title, 'Интеграм — автоматизация бизнеса по вашим правилам')
   assert.equal(
     description,
-    'Из Excel-таблицы — веб-приложение за 45 минут. Реляционные данные, on-premise, права доступа. Российский no-code в реестре отечественного ПО.',
+    'Автоматизируем бизнес-процессы, которые не закрывают 1С, Битрикс и amoCRM. Демо вашей системы за 45 минут. Российская платформа в реестре ПО.',
   )
   assert.match(
     indexSource,
@@ -29,12 +30,12 @@ test('index.html exposes SEO title, description and keywords', () => {
   )
 })
 
-test('index.html SEO leads with the brand + Excel substitution offer', () => {
+test('index.html SEO leads with the brand + business automation offer', () => {
   // Бренд идёт первым (issue #402: по запросу «конструктор интеграм» ранжируется
   // именно главная), дальше — что это и вместо чего. \b в JS кириллицу не видит,
   // поэтому границу слова не используем.
-  assert.match(title, /^Интеграм —[^|]*конструктор приложений \|.*Замена Excel/)
-  assert.match(description, /Excel-таблицы.*45 минут/)
+  assert.match(title, /^Интеграм — автоматизация бизнеса/)
+  assert.match(description, /бизнес-процессы.*45 минут/)
 })
 
 test('заголовок и описание главной влезают в пиксельные лимиты выдачи (issue #516)', () => {
