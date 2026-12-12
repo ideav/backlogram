@@ -41,7 +41,7 @@ export const SANDBOX_URL = 'https://ideav.ru/start.html#reg'
 export const DOCS_URL = '/help.html'
 export const CONTACTS = {
   telegram: { label: '@qdmadept', href: 'https://t.me/qdmadept' },
-  email: { label: 'abc@integram.io', href: 'mailto:abc@integram.io' },
+  email: { label: 'welcome@ideav.ru', href: 'mailto:welcome@ideav.ru' },
 }
 
 /**

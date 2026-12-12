@@ -132,7 +132,7 @@ const formHtml = `
     </p>
     <p class="cm-prerender__hint">
       Форма выше — версия страницы без JavaScript, и проверку капчи она не проходит. Если скрипты
-      отключены, пришлите каталоги письмом на <a href="mailto:abc@integram.io">abc@integram.io</a>
+      отключены, пришлите каталоги письмом на <a href="mailto:welcome@ideav.ru">welcome@ideav.ru</a>
       или позвоните по телефону <a href="tel:+79955060167">+7 995 506-01-67</a> — заявку примем так же.
     </p>
   </form>`

@@ -60,12 +60,12 @@ define('SMARTCAPTCHA_SERVER_KEY',   'ysc2_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 //
 // define('INTAKE_MAIL_FROM',      'welcome@ideav.ru');
 // define('INTAKE_MAIL_FROM_NAME', 'Интеграм');
-// define('INTAKE_MAIL_REPLY_TO',  'abc@integram.io, drynny@mail.ru');
+// define('INTAKE_MAIL_REPLY_TO',  'welcome@ideav.ru, drynny@mail.ru');
 // define('INTAKE_MAIL_BCC',       '');            // копия себе — контроль отправки
 // define('INTAKE_MAIL_TRANSPORT', 'mail');        // mail | file (сухой прогон)
 // define('INTAKE_MAIL_FILE',      '/tmp/intake-mail.log'); // куда писать при transport=file
 // Копия корпоративных заявок (source=corporate, #1045) — на этот адрес:
-// define('LEAD_MAIL_TO',          'abc@integram.io');   // можно списком через запятую
+// define('LEAD_MAIL_TO',          'welcome@ideav.ru');   // можно списком через запятую
 // define('INTAKE_MAIL_DUPLICATE_TO', 'drynny@mail.ru');  // копия писем оператору (#1050); 'off' — выключить
 
 // ── Мост к сборщику (@Integrammbot забирает работу сам) ──────────────────────

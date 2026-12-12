@@ -1119,8 +1119,8 @@ export default function ExcelToApp() {
               <MessageSquare size={14} /> @qdmadept
             </a>
             {' '}·{' '}
-            <a href="mailto:abc@integram.io" className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline">
-              <Mail size={14} /> abc@integram.io
+            <a href="mailto:welcome@ideav.ru" className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline">
+              <Mail size={14} /> welcome@ideav.ru
             </a>
           </p>
 

@@ -53,6 +53,6 @@ test('без ORDER_EMAIL_TO дубля нет', () => {
 })
 
 test('дубль уходит и на drynny@mail.ru (#1050)', () => {
-  const mails = mailCopies({ ORDER_EMAIL_TO: 'abc@integram.io', INTAKE_MAIL_DUPLICATE_TO: '' }, 'Иван')
-  assert.deepEqual(mails.map((m) => m.to), ['abc@integram.io', 'drynny@mail.ru'])
+  const mails = mailCopies({ ORDER_EMAIL_TO: 'welcome@ideav.ru', INTAKE_MAIL_DUPLICATE_TO: '' }, 'Иван')
+  assert.deepEqual(mails.map((m) => m.to), ['welcome@ideav.ru', 'drynny@mail.ru'])
 })

@@ -53,11 +53,11 @@ check(
 check('из заголовка вычищен CRLF', intake_mail_header_value("a\r\nBcc: x@y.z") === 'a Bcc: x@y.z');
 
 // ── intake_mail_build ───────────────────────────────────────────────────────
-$mail = intake_mail_build('Тема', ['from' => 'welcome@ideav.ru', 'from_name' => 'Интеграм', 'reply_to' => 'abc@integram.io']);
+$mail = intake_mail_build('Тема', ['from' => 'welcome@ideav.ru', 'from_name' => 'Интеграм', 'reply_to' => 'welcome@ideav.ru']);
 check('конверт подписан адресом отправителя', $mail['from'] === 'welcome@ideav.ru');
 check('From собран с именем', str_contains($mail['headers'], '<welcome@ideav.ru>'));
 check('имя отправителя MIME-кодировано', str_contains($mail['headers'], '=?UTF-8?B?'));
-check('Reply-To на месте', str_contains($mail['headers'], 'Reply-To: abc@integram.io'));
+check('Reply-To на месте', str_contains($mail['headers'], 'Reply-To: welcome@ideav.ru'));
 check('тело объявлено UTF-8', str_contains($mail['headers'], 'Content-Type: text/plain; charset=UTF-8'));
 check('кодировка передачи 8bit', str_contains($mail['headers'], 'Content-Transfer-Encoding: 8bit'));
 check('без Bcc, если не задан', !str_contains($mail['headers'], 'Bcc:'));

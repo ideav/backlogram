@@ -28,10 +28,10 @@ export default function Fail() {
             <Send size={16} /> @qdmadept
           </a>
           <a
-            href="mailto:abc@integram.io"
+            href="mailto:welcome@ideav.ru"
             className="flex items-center gap-2 text-slate-500 dark:text-slate-400 hover:text-blue-500 dark:hover:text-blue-400 transition-colors"
           >
-            <Mail size={16} /> abc@integram.io
+            <Mail size={16} /> welcome@ideav.ru
           </a>
           <a
             href="tel:+79955060167"

@@ -13,7 +13,7 @@ import { Mail, Phone, Send } from 'lucide-react'
  */
 
 const TELEGRAM = 'qdmadept'
-const EMAIL = 'abc@integram.io'
+const EMAIL = 'welcome@ideav.ru'
 const PHONE_HREF = '+79955060167'
 const PHONE_TEXT = '+7 (995) 506-01-67'
 

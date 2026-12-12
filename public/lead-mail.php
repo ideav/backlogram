@@ -8,7 +8,7 @@
  * зависел от одного канала.
  *
  * Адрес получателя — LEAD_MAIL_TO (telegram-config.php или окружение),
- * по умолчанию abc@integram.io — контакт оператора из реквизитов сайта;
+ * по умолчанию welcome@ideav.ru — контакт оператора из реквизитов сайта;
  * копия всегда уходит и на INTAKE_MAIL_DUPLICATE_TO (drynny@mail.ru, #1050).
  * Отправка — через intake_mail_send() (MIME-тема, фолд строк под лимит exim).
  */
@@ -23,7 +23,7 @@ if (!function_exists('lead_mail_send')) {
     }
 
     function lead_mail_to(): string {
-        return trim((string) intake_config('LEAD_MAIL_TO', 'abc@integram.io'));
+        return trim((string) intake_config('LEAD_MAIL_TO', 'welcome@ideav.ru'));
     }
 
     /**

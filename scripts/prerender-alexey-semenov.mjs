@@ -31,7 +31,7 @@ const PATH = '/alexey-semenov.html'
 const PERSON = 'Алексей Семёнов'
 const ROLE = 'Основатель Интеграма'
 const TELEGRAM = 'qdmadept'
-const EMAIL = 'abc@integram.io'
+const EMAIL = 'welcome@ideav.ru'
 const PHONE_HREF = '+79955060167'
 const PHONE_TEXT = '+7 (995) 506-01-67'
 
