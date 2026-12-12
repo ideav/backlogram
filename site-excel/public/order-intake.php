@@ -51,14 +51,20 @@ if (!defined('ORDER_INTAKE_LOADED')) {
     // умолчанию там ideav.ru. На этом хосте по умолчанию — лендинг: человек
     // оставлял заявку здесь, сюда же должны вести «оставить заявку заново» и
     // подпись страницы. Окружение и order-config.php по-прежнему важнее.
-    foreach ([
-        'INTAKE_CONFIRM_FORM_URL' => 'https://excel-to-app.ru/',
-        'INTAKE_SITE_URL'         => 'https://excel-to-app.ru',
-    ] as $name => $value) {
-        if (order_config($name) === null) {
-            define($name, $value);
+    //
+    // Цикл — в функции: файл подключается из order.php на верхнем уровне,
+    // и переменные цикла $name/$value затирали имя клиента из формы — с
+    // 03.12 в заявках стояло «Имя: INTAKE_SITE_URL».
+    (static function (): void {
+        foreach ([
+            'INTAKE_CONFIRM_FORM_URL' => 'https://excel-to-app.ru/',
+            'INTAKE_SITE_URL'         => 'https://excel-to-app.ru',
+        ] as $constant => $default) {
+            if (order_config($constant) === null) {
+                define($constant, $default);
+            }
         }
-    }
+    })();
 
     require_once __DIR__ . '/intake-queue.php';
     require_once __DIR__ . '/intake-mail.php';
