@@ -101,8 +101,9 @@ $trap    = trim((string) ($data['hp_extra'] ?? '') . (string) ($data['website'] 
 // Вид заявки (issue #596): demo — «пришлите Excel, соберём приложение»,
 // razbor — запись на платный разбор заготовки, express — модальная заявка на
 // экспресс-разработку из карточек цен (issue #619), copy — «сделайте копию
-// шаблона под нас» со страниц «нужна табличка» (issue #790).
-$kind    = in_array($data['kind'] ?? '', ['demo', 'express', 'copy'], true) ? $data['kind'] : 'razbor';
+// шаблона под нас» со страниц «нужна табличка» (issue #790), buy — заявка на
+// пакет из карточек «Сколько стоит» главной (issue #1180).
+$kind    = in_array($data['kind'] ?? '', ['demo', 'express', 'copy', 'buy'], true) ? $data['kind'] : 'razbor';
 // Посадочная, с которой пришла заявка (issue #657): `page` — адрес страницы
 // (`?from=<slug>`), `utm` — метки рекламы. Только для учёта.
 $page    = preg_replace('/[^a-z0-9-]/', '', mb_substr((string) ($data['page'] ?? ''), 0, 80));
@@ -213,13 +214,14 @@ $hits[] = $now;
 @file_put_contents($stamp, json_encode(array_values($hits)), LOCK_EX);
 
 // Демонстрации и экспресс-разработке нужен материал: файл или хотя бы пара слов о задаче.
-// Заявке на копию шаблона (issue #790) материал не нужен: у неё есть шаблон.
-if (!in_array($kind, ['razbor', 'copy'], true) && $task === '' && !$attachments) {
+// Заявке на копию шаблона (issue #790) материал не нужен: у неё есть шаблон,
+// заявке на пакет (issue #1180) — тоже: приложение человек уже видел.
+if (!in_array($kind, ['razbor', 'copy', 'buy'], true) && $task === '' && !$attachments) {
     order_respond(400, ['ok' => false, 'error' => 'Приложите файл или напишите пару слов о задаче.']);
 }
 // Без файлов два слова о задаче — не заявка (issue #763, «работа иксель»);
 // порог зеркалит MIN_TASK_CHARS в content.ts.
-if (!in_array($kind, ['razbor', 'copy'], true) && !$attachments && mb_strlen($task) < 40) {
+if (!in_array($kind, ['razbor', 'copy', 'buy'], true) && !$attachments && mb_strlen($task) < 40) {
     order_respond(400, ['ok' => false, 'error' => 'Опишите задачу чуть подробнее — что ведёте в Excel и что должно получиться. Или приложите файл.']);
 }
 
@@ -229,6 +231,7 @@ $subject = [
     'express' => 'Заявка на экспресс-разработку приложений',
     'razbor'  => 'Заявка на разбор',
     'copy'    => 'Заявка на копию шаблона (Excel → приложение)',
+    'buy'     => 'Заявка на покупку (Excel → приложение)',
 ][$kind];
 if ($praktikum) {
     $subject = 'Заявка на практикум «Свой первый ИИ-проект за час»';
@@ -283,6 +286,14 @@ if (order_confirm_needed($kind, $contact)) {
     $pending = order_confirm_start($subject, $body, $contact, $attachments, $server_host);
     // null — контур не сработал (очередь недоступна): заявку не теряем и
     // доставляем обычным путём ниже.
+    if ($pending !== null) {
+        order_respond($pending['status'], $pending['payload']);
+    }
+}
+// Телефон или телеграм (#1180): письмом не подтвердить — оператору сразу уходит
+// заявка со ссылкой; он проверяет контакт и переходом по ссылке отдаёт её в сборку.
+if (order_operator_confirm_needed($kind, $contact)) {
+    $pending = order_operator_confirm_start($subject, $body, $contact, $attachments, $server_host);
     if ($pending !== null) {
         order_respond($pending['status'], $pending['payload']);
     }

@@ -26,6 +26,9 @@
  *   INTAKE_CONFIRM_TTL         срок жизни ссылки, сек (86400)
  *   INTAKE_MAIL_*              отправитель и транспорт письма
  *   ORDER_BUILD_TOKEN          токен моста к сборщику
+ *   ORDER_OPERATOR_CONFIRM     #1180: заявка demo с телефоном/телеграмом ждёт
+ *                              проверки контакта оператором (по умолчанию включено)
+ *   ORDER_OPERATOR_CONFIRM_TTL срок ссылки оператора, сек (604800 — неделя)
  */
 
 if (!defined('ORDER_INTAKE_LOADED')) {
@@ -220,7 +223,7 @@ if (!defined('ORDER_INTAKE_LOADED')) {
      * автоматически: таблицы клиента доезжали только до чата оператора.
      * Удаляются они на `deliver`/`fail`, когда сборка кончилась.
      */
-    function order_confirm_publish(string $queueDir, string $id, bool $confirmed = true): bool {
+    function order_confirm_publish(string $queueDir, string $id, bool $confirmed = true, string $append = ''): bool {
         $record = intake_queue_load($queueDir, $id);
         if ($record === null) {
             return false;
@@ -228,6 +231,9 @@ if (!defined('ORDER_INTAKE_LOADED')) {
         $body = (string) ($record['body'] ?? '');
         if ($confirmed) {
             $body .= "\n\nАдрес подтверждён клиентом по ссылке из письма (double opt-in, #624).";
+        }
+        if ($append !== '') {
+            $body .= "\n\n" . $append;
         }
 
         $files = [];
@@ -256,5 +262,76 @@ if (!defined('ORDER_INTAKE_LOADED')) {
 
         intake_queue_mark($queueDir, $id, null, ['spooled' => true, 'spool_error' => null]);
         return true;
+    }
+
+    /**
+     * #1180: заявке на демонстрацию с телефоном или телеграмом нужна проверка
+     * оператором — письмом такой контакт не подтвердить, а сборка без проверки —
+     * это оплаченная сборка на опечатку. ORDER_OPERATOR_CONFIRM=0 возвращает
+     * прежнее поведение: заявка оператору без ссылки, в сборку не идёт.
+     */
+    function order_operator_confirm_needed(string $kind, string $contact): bool {
+        return intake_config_flag('ORDER_OPERATOR_CONFIRM', true)
+            && $kind === 'demo'
+            && !intake_is_email($contact);
+    }
+
+    /** Срок ссылки оператора, сек: по умолчанию неделя — проверяет человек, не сразу. */
+    function order_operator_confirm_ttl(): int {
+        $ttl = (int) order_config('ORDER_OPERATOR_CONFIRM_TTL', '604800');
+        return $ttl > 0 ? $ttl : 604800;
+    }
+
+    /**
+     * Заявка ждёт проверки контакта оператором: в очередь, а оператору сразу —
+     * текст заявки, файлы и ссылка подтверждения. Переход по ссылке
+     * (order-confirm.php, кнопкой — превью ссылки в телеграме не подтверждает)
+     * открывает заявку сборщику. Повторно текст заявки оператору не уходит:
+     * запись сразу помечена spooled, и cron order-deliver.php её не трогает.
+     *
+     * Возвращает ответ для order.php или null — очередь недоступна, заявку
+     * надо доставить обычным путём (вложения в этом случае ещё не тронуты).
+     *
+     * @param array<array{tmp:string, name:string, size:int}> $attachments
+     */
+    function order_operator_confirm_start(string $subject, string $body, string $contact, array $attachments, string $host): ?array {
+        $queueDir = order_queue_dir();
+        $ttl      = order_operator_confirm_ttl();
+        $uploads  = array_map(
+            static fn(array $f) => [
+                'name'     => (string) $f['name'],
+                'tmp_name' => (string) $f['tmp'],
+                'size'     => (int) $f['size'],
+            ],
+            $attachments
+        );
+        $created = intake_queue_create($queueDir, [
+            'site'         => $host,
+            'source'       => 'excel-to-app-landing',
+            'source_label' => $subject,
+            'kind'         => 'demo',
+            'contact'      => $contact,
+            'subject'      => $subject,
+            'body'         => $body,
+            'confirm_by'   => 'operator',
+            'ip'           => (string) ($_SERVER['REMOTE_ADDR'] ?? ''),
+        ], $uploads, $ttl);
+        if ($created === null) {
+            error_log('order-intake: очередь недоступна, заявка без проверки контакта идёт обычным путём');
+            return null;
+        }
+
+        $days = max(1, (int) round($ttl / 86400));
+        $note = "Контакт не почта — в сборку заявка уйдёт только после вашей проверки.\n"
+            . "Проверьте контакт и подтвердите: " . order_confirm_link($created['token'], $host) . "&op=1\n"
+            . "Ссылка действует $days дн. Готовое приложение клиенту отправляете вы — на этот контакт письмо не уйдёт.";
+        if (!order_confirm_publish($queueDir, $created['id'], false, $note)) {
+            error_log('order-intake: заявка ' . $created['id'] . ' (проверка оператором) не доставлена');
+            return ['status' => 500, 'payload' => [
+                'ok'    => false,
+                'error' => 'Не смогли доставить заявку. Напишите, пожалуйста, в телеграм @Integrammbot.',
+            ]];
+        }
+        return ['status' => 200, 'payload' => ['ok' => true, 'saved' => true]];
     }
 }

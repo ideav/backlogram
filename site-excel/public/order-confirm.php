@@ -15,9 +15,21 @@
 require_once __DIR__ . '/order-intake.php';
 require_once __DIR__ . '/intake-confirm-page.php';
 
-$token = trim((string) ($_GET['token'] ?? ''));
+$token = trim((string) ($_POST['token'] ?? $_GET['token'] ?? ''));
 if ($token === '') {
     intake_confirm_page_for('missing_token', intake_confirm_ttl());
+}
+
+// Ссылка оператора (#1180, op=1) подтверждает только кнопкой (POST): по GET её
+// открывают и превью телеграма, и предзагрузка — заявка ушла бы в сборку без проверки.
+$op = (string) ($_POST['op'] ?? $_GET['op'] ?? '') === '1';
+if ($op && ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+    $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    intake_confirm_page(200, 'Проверка контакта',
+        'Контакт клиента проверен? Подтверждение отдаёт заявку в сборку.',
+        '<form method="post" action="order-confirm.php"><input type="hidden" name="token" value="' . $h($token) . '">'
+        . '<input type="hidden" name="op" value="1">'
+        . '<button type="submit" style="font:inherit;font-weight:600;padding:12px 22px;border:0;border-radius:12px;background:#2563eb;color:#fff;cursor:pointer">Контакт верный — в сборку</button></form>');
 }
 
 $queueDir = order_queue_dir();
@@ -30,6 +42,15 @@ intake_confirm_page_for($result['status'], intake_confirm_ttl());
 $record  = $result['record'];
 $id      = (string) $record['id'];
 $contact = (string) ($record['contact'] ?? '');
+
+// Проверка оператором (#1180): текст и файлы заявки оператор уже получил вместе со
+// ссылкой — второй раз не шлём, только отметку в тот же чат.
+if (($record['confirm_by'] ?? '') === 'operator') {
+    order_deliver_message('Заявка ' . $id . ' (' . $contact . '): контакт подтверждён, ушла в сборку. Готовое приложение клиенту отправьте сами.');
+    intake_confirm_page(200, 'Контакт подтверждён — заявка в сборке',
+        'Заявка ' . htmlspecialchars($id, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . ' ушла сборщику.',
+        '<p>Клиенту письмо не уйдёт: результат отправьте на <strong>' . htmlspecialchars($contact, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</strong> сами.</p>');
+}
 
 if (!order_confirm_publish($queueDir, $id)) {
     // Подтверждение уже состоялось — откатывать его нельзя, иначе ссылка из

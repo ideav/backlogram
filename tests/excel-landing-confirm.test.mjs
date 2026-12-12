@@ -372,18 +372,20 @@ test('e2e: мост лендинга закрыт без токена и мол�
   }
 })
 
-test('e2e: заявка на разбор и телеграм-контакт идут прежним путём', async () => {
-  // За razbor нет автоматической сборки, а на @ivanov письмо отправить некуда:
-  // подтверждение там только теряло бы лид.
+test('e2e: заявка на разбор идёт прежним путём, телеграм-контакт — оператору со ссылкой (#1180)', async () => {
+  // За razbor нет автоматической сборки — подтверждение там только теряло бы лид.
+  // На @ivanov письмо не отправить: заявку сразу получает оператор вместе со
+  // ссылкой, а в сборку она уходит, когда он проверит контакт.
   const stand = await startStand()
   try {
     const razbor = await submitOrder(stand.appPort, { kind: 'razbor', contact: 'buyer@example.com', task: 'Разбор заготовки' }, [])
     assert.equal(razbor.res.status, 200, JSON.stringify(razbor.json))
     assert.equal(razbor.json.status, undefined, 'заявке на разбор подтверждение не нужно')
 
-    const telegram = await submitOrder(stand.appPort, { kind: 'demo', contact: '@ivanov', task: 'Учёт заказов из трёх Excel-файлов, ведём вдвоём с менеджером' }, [])
+    const telegram = await submitOrder(stand.appPort, { kind: 'demo', contact: '@ivanov', task: 'Учёт заказов из трёх Excel-файлов, ведём вдвоём с менеджером' })
     assert.equal(telegram.res.status, 200, JSON.stringify(telegram.json))
-    assert.equal(telegram.json.status, undefined)
+    assert.equal(telegram.json.saved, true)
+    assert.equal(telegram.json.status, undefined, 'клиенту подтверждать нечего')
 
     assert.equal(stand.mail().length, 0, 'писем-подтверждений тут быть не должно')
     assert.equal(
@@ -391,6 +393,47 @@ test('e2e: заявка на разбор и телеграм-контакт и�
       2,
       'обе заявки должны уйти оператору сразу',
     )
+    assert.ok(stand.calls().some(c => c.path.includes('/sendDocument')), 'файл заявки оператор получает сразу')
+    const text = stand.calls().filter(c => c.path === '/mock-text').map(c => c.text).find(t => t.includes('@ivanov'))
+    const link = /(http:\/\/\S+order-confirm\.php\?token=\S+&op=1)/.exec(text ?? '')?.[1]
+    assert.ok(link, `в заявке оператору нет ссылки подтверждения: ${text}`)
+
+    const claimNothing = await (await buildCall(stand.appPort, { action: 'claim', limit: 5 })).json()
+    assert.equal(claimNothing.count, 0, 'до проверки оператором заявка сборщику не видна')
+
+    // GET (превью ссылки в телеграме, предзагрузка) только показывает кнопку.
+    const page = await fetch(link)
+    assert.equal(page.status, 200)
+    assert.match(await page.text(), /<form method="post"/)
+    assert.equal((await (await buildCall(stand.appPort, { action: 'claim', limit: 5 })).json()).count, 0, 'GET не подтверждает')
+
+    const token = new URL(link).searchParams.get('token')
+    const sent = stand.calls().filter(c => c.path.includes('/sendMessage')).length
+    const post = await fetch(new URL('order-confirm.php', link), { method: 'POST', body: new URLSearchParams({ token, op: '1' }) })
+    assert.equal(post.status, 200)
+    assert.match(await post.text(), /Контакт подтверждён/)
+
+    const claim = await (await buildCall(stand.appPort, { action: 'claim', limit: 5 })).json()
+    assert.equal(claim.count, 1, 'после проверки заявка уходит сборщику')
+    assert.equal(claim.jobs[0].contact, '@ivanov')
+    const after = stand.calls().filter(c => c.path === '/mock-text').map(c => c.text).slice(-1)[0]
+    assert.equal(stand.calls().filter(c => c.path.includes('/sendMessage')).length, sent + 1, 'оператору — только отметка')
+    assert.match(after, /контакт подтверждён/)
+  } finally {
+    stand.stop()
+  }
+})
+
+test('e2e: заявка на пакет из карточки цен (buy) — оператору без описания и сборки (#1180)', async () => {
+  const stand = await startStand()
+  try {
+    const { res, json } = await submitOrder(stand.appPort, { kind: 'buy', contact: '+7 900 000-00-00', name: 'Иван', plan: 'Запуск с нашей командой — 20 000 ₽' }, [])
+    assert.equal(res.status, 200, JSON.stringify(json))
+    assert.equal(json.saved, true)
+    const text = stand.calls().filter(c => c.path === '/mock-text').map(c => c.text)[0] ?? ''
+    assert.match(text, /Заявка на покупку/)
+    assert.match(text, /Карточка: Запуск с нашей командой/)
+    assert.doesNotMatch(text, /order-confirm\.php/, 'покупке проверка для сборки не нужна')
   } finally {
     stand.stop()
   }

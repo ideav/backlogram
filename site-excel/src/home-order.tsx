@@ -8,17 +8,68 @@
  * страницы владельца. Цели Метрики и отправка — те же, что у прежней формы
  * (`OrderForm`, order.php, lead / file_attach / lead_short).
  */
-import { StrictMode, useState } from 'react'
+import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import css from './index.css?inline'
 import { OrderForm, type DemoFormat } from './Landing'
 import { TELEGRAM_BOT_URL } from './content'
+
+/**
+ * #1180: карточки «Сколько стоит» (их кнопки ставит prerender-site-excel.mjs) ведут
+ * на форму с `data-plan` — форма становится заявкой на этот пакет (kind=buy:
+ * без файлов и сборки, сразу оператору). Любая другая ссылка на #demo
+ * возвращает форму демонстрации.
+ */
+const PLANS = {
+  app: { plan: 'Забрать приложение — 12 500 ₽', title: 'Заявка: забрать приложение' },
+  team: { plan: 'Запуск с нашей командой — 20 000 ₽', title: 'Заявка: запуск с нашей командой' },
+} as const
+type PlanKey = keyof typeof PLANS
+
+function usePlanLinks(): [PlanKey | null, (plan: PlanKey | null) => void] {
+  const [plan, setPlan] = useState<PlanKey | null>(null)
+  useEffect(() => {
+    function onClick(event: MouseEvent): void {
+      const link = (event.target as Element | null)?.closest?.('a[href="#demo"]')
+      if (!link) return
+      const key = link.getAttribute('data-plan')
+      setPlan(key && key in PLANS ? (key as PlanKey) : null)
+    }
+    document.addEventListener('click', onClick)
+    return () => document.removeEventListener('click', onClick)
+  }, [])
+  return [plan, setPlan]
+}
 
 function HomeOrder() {
   // #praktikum — старый адрес формы практикума (страница практикума ведёт сюда).
   const [format, setFormat] = useState<DemoFormat>(
     window.location.hash === '#praktikum' ? 'praktikum' : 'demo',
   )
+  const [plan, setPlan] = usePlanLinks()
+  if (plan) {
+    const p = PLANS[plan]
+    return (
+      <div className="font-sans text-slate-900 max-w-2xl mx-auto">
+        <OrderForm
+          key={plan}
+          kind="buy"
+          title={p.title}
+          sub={`${p.plan} разово. Оставьте контакт — свяжемся в течение рабочего дня, расскажем об оплате и запуске.`}
+          submitLabel="Отправить заявку"
+          withFiles={false}
+          taskLabel="Комментарий — по желанию"
+          plan={p.plan}
+        />
+        <p className="mt-4 text-sm text-slate-500 text-center">
+          Ещё не пробовали?{' '}
+          <button type="button" onClick={() => setPlan(null)} className="text-blue-600 hover:underline">
+            Соберём приложение по вашему Excel бесплатно
+          </button>
+        </p>
+      </div>
+    )
+  }
   return (
     <div className="font-sans text-slate-900 max-w-2xl mx-auto">
       <OrderForm
