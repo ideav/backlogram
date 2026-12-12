@@ -21,7 +21,7 @@ const EXISTING = [
   { path: '/keysy/proizvodstvo-kormov/', title: 'Кейс ПЕТФУД', description: 'Кейс 1.' },
   { path: '/keysy/rezka-termorulonov/', title: 'Кейс производства', description: 'Кейс 2.' },
   { path: '/keysy/sopostavlenie-zayavok/', title: 'Кейс XCOM', description: 'Кейс 3.' },
-  { path: '/keysy/upravlenie-kompaniej/', title: 'Кейс Спортзания', description: 'Кейс 4.' },
+  { path: '/keysy/upravlenie-kompaniej/', title: 'Кейс Поколение', description: 'Кейс 4.' },
   { path: '/sravnenie-power-apps/', title: 'Сравнение', description: 'Сравнение.' },
 ]
 
