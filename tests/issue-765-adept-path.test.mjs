@@ -149,7 +149,7 @@ test('пять шагов по порядку задачи', () => {
   assert.match(STEPS[2].p, /собеседование/)
   assert.match(STEPS[3].p, /у команды Интеграма/)
   assert.match(STEPS[4].p, /ссылк/)
-  assert.equal(STEPS[1].cta.href, '/excel-to-app.html')
+  assert.equal(STEPS[1].cta.href, 'https://excel-to-app.ru/#demo') // #1157
   for (const s of STEPS) assert.ok(out.includes(s.h), `снапшот без шага «${s.h}»`)
 })
 

@@ -23,7 +23,8 @@ test('blog publishes the Excel to app AI-agent article requested in issue 346', 
   assert.doesNotMatch(post, /^draft:\s*true/m)
   assert.doesNotMatch(post, /^canonical:/m, 'new article should use the new blog canonical URL')
 
-  assert.match(post, /\[странице «Excel → приложение»\]\(https:\/\/ideav\.ru\/excel-to-app\.html\)/)
+  // #1157: страница загрузки Excel переехала на excel-to-app.ru.
+  assert.match(post, /\[странице «Excel → приложение»\]\(https:\/\/excel-to-app\.ru\/\)/)
   assert.match(post, /примерно за 45 минут/)
   assert.match(post, /разбор процесса с ТЗ за 20 000 ₽/)
   assert.doesNotMatch(post, /12 500 ₽/)

@@ -232,7 +232,7 @@ function landingSource(): { page: string; utm: string } {
  * практикум — тот же собранный агентом проект плюс час разбора с ведущим.
  * Для сборки это одна и та же заявка `demo`, отличается только отметка.
  */
-type DemoFormat = 'demo' | 'praktikum'
+export type DemoFormat = 'demo' | 'praktikum'
 
 const DEMO_FORMATS: { value: DemoFormat; title: string; body: string }[] = [
   {
@@ -260,7 +260,7 @@ function formatBytes(n: number): string {
  * Форма заявки: демонстрация (с файлами), запись на разбор и экспресс-разработка
  * из карточек цен (issue #619) — одна разметка.
  */
-function OrderForm({
+export function OrderForm({
   kind,
   title,
   sub,

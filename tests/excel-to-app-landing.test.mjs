@@ -131,7 +131,7 @@ test('the landing form anchor has scroll margin for the fixed header', () => {
 test('the Excel section promotes the Excel → app landing', async () => {
   const { SITE_SECTIONS } = await import('../src/data/siteSections.mjs')
   const excel = SITE_SECTIONS.find((s) => s.slug === 'zamena-excel')
-  assert.equal(excel.cta.href, '/excel-to-app.html')
+  assert.equal(excel.cta.href, 'https://excel-to-app.ru/#demo') // #1157: форма на excel-to-app.ru
   // #1157: с главной на раздел «Excel» ведёт карточка «Выросли из Excel?» → excel-to-app.ru.
   assert.match(read('../src/data/homeRoutes.mjs'), /href: EXCEL_APP_URL/)
 })
@@ -140,9 +140,11 @@ test('the header links to the Excel → app landing', () => {
   // Пункты меню переехали из разметки Header.tsx в src/data/nav.mjs: тот же
   // список уезжает в статический HTML каждой страницы (issue #627, п. 3).
   assert.match(headerSource, /from '\.\.\/data\/nav'/)
-  assert.match(read('../src/data/nav.mjs'), /href:\s*'\/excel-to-app\.html'/)
+  // #1157: пункт «Excel → приложение» ведёт на excel-to-app.ru.
+  assert.match(read('../src/data/nav.mjs'), /\{ name: 'Excel → приложение', href: EXCEL_APP_URL, external: true, target: EXCEL_APP_TARGET \}/)
 })
 
-test('the landing is listed in the sitemap', () => {
-  assert.match(sitemapSource, /<loc>https:\/\/ideav\.ru\/excel-to-app\.html<\/loc>/)
+test('the landing is out of the sitemap and redirects to excel-to-app.ru (#1157)', () => {
+  assert.doesNotMatch(sitemapSource, /excel-to-app\.html/)
+  assert.match(read('../public/.htaccess'), /RewriteRule \^excel-to-app\(\\\.html\)\?\/\?\$ https:\/\/excel-to-app\.ru\/ \[R=301,L\]/)
 })

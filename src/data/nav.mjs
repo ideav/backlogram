@@ -56,7 +56,8 @@ export const headerMoreLinks = [
   { name: 'Платформы с ИИ-агентами', href: '/agent-platforms.html' },
   { name: 'Решения вместо Excel', href: '/resheniya.html' },
   { name: 'Конструктор вместо Excel', href: '/konstruktor-prilozhenij.html' },
-  { name: 'Excel → приложение', href: '/excel-to-app.html' },
+  // #1157: загрузка Excel — на excel-to-app.ru (форма на главной).
+  { name: 'Excel → приложение', href: EXCEL_APP_URL, external: true, target: EXCEL_APP_TARGET },
   { name: 'Сопоставление каталогов', href: '/catalog-matching.html' },
   {
     name: 'Предпосылки no-code конструктора',

@@ -57,7 +57,7 @@ const bodyHtml = `
     <p>
       <a href="/">На главную</a> ·
       <a href="/knowledge-base.html">База знаний</a> ·
-      <a href="/excel-to-app.html">Приложение из Excel</a>
+      <a href="https://excel-to-app.ru/">Приложение из Excel</a>
     </p>
   </footer>
 </article>

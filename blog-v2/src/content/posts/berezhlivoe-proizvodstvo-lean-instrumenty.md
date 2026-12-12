@@ -17,7 +17,7 @@ cta:
   eyebrow: 'Lean-инструменты под ваш цех'
   title: 'Пришлите таблицу, в которой вы планируете цех, — соберём из неё пульты и план'
   text: 'Загрузите Excel с заказами, станками или сменными заданиями и опишите поток парой фраз. ИИ-агент Интеграма соберёт базу со связями, статусами и ролями, а мы разберём, где в потоке теряется время. Посмотреть на свои данные можно бесплатно.'
-  href: 'https://ideav.ru/excel-to-app.html#excel-form'
+  href: 'https://excel-to-app.ru/#demo'
   label: 'Загрузить таблицу'
   secondaryHref: 'https://ideav.ru/knowledge-base/35-lean-manufacturing-tools.html'
   secondaryLabel: 'Справочник инструментов Lean'

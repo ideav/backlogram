@@ -474,7 +474,9 @@ export default function ExcelConstructor() {
               Заказать демо <ArrowRight size={18} />
             </a>
             <a
-              href="/excel-to-app.html"
+              href="https://excel-to-app.ru/#demo"
+              target="excel2app"
+              rel="noopener"
               className="inline-flex items-center justify-center gap-2 px-6 py-3 border border-slate-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-600 text-slate-700 dark:text-slate-200 font-semibold rounded-xl transition-all"
             >
               Загрузить Excel — получить приложение за ~45 мин

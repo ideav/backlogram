@@ -26,7 +26,7 @@
  * переменных окружения: SITE_URL, SITE_BASE, METRIKA_ID.
  */
 import { build } from 'esbuild'
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
@@ -159,26 +159,58 @@ for (const [, href, text] of landing.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>([
   if (label && !siteLinks.has(key)) siteLinks.set(key, label)
 }
 const homeGoal = METRIKA_ID
-  ? `<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href*="excel-to-app.html"],a[href*="t.me/"]');if(a)try{ym(${METRIKA_ID},'reachGoal','landing_cta',{page:'home',href:a.getAttribute('href')})}catch(_){}})</script>`
+  ? `<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href="#demo"],a[href*="t.me/"]');if(a)try{ym(${METRIKA_ID},'reachGoal','landing_cta',{page:'home',href:a.getAttribute('href')})}catch(_){}})</script>`
   : ''
 const homeFooter = `<footer style="max-width:1440px;margin:40px auto 32px;padding:24px 32px 0;border-top:1px solid #dbe6f3;font:14px/1.9 Arial,sans-serif;color:#526278">
 <nav aria-label="Ещё о замене Excel">${[...siteLinks].map(([href, label]) => `<a href="${escapeAttr(href)}">${escapeAttr(label)}</a>`).join(' · ')}</nav>
 </footer>`
+// Форма заявки (#1157): CTA страницы владельца вели на ideav.ru/excel-to-app.html —
+// теперь на форму здесь же, в секции #demo. Её рисует отдельный вход сборки
+// site-excel/src/home-order.tsx (OrderForm прежнего лендинга, order.php, те же цели).
+const homeOrderJs = readdirSync(resolve(dist, 'assets')).find((f) => /^home-order-.*\.js$/.test(f))
+if (!homeOrderJs) {
+  console.error('dist-excel/assets: нет home-order-*.js — форме на главной нечего монтировать')
+  process.exit(1)
+}
+const homeOrderSection = `<section class="site-section" id="demo" style="scroll-margin-top:72px"><div class="site-container">
+<div id="order-app"></div>
+<noscript><p>Форма заявки работает с включённым JavaScript. Пришлите файл <a href="https://t.me/Integrammbot">в телеграм-бот</a> — соберём приложение бесплатно.</p></noscript>
+</div></section>`
+// Старые адреса прежней главной: якоря спутников (/#ceny, /#keysy…) и CTA
+// спутников (/?from=<slug>) ведут к соответствующему блоку новой страницы.
+const OLD_ANCHORS = { ceny: 'prices', price: 'prices', keysy: 'examples', 'kak-proishodit': 'how', voprosy: 'security', kontakty: 'demo', praktikum: 'demo', zayavka: 'demo', 'excel-form': 'demo', razbor: 'demo', start: 'demo' }
+const homeAnchors = `<script>(function(){var M=${JSON.stringify(OLD_ANCHORS)};function go(){var h=location.hash.slice(1),t=M[h]||(!h&&/[?&]from=/.test(location.search)?'demo':null),el=t&&document.getElementById(t);if(el)el.scrollIntoView()}addEventListener('load',go);addEventListener('hashchange',go)})()</script>`
 const homeHead = [
   `<link rel="canonical" href="${escapeAttr(CANONICAL)}" />`,
   `<link rel="icon" href="${BASE}favicon.ico" />`,
   `<meta property="og:image" content="${escapeAttr(CANONICAL)}og/excel-to-app.png" />`,
   metrikaBlock,
   homeGoal,
+  homeAnchors,
+  `<script type="module" crossorigin src="${BASE}assets/${homeOrderJs}"></script>`,
 ].filter(Boolean).join('\n')
 if (!homeSrc.includes('</head>') || !homeSrc.includes('</body>')) {
   console.error('site-excel/home/index.html: нет </head> или </body> — некуда вставить Метрику и ссылки')
   process.exit(1)
 }
-const homeHtml = homeSrc
+// #1161: форма стоит на месте финального блока «Ваши таблицы. Новые возможности.»
+// (его кнопка вела на ideav.ru/excel-to-app.html).
+const START_OPEN = '<section class="site-section final-section" id="start">'
+const startAt = homeSrc.indexOf(START_OPEN)
+const startEnd = startAt < 0 ? -1 : homeSrc.indexOf('</section>', startAt) + '</section>'.length
+if (startAt < 0 || startEnd < startAt) {
+  console.error('site-excel/home/index.html: нет блока #start — некуда поставить форму заявки (#1161)')
+  process.exit(1)
+}
+const homeHtml = (homeSrc.slice(0, startAt) + homeOrderSection + homeSrc.slice(startEnd))
   .replaceAll('"/img/home/', `"${BASE}img/home/`)
+  .replaceAll('"https://ideav.ru/excel-to-app.html"', '"#demo"')
   .replace('</head>', () => `${homeHead}\n</head>`)
   .replace('</body>', () => `${homeFooter}\n</body>`)
+if (!homeHtml.includes('id="order-app"') || homeHtml.includes('ideav.ru/excel-to-app.html')) {
+  console.error('dist-excel/index.html: форма не вставлена или остались ссылки на ideav.ru/excel-to-app.html')
+  process.exit(1)
+}
 writeFileSync(indexPath, homeHtml, 'utf8')
 console.log(`✓ dist-excel/index.html — главная #1157 (${homeHtml.length} символов, ссылок на страницы сайта: ${siteLinks.size})`)
 

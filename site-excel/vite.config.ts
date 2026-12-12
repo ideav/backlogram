@@ -286,6 +286,14 @@ export default defineConfig({
   build: {
     outDir: path.resolve(__dirname, '../dist-excel'),
     emptyOutDir: true,
+    rollupOptions: {
+      // #1157: форма заявки для статической главной — отдельный вход
+      // assets/home-order-<hash>.js; его подключает scripts/prerender-site-excel.mjs.
+      input: {
+        index: path.resolve(__dirname, 'index.html'),
+        'home-order': path.resolve(__dirname, 'src/home-order.tsx'),
+      },
+    },
   },
 
   cacheDir: path.resolve(__dirname, '../.vite/excel'),

@@ -45,7 +45,7 @@ test('ровно три раздела в порядке скриншота из
 test('у каждого раздела своё целевое действие', () => {
   const ctas = SITE_SECTIONS.map((s) => s.cta.href)
   assert.equal(new Set(ctas).size, 3, 'целевые действия разделов не должны совпадать')
-  assert.equal(SITE_SECTIONS[0].cta.href, '/excel-to-app.html')
+  assert.equal(SITE_SECTIONS[0].cta.href, 'https://excel-to-app.ru/#demo') // #1157
   // #827: форма заявки — на самой странице раздела.
   assert.equal(SITE_SECTIONS[1].cta.href, '#zayavka')
   assert.match(SITE_SECTIONS[2].cta.href, /start\.html#reg$/)
