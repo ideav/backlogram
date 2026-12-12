@@ -112,5 +112,6 @@ export const CONTACTS: { telegram: { label: string; href: string }; email: { lab
 export const CLOUD_PLANS: CloudPlan[]
 export const CLOUD_NOTE: string
 export const SITE_SECTIONS: SiteSection[]
+export function sectionHref(section: SiteSection): { href: string; external?: boolean; target?: string }
 export function siteSectionBySlug(slug: string): SiteSection | undefined
 export function sectionLinks(section: SiteSection): { href: string; external?: boolean }[]

@@ -34,6 +34,8 @@
  * `id` блока — якорь (на него ведут подвал и другие страницы).
  */
 
+import { EXCEL_APP_URL, EXCEL_APP_TARGET } from './nav.mjs'
+
 export const SITE = 'https://ideav.ru'
 export const SANDBOX_URL = 'https://ideav.ru/start.html#reg'
 export const DOCS_URL = '/help.html'
@@ -524,6 +526,17 @@ export const SITE_SECTIONS = [
     ],
   },
 ]
+
+/**
+ * Куда ведёт ссылка на раздел из других страниц. #1157: «Заменить Excel» —
+ * на отдельный сайт excel-to-app.ru (вкладка excel2app); сама страница
+ * /zamena-excel.html остаётся по прямому адресу.
+ */
+export function sectionHref(section) {
+  return section.slug === 'zamena-excel'
+    ? { href: EXCEL_APP_URL, external: true, target: EXCEL_APP_TARGET }
+    : { href: `/${section.slug}.html` }
+}
 
 export function siteSectionBySlug(slug) {
   return SITE_SECTIONS.find((s) => s.slug === slug)

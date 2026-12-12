@@ -6,7 +6,7 @@ import LeadForm from '../components/LeadForm'
 import CorporateOffer from '../components/CorporateOffer'
 import ServiceFeatureText from '../components/ServiceFeatureText'
 import FlowArt from '../components/FlowArt'
-import { SITE, SITE_SECTIONS, CLOUD_PLANS, CLOUD_NOTE, CONTACTS, siteSectionBySlug } from '../data/siteSections'
+import { SITE, SITE_SECTIONS, CLOUD_PLANS, CLOUD_NOTE, CONTACTS, sectionHref, siteSectionBySlug } from '../data/siteSections'
 import type { SectionBlock, SectionCase, SectionCta, SectionItem, SectionLink, SiteSection as SiteSectionPage } from '../data/siteSections'
 import { SERVICES, formatPrice } from '../data/services'
 import { USE_CASES } from '../data/usecases'
@@ -596,14 +596,23 @@ export default function SiteSection({ slug }: { slug: string }) {
         <nav className="py-12" aria-label="Другие разделы">
           <h2 className="text-xl font-bold mb-4">Другие разделы сайта</h2>
           <ul className="grid sm:grid-cols-2 gap-4">
-            {others.map((s) => (
-              <li key={s.slug}>
-                <Link to={`/${s.slug}.html`} className="block p-5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 transition-colors">
+            {others.map((s) => {
+              const to = sectionHref(s)
+              const cls = 'block p-5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 transition-colors'
+              const inner = (
+                <>
                   <span className="block font-bold text-slate-800 dark:text-slate-100 mb-1">{s.choice}</span>
                   <span className="block text-sm text-slate-500 dark:text-slate-400">{s.choiceNote}</span>
-                </Link>
-              </li>
-            ))}
+                </>
+              )
+              return (
+                <li key={s.slug}>
+                  {to.external
+                    ? <a href={to.href} target={to.target} rel="noopener" className={cls}>{inner}</a>
+                    : <Link to={to.href} className={cls}>{inner}</Link>}
+                </li>
+              )
+            })}
           </ul>
         </nav>
       </div>

@@ -5,6 +5,8 @@ export interface NavLink {
   href: string
   /** Внешний адрес: открывается в новой вкладке, в статический блок не идёт. */
   external?: boolean
+  /** Имя вкладки для внешней ссылки (#1157: excel2app) вместо новой каждый раз. */
+  target?: string
   /** Пометка рядом с пунктом меню («New»). */
   badge?: string
   /** Иконка у пункта подвала: 'external' — стрелка «ссылка наружу». */
@@ -20,6 +22,9 @@ export interface NavGroup {
   links: NavLink[]
 }
 
+export const EXCEL_APP_URL: string
+export const EXCEL_APP_TARGET: string
+export function externalLinkAttrs(link: NavLink): { target?: string; rel?: string }
 export const headerNavLinks: NavLink[]
 export const headerMoreLinks: NavLink[]
 export const footerNavGroups: NavGroup[]

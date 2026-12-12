@@ -1,6 +1,8 @@
 import { lazy } from 'react'
 import { createBrowserRouter } from 'react-router-dom'
 import Home from './pages/Home'
+// #1157: шаблон рекламных лендингов — он же главная (Home), поэтому в основном бандле.
+import AdLanding from './pages/AdLanding'
 import { USE_CASES } from './data/usecases'
 import { LOSS_LANDINGS } from './data/lossLandings'
 import { AD_LANDINGS } from './data/adLandings'
@@ -53,7 +55,6 @@ const UseCaseLanding = lazy(() => import('./pages/UseCaseLanding'))
 const UseCaseHub = lazy(() => import('./pages/UseCaseHub'))
 const LossLanding = lazy(() => import('./pages/LossLanding'))
 const FocusLanding = lazy(() => import('./pages/FocusLanding'))
-const AdLanding = lazy(() => import('./pages/AdLanding'))
 const Privacy = lazy(() => import('./pages/Privacy'))
 const Terms = lazy(() => import('./pages/Terms'))
 // ideav/courses#3: оферты партнёра и адепта, описание взаимодействия.

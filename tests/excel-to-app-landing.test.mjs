@@ -132,7 +132,8 @@ test('the Excel section promotes the Excel → app landing', async () => {
   const { SITE_SECTIONS } = await import('../src/data/siteSections.mjs')
   const excel = SITE_SECTIONS.find((s) => s.slug === 'zamena-excel')
   assert.equal(excel.cta.href, '/excel-to-app.html')
-  assert.match(homeSource, /SITE_SECTIONS\.map/)
+  // #1157: с главной на раздел «Excel» ведёт карточка «Выросли из Excel?» → excel-to-app.ru.
+  assert.match(read('../src/data/homeRoutes.mjs'), /href: EXCEL_APP_URL/)
 })
 
 test('the header links to the Excel → app landing', () => {

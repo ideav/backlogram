@@ -8,6 +8,9 @@ import {
   SlidersHorizontal, Sparkles, Timer, TrendingUp, X, Zap, type LucideIcon,
 } from 'lucide-react'
 import LeadForm from '../components/LeadForm'
+import HomeRoutes from '../components/HomeRoutes'
+import ClientLogos from '../components/ClientLogos'
+import BlogSlider from '../components/BlogSlider'
 import { visitParams } from '../lib/metrika'
 import { reachHumanGoal, looksHuman } from '../lib/humanGoal'
 import { pushLedger, type LeadInfo } from '../lib/ledger'
@@ -21,6 +24,11 @@ import { LOSS_EMAIL, LOSS_PHONE } from '../data/lossLandings'
  * Рекламные лендинги «Автоматизация по вашим правилам» (backlogram#1062): один
  * шаблон, варианты из src/data/adLandings.mjs различаются первым экраном и
  * порядком блоков — для A/B-теста кампаний Директа. Страницы закрыты noindex.
+ *
+ * #1157: этот же шаблон с вариантом «pravila» — главная сайта (`home`): под
+ * hero выбор «Excel / автоматизация», после блоков — клиенты и блог; SEO
+ * (title, canonical, robots) у главной свой — из index.html и пререндера
+ * scripts/prerender-landing.mjs, поэтому рекламные мета-теги не трогаются.
  */
 
 const ICONS: Record<string, LucideIcon> = {
@@ -326,23 +334,31 @@ function Faq({ onPeek }: { onPeek: (at: string) => void }) {
   )
 }
 
-export default function AdLanding({ slug }: { slug: string }) {
+/** Вариант, который показывает главная (#1157). */
+export const HOME_LANDING_SLUG = 'avtomatizaciya-po-vashim-pravilam'
+
+export default function AdLanding({ slug, home = false }: { slug: string; home?: boolean }) {
   const lp = adLandingBySlug(slug) ?? AD_LANDINGS[0]
+  // Главная: свой источник заявок и своя метка в целях — не смешивать с рекламой.
+  const lpId = home ? 'home' : lp.id
   const source = `ad-${lp.id}`
+  // #cta — исторический якорь формы главной: на него ведут кнопки разделов (/#cta).
+  const leadId = home ? 'cta' : 'lead'
   const [zoom, setZoom] = useState<Shot | null>(null)
   const closeZoom = useCallback(() => setZoom(null), [])
   const peeked = useRef(false)
   const onPeek = useCallback((at: string) => {
     if (peeked.current) return
     peeked.current = true
-    reachHumanGoal(AD_PEEK_GOAL, { lp: lp.id, at })
-  }, [lp.id])
+    reachHumanGoal(AD_PEEK_GOAL, { lp: lpId, at })
+  }, [lpId])
   const onZoom = useCallback((shot: Shot | null) => {
     setZoom(shot)
     if (shot) onPeek('zoom')
   }, [onPeek])
 
   useEffect(() => {
+    if (home) return
     document.title = lp.seoTitle
     setMeta('meta[name="description"]', 'name', 'description', lp.metaDescription)
     setMeta('meta[property="og:title"]', 'property', 'og:title', lp.seoTitle)
@@ -354,10 +370,11 @@ export default function AdLanding({ slug }: { slug: string }) {
     }
     link.setAttribute('href', `${AD_SITE}/${lp.slug}.html`)
     visitParams({ ad_lp: lp.id })
-  }, [lp])
+  }, [lp, home])
 
   // Рекламная страница не индексируется (пререндер тоже несёт noindex); при уходе в SPA — значение из index.html.
   useEffect(() => {
+    if (home) return
     let robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]')
     const created = !robots
     if (!robots) {
@@ -370,17 +387,17 @@ export default function AdLanding({ slug }: { slug: string }) {
       if (created) robots?.remove()
       else robots?.setAttribute('content', 'index, follow, max-image-preview:large, max-snippet:-1')
     }
-  }, [])
+  }, [home])
 
   // Кнопки «демо/обсудить» ведут к форме; цель — только от человека (боты Директа жмут всё подряд).
   const onCta: Cta = (at) => {
-    reachHumanGoal(AD_GOAL, { lp: lp.id, at })
-    document.getElementById('lead')?.scrollIntoView({ behavior: 'smooth' })
+    reachHumanGoal(AD_GOAL, { lp: lpId, at })
+    document.getElementById(leadId)?.scrollIntoView({ behavior: 'smooth' })
   }
   const onLead = (lead: LeadInfo) => {
     const human = looksHuman() // тот же вердикт, что у цели ниже: бот в журнал не попадает
-    reachHumanGoal(AD_GOAL, { lp: lp.id, at: 'lead' })
-    if (human) pushLedger(`landing:${lp.slug}`, lead)
+    reachHumanGoal(AD_GOAL, { lp: lpId, at: 'lead' })
+    if (human) pushLedger(home ? 'home' : `landing:${lp.slug}`, lead)
   }
 
   const render: Record<AdBlock, () => ReactNode> = {
@@ -395,15 +412,18 @@ export default function AdLanding({ slug }: { slug: string }) {
   return (
     <div className="overflow-hidden">
       <Hero lp={lp} onCta={onCta} onZoom={onZoom} />
+      {home && <HomeRoutes onFree={() => onCta('free')} />}
       <Lightbox shot={zoom} onClose={closeZoom} />
       <div className={`${WRAP} py-8 grid gap-6 [&>*]:min-w-0`}>
         {lp.blocks.map((b) => <section key={b} id={b} className="scroll-mt-24">{render[b]()}</section>)}
       </div>
-      <section id="lead" className="scroll-mt-24 py-14 bg-slate-50/60 dark:bg-slate-900/30 border-t border-slate-200 dark:border-slate-900">
+      {home && <><ClientLogos /><BlogSlider /></>}
+      <section id={leadId} className="scroll-mt-24 py-14 bg-slate-50/60 dark:bg-slate-900/30 border-t border-slate-200 dark:border-slate-900">
         <div className="max-w-3xl mx-auto px-4 sm:px-6">
           <h2 className={`${H2} text-center mb-2`}>Обсудить задачу</h2>
           <p className="text-center text-slate-600 dark:text-slate-300 mb-8">Опишите процесс — соберём демо вашей системы и покажем его на созвоне.</p>
-          <LeadForm source={source} serverSource={source} onSent={onLead} submitLabel="Получить демо" />
+          {/* Главная: source не задаём — LeadForm возьмёт раздел, с кнопки которого пришли на /#cta (#825). */}
+          <LeadForm source={home ? undefined : source} serverSource={home ? undefined : source} onSent={onLead} submitLabel="Получить демо" />
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-4 text-center">
             <a href={LOSS_PHONE.href} className="hover:underline">{LOSS_PHONE.text}</a> · <a href={`mailto:${LOSS_EMAIL}`} className="hover:underline">{LOSS_EMAIL}</a>
           </p>

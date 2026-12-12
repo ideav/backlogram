@@ -16,29 +16,22 @@ import { execFileSync } from 'node:child_process'
 import { HOME_CASE_SCREENSHOTS } from '../src/data/home-cases.mjs'
 
 const repo = new URL('..', import.meta.url).pathname
-const homeSource = readFileSync(resolve(repo, 'src/pages/Home.tsx'), 'utf8')
+// #1157: главная — AdLanding (home) + карточки выбора HomeRoutes.
+const homeSource = readFileSync(resolve(repo, 'src/pages/AdLanding.tsx'), 'utf8')
+const routesSource = readFileSync(resolve(repo, 'src/components/HomeRoutes.tsx'), 'utf8')
 const logosSource = readFileSync(resolve(repo, 'src/components/ClientLogos.tsx'), 'utf8')
 const indexHtml = readFileSync(resolve(repo, 'index.html'), 'utf8')
 
 const SHOTS = Object.values(HOME_CASE_SCREENSHOTS)
 
 test('every <img> on the home page carries an alt attribute', () => {
-  for (const [file, source] of [['Home.tsx', homeSource], ['ClientLogos.tsx', logosSource]]) {
+  for (const [file, source] of [['AdLanding.tsx', homeSource], ['HomeRoutes.tsx', routesSource], ['ClientLogos.tsx', logosSource]]) {
     const tags = source.match(/<img[\s\S]*?\/>/g) ?? []
     assert.ok(tags.length > 0, `${file}: expected to find <img> tags`)
     for (const tag of tags) {
       assert.match(tag, /\salt[=]/, `${file}: <img> without alt:\n${tag}`)
     }
   }
-})
-
-test('the decorative hero background stays hidden from assistive tech', () => {
-  // Фон — не контент: пустой alt плюс aria-hidden. Осмысленная подпись здесь
-  // была бы шумом для скринридера и переспамом для поиска.
-  const hero = homeSource.match(/<img[^>]*hero-ai-background[\s\S]*?\/>/)
-  assert.ok(hero, 'hero background <img> not found')
-  assert.match(hero[0], /alt=""/)
-  assert.match(hero[0], /aria-hidden="true"/)
 })
 
 test('case screenshots come from the shared source with real dimensions', () => {
@@ -110,6 +103,7 @@ test('prerendered snapshot ships the case screenshots crawlers cannot get from R
   mkdirSync(resolve(work, 'dist'), { recursive: true })
   mkdirSync(resolve(work, 'scripts'), { recursive: true })
   cpSync(resolve(repo, 'scripts/lib/root-main.mjs'), resolve(work, 'scripts/lib/root-main.mjs'))
+  cpSync(resolve(repo, 'scripts/lib/ad-landing-html.mjs'), resolve(work, 'scripts/lib/ad-landing-html.mjs'))
   // #827: снапшот кейсов — у раздела «Автоматизация бизнеса».
   cpSync(resolve(repo, 'scripts/prerender-site-sections.mjs'), resolve(work, 'scripts/prerender-site-sections.mjs'))
   cpSync(resolve(repo, 'src/data'), resolve(work, 'src/data'), { recursive: true })
@@ -140,6 +134,7 @@ test('SoftwareApplication marks up all three screenshots as ImageObject', () => 
   mkdirSync(resolve(work, 'dist'), { recursive: true })
   mkdirSync(resolve(work, 'scripts'), { recursive: true })
   cpSync(resolve(repo, 'scripts/lib/root-main.mjs'), resolve(work, 'scripts/lib/root-main.mjs'))
+  cpSync(resolve(repo, 'scripts/lib/ad-landing-html.mjs'), resolve(work, 'scripts/lib/ad-landing-html.mjs'))
   cpSync(resolve(repo, 'scripts/prerender-landing.mjs'), resolve(work, 'scripts/prerender-landing.mjs'))
   cpSync(resolve(repo, 'src/data'), resolve(work, 'src/data'), { recursive: true })
   writeFileSync(resolve(work, 'dist/index.html'), indexHtml)

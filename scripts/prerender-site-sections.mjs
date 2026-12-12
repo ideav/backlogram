@@ -16,7 +16,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { SITE, SITE_SECTIONS, CLOUD_PLANS, CLOUD_NOTE, CONTACTS } from '../src/data/siteSections.mjs'
+import { SITE, SITE_SECTIONS, CLOUD_PLANS, CLOUD_NOTE, CONTACTS, sectionHref } from '../src/data/siteSections.mjs'
 import { SERVICES, formatPrice } from '../src/data/services.mjs'
 import { USE_CASES } from '../src/data/usecases.mjs'
 import { HOME_CASE_SCREENSHOTS } from '../src/data/home-cases.mjs'
@@ -189,7 +189,7 @@ for (const page of SITE_SECTIONS) {
   <p>${escape(page.ogDescription)} ${link(page.cta)}</p>`}
   <footer class="section-footer">
     <nav aria-label="Другие разделы">
-      <p>Другие разделы сайта: ${others.map((s) => `<a href="/${s.slug}.html">${escape(s.choice)}</a>`).join(' · ')}</p>
+      <p>Другие разделы сайта: ${others.map((s) => { const to = sectionHref(s); return `<a href="${escape(to.href)}"${to.target ? ` target="${escape(to.target)}" rel="noopener"` : ''}>${escape(s.choice)}</a>` }).join(' · ')}</p>
     </nav>
     <p><a href="/">На главную</a> · <a href="/uslugi.html">Услуги и цены</a></p>
   </footer>

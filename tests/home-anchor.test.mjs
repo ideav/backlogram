@@ -4,35 +4,13 @@ import { test } from 'node:test'
 
 const homeSource = readFileSync(new URL('../src/pages/Home.tsx', import.meta.url), 'utf8')
 
-function findAnchorByText(source, text) {
-  const anchors = source.match(/<a\b[\s\S]*?<\/a>/g) ?? []
-  return anchors.find((anchor) => anchor.includes(text))
-}
-
-test('in-page CTA link stays in the current tab and lands below the fixed header', () => {
-  // #827: ссылка «У меня особый случай!» ушла вместе с блоком «Для кого» —
-  // то же правило держит кнопка hero «Отправить задачу из очереди задач».
-  const inPageLink = findAnchorByText(homeSource, 'Отправить задачу из очереди задач')
-  assert.ok(inPageLink, 'Expected the in-page CTA link to exist')
-  assert.match(inPageLink, /href="#cta"/)
-  assert.doesNotMatch(
-    inPageLink,
-    /\btarget=/,
-    'In-page CTA link should not open a named tab',
-  )
-  assert.doesNotMatch(
-    inPageLink,
-    /\brel=/,
-    'In-page CTA link should not use external-link rel attributes',
-  )
-
-  const ctaSection = homeSource.match(/<section\s+id="cta"\s+className="([^"]+)"/)
-  assert.ok(ctaSection, 'Expected the CTA section to exist')
-  assert.match(
-    ctaSection[1],
-    /(?:^|\s)scroll-mt-\d+(?:\s|$)/,
-    'CTA target needs scroll margin so the fixed header does not cover it',
-  )
+test('форма главной — под якорем #cta с отступом под фиксированную шапку', () => {
+  // #1157: главная — AdLanding (home); кнопки разделов ведут на /#cta.
+  const ad = readFileSync(new URL('../src/pages/AdLanding.tsx', import.meta.url), 'utf8')
+  assert.match(ad, /const leadId = home \? 'cta' : 'lead'/)
+  assert.match(ad, /<section id=\{leadId\} className="scroll-mt-\d+/)
+  // Кнопки-CTA лендинга — прокрутка к форме в той же вкладке, без target.
+  assert.match(ad, /document\.getElementById\(leadId\)\?\.scrollIntoView/)
 })
 
 // #827: блоки главной переехали в разделы, но их якоря живут в рекламе и

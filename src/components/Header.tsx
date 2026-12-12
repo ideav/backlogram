@@ -4,7 +4,7 @@ import { Menu, X, Sun, Moon, ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { Logo } from './Logo'
-import { headerNavLinks, headerMoreLinks } from '../data/nav'
+import { headerNavLinks, headerMoreLinks, externalLinkAttrs } from '../data/nav'
 
 // Пометка «New» у пункта меню. Одна на десктопный выпадающий список и на
 // мобильный — чтобы метка не разъехалась между ними.
@@ -60,7 +60,7 @@ export function Header() {
               <a
                 key={link.name}
                 href={link.href}
-                {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                {...externalLinkAttrs(link)}
                 className={`${link.wideOnly ? 'hidden xl:inline' : ''} whitespace-nowrap text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-blue-500 dark:hover:text-blue-400 transition-colors`}
               >
                 {link.name}
@@ -86,7 +86,7 @@ export function Header() {
                     <a
                       key={link.name}
                       href={link.href}
-                      {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                      {...externalLinkAttrs(link)}
                       className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-blue-500 dark:hover:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
                     >
                       {link.name}
@@ -170,7 +170,7 @@ export function Header() {
                 key={link.name}
                 href={link.href}
                 onClick={() => setIsOpen(false)}
-                {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                {...externalLinkAttrs(link)}
                 className="block px-3 py-4 text-base font-medium text-slate-600 dark:text-slate-300 hover:text-blue-500 dark:hover:text-blue-400 border-b border-slate-100 dark:border-slate-800/50"
               >
                 {link.name}
@@ -198,7 +198,7 @@ export function Header() {
                       key={link.name}
                       href={link.href}
                       onClick={() => setIsOpen(false)}
-                      {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                      {...externalLinkAttrs(link)}
                       className="flex items-center gap-2 pl-6 pr-3 py-3 text-base text-slate-500 dark:text-slate-400 hover:text-blue-500 dark:hover:text-blue-400"
                     >
                       {link.name}

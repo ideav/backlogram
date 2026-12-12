@@ -21,9 +21,10 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { USE_CASES } from '../src/data/usecases.mjs'
 import { BLOG_URL, visibleBlogPosts } from '../src/data/blogPosts.mjs'
-import { HOME_FAQ } from '../src/data/home-faq.mjs'
+import { AD_FAQ, adLandingBySlug } from '../src/data/adLandings.mjs'
+import { HOME_FREE, HOME_ROUTES } from '../src/data/homeRoutes.mjs'
+import { adLandingBody } from './lib/ad-landing-html.mjs'
 import { HOME_CASE_SCREENSHOTS } from '../src/data/home-cases.mjs'
-import { SITE_SECTIONS } from '../src/data/siteSections.mjs'
 import { EMPTY_ROOT, rootWithMain } from './lib/root-main.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -31,6 +32,8 @@ const root = resolve(__dirname, '..')
 const dist = resolve(root, 'dist')
 const SITE = 'https://ideav.ru'
 const PUBLISHER = 'Интеграм'
+// Вариант лендинга на главной — тот же, что HOME_LANDING_SLUG в src/pages/AdLanding.tsx.
+const HOME_LANDING_SLUG = 'avtomatizaciya-po-vashim-pravilam'
 
 function escape(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -43,47 +46,30 @@ function escape(s) {
 }
 
 // ───────────────────────────────────────────────────────────────────────────
-//  Static snapshot of the landing — mirrors src/pages/Home.tsx section
-//  headings so crawlers see representative content. The brand + category
-//  ("конструктор Интеграм / конструктор приложений и баз данных") appears in
-//  the H1 and lead so the page is relevant to the brand query.
+//  Static snapshot of the landing — #1157: главная = лендинг «Автоматизация по
+//  вашим правилам» (src/pages/AdLanding.tsx в режиме home), тот же снапшот, что у
+//  рекламного варианта (scripts/lib/ad-landing-html.mjs), плюс выбор
+//  «Excel / автоматизация» под шапкой, блог и ссылки разделов в подвале.
+//  H1 снапшота совпадает с живым (issue #495) — его берёт тот же вариант.
 // ───────────────────────────────────────────────────────────────────────────
-// #827: на главной остались только общие блоки — подробности по темам живут
-// на страницах разделов (их снапшоты — scripts/prerender-site-sections.mjs).
-const sections = [
-  {
-    h: 'Масштабируемые информационные системы без кода и автоматизация бизнес-процессов',
-    p: 'Реляционные данные, сотни миллионов записей, права доступа на уровне ролей, колонок и записей, локальное размещение в контуре заказчика, отчёты и рассылки по расписанию.',
-  },
-]
+const lp = adLandingBySlug(HOME_LANDING_SLUG)
+if (!lp) {
+  console.error(`✗ prerender-landing: нет варианта ${HOME_LANDING_SLUG} в src/data/adLandings.mjs`)
+  process.exit(1)
+}
 
-const sectionsHtml = sections
-  .map(
-    (s) => `
-      <section class="lp-prerender__group">
-        <h2>${escape(s.h)}</h2>
-        <p>${escape(s.p)}</p>
-      </section>`
-  )
-  .join('')
+// Выбор под hero (#1157) — как src/components/HomeRoutes.tsx.
+const routesHtml = `
+  <nav class="lp-prerender__routes" aria-label="Выберите, что вам нужно">
+    ${HOME_ROUTES.map((r) => `<section>
+      <h2>${escape(r.title)}</h2>
+      <p>${escape(r.text)}</p>
+      <ul>${r.features.map((f) => `<li>${escape(f.text)}</li>`).join('')}</ul>
+      <p><a href="${escape(r.href)}"${r.target ? ` target="${escape(r.target)}" rel="noopener"` : ''}>${escape(r.cta)}</a></p>
+    </section>`).join('\n    ')}
+    <p><a href="#cta"><strong>${escape(HOME_FREE.title)}</strong></a>. ${escape(HOME_FREE.text)} ${escape(HOME_FREE.badge)}</p>
+  </nav>`
 
-// Примеры из практики со скриншотами (issue #557) переехали в раздел
-// «Автоматизация бизнеса» (#827) вместе с кейсами — их снапшот теперь в
-// scripts/prerender-site-sections.mjs. Скриншоты остаются в разметке
-// SoftwareApplication.screenshot ниже: это свойства продукта, а не блок страницы.
-// ───────────────────────────────────────────────────────────────────────────
-//  FAQ — из общего с React источника src/data/home-faq.mjs (issue #495). Раньше
-//  вопросы были продублированы здесь руками и разъехались с секцией «Интеграм —
-//  коротко о главном»: на странице 7 вопросов (af.md, блок 13), а в снапшоте и
-//  в разметке FAQPage оставались 3 старых. Вопрос-дизамбигуация «Интеграм — это
-//  Инстаграм?» из снапшота убран: с главной его сняли по issue #433 (замена на
-//  AI-native позиционирование), а разведение бренда с соцсетью держат
-//  alternateName + description узлов Organization и WebSite ниже.
-//
-//  В FAQPage уходит только текст ответа — Google требует, чтобы размеченный
-//  ответ совпадал с видимым на странице, поэтому ссылка перелинковки идёт
-//  отдельным абзацем.
-// ───────────────────────────────────────────────────────────────────────────
 // ───────────────────────────────────────────────────────────────────────────
 //  Свежие статьи блога (issue #512). Зеркалит слайдер из src/components/
 //  BlogSlider.tsx: в SPA карточки рисует React, а в статичном снапшоте это
@@ -91,41 +77,19 @@ const sectionsHtml = sections
 //  живой блог, и передать на ideav.ru/blog ссылочный вес с главной.
 // ───────────────────────────────────────────────────────────────────────────
 const blogHtml = `
-      <section class="lp-prerender__group" aria-labelledby="lp-blog-title">
-        <h2 id="lp-blog-title">Свежее в блоге</h2>
-        <p>Разборы проектов, кейсы заказчиков и то, как устроена платформа изнутри.</p>
-        <ul class="lp-prerender__posts">
-          ${visibleBlogPosts().map(
-            (post) => `<li>
-            <a href="${escape(post.url)}">${escape(post.title)}</a>
-            <span class="lp-prerender__post-meta">${escape(post.category)} · <time datetime="${escape(post.date)}">${escape(post.dateLabel)}</time></span>
-          </li>`
-          ).join('\n          ')}
-        </ul>
-        <p><a href="${escape(BLOG_URL)}/">Перейти в блог</a></p>
-      </section>`
-
-// Вопросы — списком определений, а не заголовками: семь H3 подряд размывали
-// структуру документа, а поисковику вопросы и ответы отдаёт разметка FAQPage
-// ниже (issue #514). Так же размечен живой блок в src/pages/Home.tsx.
-const faqHtml = `
-      <section class="lp-prerender__group" aria-labelledby="lp-faq-title">
-        <h2 id="lp-faq-title">Частые вопросы</h2>
-        <dl>
-        ${HOME_FAQ
-          .map(
-            (item) => `<div class="lp-prerender__faq-item">
-          <dt>${escape(item.q)}</dt>
-          <dd>${escape(item.a)}${
-            item.link
-              ? `\n          <span class="lp-prerender__faq-link"><a href="${escape(item.link.href)}">${escape(item.link.text)}</a></span>`
-              : ''
-          }</dd>
-        </div>`
-          )
-          .join('\n        ')}
-        </dl>
-      </section>`
+  <section class="lp-prerender__group" aria-labelledby="lp-blog-title">
+    <h2 id="lp-blog-title">Свежее в блоге</h2>
+    <p>Разборы проектов, кейсы заказчиков и то, как устроена платформа изнутри.</p>
+    <ul class="lp-prerender__posts">
+      ${visibleBlogPosts().map(
+        (post) => `<li>
+        <a href="${escape(post.url)}">${escape(post.title)}</a>
+        <span class="lp-prerender__post-meta">${escape(post.category)} · <time datetime="${escape(post.date)}">${escape(post.dateLabel)}</time></span>
+      </li>`
+      ).join('\n      ')}
+    </ul>
+    <p><a href="${escape(BLOG_URL)}/">Перейти в блог</a></p>
+  </section>`
 
 // Ссылки на все страницы-решения — чтобы краулеры видели их в статичном
 // снапшоте главной, а не только после загрузки SPA (issue #436).
@@ -133,49 +97,14 @@ const useCaseLinksHtml = USE_CASES
   .map((u) => `<a href="/${u.slug}.html">${escape(u.badge.replace(/ на Интеграме$/, ''))}</a>`)
   .join(' ·\n      ')
 
-// H1 и подзаголовок — ДОСЛОВНО как в герое src/pages/Home.tsx (af.md, блок 1).
-// Снапшот — то, что видит краулер, поэтому расхождение здесь означает, что для
-// поиска у страницы другой H1, чем для людей (issue #495). Синхронность
-// проверяет tests/issue-495-home-seo.test.mjs.
-const H1 = 'Интеграм — российская платформа для автоматизации бизнеса, которая подстраивается под вас'
-// Подзаголовок-пояснение под H1 (python2node#1212).
-const SUBTITLE = 'Видите всё, что происходит в бизнесе, управляете сами и меняете систему без программистов'
-const LEAD =
-  'Из Excel-таблицы — рабочее веб-приложение за 45 минут. Реляционные данные, сотни тысяч записей, права доступа на уровне строк, локальное размещение в контуре заказчика. Автоматизация бизнес-процессов без программистов. В реестре отечественного ПО (запись №30872).'
-
-// Абзац SEO-подвала — тот же текст, что в секции 16 src/pages/Home.tsx (af.md, блок 14).
-const SEO_FOOTER =
-  'Интеграм — российская no-code платформа для создания внутренних бизнес-приложений и баз данных без программирования. Конвертация Excel в приложение за 45 минут: формы, отчёты, дашборды, права доступа на уровне строк. Замена Excel, Google Sheets и Airtable для корпоративных объёмов данных — сотни тысяч записей, реляционные связи, локальное размещение (on-premise). Автоматизация бизнес-процессов, CRM для B2B-продаж, система учёта данных, управление заявками и инцидентами, документооборот и маршрутизация согласования. Автоматическая генерация отчётов, парсинг Excel файлов, интеграция данных из разрозненных источников. Включён в реестр отечественного ПО (запись №30872). Аналог Airtable, аналог Trello, замена Excel для бизнеса. Пилотный проект за 2 недели. Облако от 0₽/мес, локальная лицензия 590 000₽/год.'
-
-// #823: выбор одного из трёх разделов сайта — на первом экране, как в
-// src/pages/Home.tsx (источник общий — src/data/siteSections.mjs).
-const routesHtml = `<nav class="lp-prerender__routes" aria-label="Выберите, что вам нужно">
-      <ul>
-        ${SITE_SECTIONS.map((s) => `<li><a href="/${s.slug}.html">${escape(s.choice)}</a> — ${escape(s.choiceNote)}</li>`).join('\n        ')}
-      </ul>
-    </nav>`
-
-const bodyHtml = `
-<article id="lp-prerender" itemscope itemtype="https://schema.org/SoftwareApplication">
-  <header>
-    <p class="lp-prerender__eyebrow">Автоматизация без программистов</p>
-    <h1 itemprop="name">${escape(H1)}</h1>
-    <p class="lp-prerender__subtitle">${escape(SUBTITLE)}</p>
-    <p class="lp-prerender__lead" itemprop="description">
-      ${escape(LEAD)}
-    </p>
-    ${routesHtml}
-  </header>
-  ${sectionsHtml}
-  ${faqHtml}
-  ${blogHtml}
-  <footer class="lp-prerender__footer">
-    <p class="lp-prerender__seo">${escape(SEO_FOOTER)}</p>
+const footerHtml = `<footer class="lp-prerender__footer">
     <p class="lp-prerender__registry">
       <span>В реестре отечественного ПО</span>
       <strong>Реестровая запись №30872</strong>
     </p>
     <nav class="lp-prerender__links" aria-label="Разделы сайта">
+      <a href="/avtomatizaciya-biznesa.html">Автоматизация бизнеса</a> ·
+      <a href="/razrabotchikam.html">Разработчикам</a> ·
       <a href="/excel-to-app.html">Загрузить Excel — получить приложение</a> ·
       <a href="/informatsionnaya-sistema.html">Что такое информационная система</a> ·
       <a href="/avtomatizaciya-biznesa-s-ii.html">Автоматизация бизнеса с ИИ</a> ·
@@ -189,47 +118,20 @@ const bodyHtml = `
       ${useCaseLinksHtml} ·
       <a href="/tokens.html">Токены — как считается стоимость</a>
     </nav>
-  </footer>
-</article>
+  </footer>`
+
+const bodyHtml = `
+<article id="lp-prerender">${adLandingBody(lp, { afterHero: routesHtml, beforeFooter: blogHtml, leadId: 'cta', footer: footerHtml })}</article>
 <style>
-  #lp-prerender { max-width: 64rem; margin: 0 auto; padding: 4rem 1rem 2rem;
-    font-family: ui-sans-serif, system-ui, sans-serif; color: #1e293b; }
-  #lp-prerender h1 { font-size: 2.4rem; line-height: 1.1; margin: 0.5rem 0 1rem; }
-  #lp-prerender h2 { font-size: 1.35rem; margin: 2.25rem 0 0.5rem; }
-  #lp-prerender p  { line-height: 1.6; margin: 0.5rem 0; }
-  #lp-prerender .lp-prerender__eyebrow { text-transform: uppercase; letter-spacing: 0.1em;
-    font-size: 0.72rem; color: #3b82f6; font-weight: 700; margin: 0; }
-  #lp-prerender .lp-prerender__lead { font-size: 1.1rem; color: #475569; max-width: 50rem; }
-  #lp-prerender .lp-prerender__case { margin: 1.25rem 0 0; padding: 0; max-width: 42rem; }
-  #lp-prerender .lp-prerender__case img { display: block; width: 100%; height: auto;
-    border: 1px solid #e2e8f0; border-radius: 0.75rem; }
-  #lp-prerender .lp-prerender__case figcaption { margin-top: 0.4rem; font-size: 0.9rem; color: #64748b; }
   #lp-prerender .lp-prerender__posts { margin: 0.75rem 0 0; padding: 0; list-style: none; }
-  #lp-prerender .lp-prerender__posts li { margin: 0.5rem 0; }
   #lp-prerender .lp-prerender__post-meta { display: block; font-size: 0.85rem; color: #64748b; }
-  #lp-prerender .lp-prerender__faq-item { margin: 1rem 0; }
-  #lp-prerender .lp-prerender__faq-item dt { font-size: 1.05rem; font-weight: 700; margin: 0 0 0.25rem; }
-  #lp-prerender .lp-prerender__faq-item dd { margin: 0; line-height: 1.6; }
-  #lp-prerender .lp-prerender__faq-link { display: block; margin-top: 0.35rem; font-size: 0.92rem; }
-  #lp-prerender a { color: #2563eb; }
   #lp-prerender .lp-prerender__footer { margin-top: 3rem; padding-top: 1.5rem;
     border-top: 1px solid #e2e8f0; font-size: 0.92rem; color: #475569; }
   #lp-prerender .lp-prerender__registry span,
   #lp-prerender .lp-prerender__registry strong { display: block; }
-  #lp-prerender .lp-prerender__registry span { font-weight: 600; color: #1e293b; }
-  #lp-prerender .lp-prerender__registry strong { margin-top: 0.15rem; font-weight: 600; }
   #lp-prerender .lp-prerender__links { line-height: 1.9; margin: 0.75rem 0 0; }
-  /* Dark colours follow the app theme (.dark on <html>, set synchronously by the
-     inline <head> script from localStorage) — NOT prefers-color-scheme. The body
-     background comes from the bundled CSS keyed on the same .dark class, so the
-     fallback text must use that signal too; otherwise a visitor who picked the
-     site's dark theme while the OS is light sees dark text on a dark background —
-     a black screen during loading (issue #325). */
-  .dark #lp-prerender { color: #e2e8f0; }
-  .dark #lp-prerender .lp-prerender__lead, .dark #lp-prerender .lp-prerender__footer { color: #94a3b8; }
-  .dark #lp-prerender .lp-prerender__registry span { color: #e2e8f0; }
-  .dark #lp-prerender a { color: #60a5fa; }
-  .dark #lp-prerender .lp-prerender__case img { border-color: #1e293b; }
+  /* Тёмная тема — по классу .dark на <html>, не по prefers-color-scheme (issue #325). */
+  .dark #lp-prerender .lp-prerender__footer { color: #94a3b8; }
 </style>`
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -324,7 +226,8 @@ const jsonLd = {
       '@type': 'FAQPage',
       '@id': `${SITE}/#faq`,
       inLanguage: 'ru',
-      mainEntity: HOME_FAQ.map((item) => ({
+      // #1157: на главной теперь FAQ лендинга (AD_FAQ) — разметка совпадает с видимым.
+      mainEntity: AD_FAQ.items.map((item) => ({
         '@type': 'Question',
         name: item.q,
         acceptedAnswer: { '@type': 'Answer', text: item.a },

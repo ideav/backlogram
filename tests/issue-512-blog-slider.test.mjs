@@ -56,9 +56,10 @@ test('в слайдере — свежие статьи с рабочими сс
 })
 
 test('слайдер подключён к главной и ведёт в блог по кнопке', () => {
-  const home = read('src/pages/Home.tsx')
-  assert.match(home, /import BlogSlider from '@\/components\/BlogSlider'/)
-  assert.match(home, /<BlogSlider \/>/)
+  // #1157: главная — AdLanding в режиме home, слайдер — после блоков лендинга.
+  const home = read('src/pages/AdLanding.tsx')
+  assert.match(home, /import BlogSlider from '\.\.\/components\/BlogSlider'/)
+  assert.match(home, /\{home && <><ClientLogos \/><BlogSlider \/><\/>\}/)
 
   const slider = read('src/components/BlogSlider.tsx')
   assert.match(slider, /import \{ BLOG_URL, visibleBlogPosts \} from '\.\.\/data\/blogPosts'/)
@@ -85,6 +86,7 @@ test('пререндер главной показывает статьи бло
   mkdirSync(resolve(work, 'dist'), { recursive: true })
   mkdirSync(resolve(work, 'scripts'), { recursive: true })
   cpSync(resolve(repo, 'scripts/lib/root-main.mjs'), resolve(work, 'scripts/lib/root-main.mjs'))
+  cpSync(resolve(repo, 'scripts/lib/ad-landing-html.mjs'), resolve(work, 'scripts/lib/ad-landing-html.mjs'))
   cpSync(resolve(repo, 'scripts/prerender-landing.mjs'), resolve(work, 'scripts/prerender-landing.mjs'))
   cpSync(resolve(repo, 'src/data'), resolve(work, 'src/data'), { recursive: true })
   writeFileSync(resolve(work, 'dist/index.html'), read('index.html'))

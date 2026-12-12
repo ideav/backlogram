@@ -11,32 +11,6 @@ function getHeroSection(source) {
   return match[0]
 }
 
-test('automation teaser span reveals the hero background without owning automatic shimmer', () => {
-  const heroSection = getHeroSection(homeSource)
-  const backgroundLayer = heroSection.match(/<div\b[\s\S]*?className="[^"]*\bhero-background-flicker\b[\s\S]*?>/)
-  const teaserBadge = heroSection.match(/<motion\.div\b[\s\S]*?className="[^"]*\bhero-teaser-badge\b[\s\S]*?>/)
-  const teaserSpan = heroSection.match(/<span\b[\s\S]*?>\s*Автоматизация без программистов\s*<\/span>/)
-
-  assert.ok(backgroundLayer, 'Expected the hero background layer to own the automatic flicker surface.')
-  assert.match(backgroundLayer[0], /data-active=\{isHeroTeaserActive \? 'true' : 'false'\}/)
-  assert.ok(teaserBadge, 'Expected a dedicated automation teaser pill.')
-  assert.match(teaserBadge[0], /data-active=\{isHeroTeaserActive \? 'true' : 'false'\}/)
-  assert.doesNotMatch(teaserBadge[0], /data-shimmer=/)
-  assert.ok(teaserSpan, 'Expected the automation teaser to remain a span')
-  assert.match(teaserSpan[0], /hero-teaser-trigger/)
-  assert.match(teaserSpan[0], /\bopacity-100\b/)
-  assert.match(teaserSpan[0], /data-active=\{isHeroTeaserActive \? 'true' : 'false'\}/)
-  assert.doesNotMatch(teaserSpan[0], /data-shimmer=/)
-  assert.match(teaserSpan[0], /onMouseEnter=\{\(\) => setIsHeroTeaserActive\(true\)\}/)
-  assert.match(teaserSpan[0], /onMouseLeave=\{\(\) => setIsHeroTeaserActive\(false\)\}/)
-
-  assert.match(
-    heroSection,
-    /isHeroTeaserActive \? 'opacity-\[0\.10\] dark:opacity-\[0\.20\]' : 'opacity-100'/,
-    'Hovering the teaser should fade the first block text to the background opacity.',
-  )
-  assert.match(heroSection, /transition-opacity duration-700 ease-in-out/)
-})
 
 test('hero background flicker is a slow light-blue cycle', () => {
   const backgroundRule = cssSource.match(/\.hero-background-flicker\s*\{[\s\S]*?\n[ ]*\}/)

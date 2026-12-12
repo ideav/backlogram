@@ -18,7 +18,8 @@ test('LeadForm отдаёт данные заявки в onSent', () => {
 
 test('лендинги пишут в журнал только на человеческой ветке', () => {
   const ad = read('src/pages/AdLanding.tsx')
-  assert.match(ad, /if \(human\) pushLedger\(`landing:\$\{lp\.slug\}`, lead\)/)
+  // #1157: тот же шаблон на главной пишет в журнал как 'home'.
+  assert.match(ad, /if \(human\) pushLedger\(home \? 'home' : `landing:\$\{lp\.slug\}`, lead\)/)
   const focus = read('src/pages/FocusLanding.tsx')
   assert.match(focus, /if \(human\) pushLedger\(`focus:\$\{focus\?\.id \?\? 'hub'\}`, lead\)/)
 })
