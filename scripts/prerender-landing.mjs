@@ -105,7 +105,7 @@ const footerHtml = `<footer class="lp-prerender__footer">
     <nav class="lp-prerender__links" aria-label="Разделы сайта">
       <a href="/avtomatizaciya-biznesa.html">Автоматизация бизнеса</a> ·
       <a href="/razrabotchikam.html">Разработчикам</a> ·
-      <a href="/excel-to-app.html">Загрузить Excel — получить приложение</a> ·
+      <a href="https://excel-to-app.ru/">Загрузить Excel — получить приложение</a> ·
       <a href="/informatsionnaya-sistema.html">Что такое информационная система</a> ·
       <a href="/avtomatizaciya-biznesa-s-ii.html">Автоматизация бизнеса с ИИ</a> ·
       <a href="/agent-platforms.html">Интеграм против low-code и ИИ-агентов</a> ·

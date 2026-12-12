@@ -32,7 +32,7 @@ if (!defined('INTAKE_CONFIRM_PAGE_LOADED')) {
 
     /** Адрес формы для «оставить заявку заново». */
     function intake_confirm_form_url(): string {
-        return (string) intake_config('INTAKE_CONFIRM_FORM_URL', 'https://ideav.ru/excel-to-app.html');
+        return (string) intake_config('INTAKE_CONFIRM_FORM_URL', 'https://excel-to-app.ru/#demo');
     }
 
     /** Отдать страницу и закончить запрос. */

@@ -450,7 +450,7 @@ export const SECTION = {
         { href: '/api.html#import', text: 'Импорт данных' },
         { href: '/api.html#schema-json', text: 'Схема одним вызовом' },
         { href: '/knowledge-base/30-universal-import-excel', text: 'Универсальный импорт из Excel' },
-        { href: '/excel-to-app.html', text: 'Приложение из Excel' },
+        { href: '/zamena-excel.html', text: 'Приложение из Excel' },
       ],
     },
     {

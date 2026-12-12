@@ -96,3 +96,24 @@ test('главная excel-to-app.ru — страница владельца: к
   assert.match(build, /'landing_cta',\{page:'home'/)
   assert.match(build, /writeFileSync\(indexPath, homeHtml, 'utf8'\)/)
 })
+
+test('#1161: форма заявки на главной excel-to-app.ru вместо блока «Ваши таблицы»', () => {
+  const entry = read('site-excel/src/home-order.tsx')
+  assert.match(entry, /import \{ OrderForm, type DemoFormat \} from '\.\/Landing'/)
+  assert.match(entry, /attachShadow\(\{ mode: 'open' \}\)/)
+  assert.match(entry, /@property/, 'начальные значения @property Tailwind продублированы для Shadow DOM')
+  assert.match(read('site-excel/src/Landing.tsx'), /^export function OrderForm\(/m)
+  assert.match(read('site-excel/vite.config.ts'), /'home-order': path\.resolve\(__dirname, 'src\/home-order\.tsx'\)/)
+  const build = read('scripts/prerender-site-excel.mjs')
+  assert.match(build, /const START_OPEN = '<section class="site-section final-section" id="start">'/)
+  assert.match(build, /\.replaceAll\('"https:\/\/ideav\.ru\/excel-to-app\.html"', '"#demo"'\)/)
+  // Старые якоря и CTA спутников (/?from=…) ведут к блокам новой страницы.
+  for (const k of ['ceny', 'keysy', 'praktikum', 'excel-form', 'razbor']) assert.match(build, new RegExp(`'?${k}'?: '`))
+})
+
+test('ideav.ru/excel-to-app.html: 301 на excel-to-app.ru, ссылок на неё не осталось', () => {
+  assert.match(read('public/.htaccess'), /RewriteRule \^excel-to-app\(\\\.html\)\?\/\?\$ https:\/\/excel-to-app\.ru\/ \[R=301,L\]/)
+  for (const f of ['src/data/nav.mjs', 'src/data/siteSections.mjs', 'src/data/services.mjs', 'src/data/adeptPath.mjs', 'src/pages/AgentPlatforms.tsx', 'src/pages/InformationSystem.tsx', 'src/pages/ExcelConstructor.tsx', 'public/sitemap.xml', 'public/llms.txt', 'blog-v2/src/pages/posts/[...slug].astro', 'blog-v2/src/components/Footer.astro']) {
+    assert.doesNotMatch(read(f).replace(/^\s*(\/\/|\*|#).*$/gm, ''), /ideav\.ru\/excel-to-app\.html|["'(]\/excel-to-app\.html/, f)
+  }
+})

@@ -596,13 +596,15 @@ export default function InformationSystem() {
               Загрузите Excel-таблицы — ИИ-агент Интеграма соберёт рабочую информационную систему с базой,
               правами и интерфейсами примерно за 45 минут.
             </p>
-            <Link
-              to="/excel-to-app.html#excel-form"
+            <a
+              href="https://excel-to-app.ru/#demo"
+              target="excel2app"
+              rel="noopener"
               className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-lg shadow-blue-600/20 transition-colors"
             >
               Загрузить Excel и получить систему
               <ArrowRight size={18} />
-            </Link>
+            </a>
           </div>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-slate-400 dark:text-slate-500">

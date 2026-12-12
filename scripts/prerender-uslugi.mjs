@@ -114,7 +114,7 @@ const bodyHtml = `
   </section>
   <footer class="us-prerender__footer">
     <p>
-      <a href="/excel-to-app.html">Из Excel — приложение</a> ·
+      <a href="https://excel-to-app.ru/">Из Excel — приложение</a> ·
       <a href="/tokens.html">Токены и облачные тарифы</a> ·
       <a href="/resheniya.html">Решения вместо Excel</a> ·
       <a href="/">На главную</a>

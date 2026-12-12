@@ -13,7 +13,7 @@ cta:
   eyebrow: 'ИИ собирает — платформа держит'
   title: 'Опишите задачу — ИИ-агент соберёт приложение на готовой базе с правами'
   text: 'Загрузите таблицы или опишите процесс парой фраз. Агент Интеграма построит таблицы, связи, формы и роли внутри платформы — без исходников, которые потом нужно хостить и латать.'
-  href: 'https://ideav.ru/excel-to-app.html#excel-form'
+  href: 'https://excel-to-app.ru/#demo'
   label: 'Попробовать на своих данных'
   secondaryHref: 'https://ideav.ru/blog/posts/pure-business-design-chistoe-biznes-proektirovanie/'
   secondaryLabel: 'Как работает агент'

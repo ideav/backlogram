@@ -178,7 +178,7 @@ const bodyHtml = `
   </section>
   <footer class="ap-prerender__footer">
     <p>
-      <a href="/excel-to-app.html#excel-form">Загрузить Excel и получить приложение</a> ·
+      <a href="https://excel-to-app.ru/#demo">Загрузить Excel и получить приложение</a> ·
       <a href="/">На главную</a> ·
       <a href="/knowledge-base.html">База знаний</a>
     </p>
@@ -262,8 +262,7 @@ const jsonLd = {
       '@id': `${canonical}#breadcrumb`,
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Интеграм', item: `${SITE}/` },
-        { '@type': 'ListItem', position: 2, name: 'Из Excel — приложение', item: `${SITE}/excel-to-app.html` },
-        { '@type': 'ListItem', position: 3, name: 'ИИ-агент собирает приложение', item: canonical },
+        { '@type': 'ListItem', position: 2, name: 'ИИ-агент собирает приложение', item: canonical },
       ],
     },
   ],

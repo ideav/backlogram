@@ -197,7 +197,7 @@ const bodyHtml = `
 
   <footer class="is-prerender__footer">
     <p>
-      <a href="/excel-to-app.html#excel-form">Загрузить Excel и получить систему</a> ·
+      <a href="https://excel-to-app.ru/#demo">Загрузить Excel и получить систему</a> ·
       <a href="/knowledge-base/22-information-system-constructor.html">Как собрать ИС на Интеграме</a> ·
       <a href="/">На главную</a> ·
       <a href="/knowledge-base.html">База знаний</a> ·

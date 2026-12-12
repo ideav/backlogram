@@ -13,7 +13,7 @@ cta:
   eyebrow: 'Ещё нет базы?'
   title: 'Соберите базу из своей таблицы и подключите к ней агента'
   text: 'Загрузите Excel или CSV и опишите задачу парой фраз. ИИ-агент соберёт приложение за 15–45 минут, а подключить к нему ассистента по MCP можно сразу после этого.'
-  href: 'https://ideav.ru/excel-to-app.html#excel-form'
+  href: 'https://excel-to-app.ru/#demo'
   label: 'Собрать приложение'
   secondaryHref: 'https://ideav.ru/knowledge-base/26-mcp-server-explained.html'
   secondaryLabel: 'MCP-сервер простыми словами'

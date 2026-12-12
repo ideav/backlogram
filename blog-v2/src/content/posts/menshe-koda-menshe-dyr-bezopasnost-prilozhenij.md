@@ -15,7 +15,7 @@ cta:
   eyebrow: 'Приложение без своего кода'
   title: 'Соберём ваше приложение из таблицы — без единой строки кода'
   text: 'Загрузите Excel или CSV и опишите процесс парой фраз. ИИ-агент Интеграма соберёт базу со связями, ролями и правами — внутри ядра, без нового кода на сервере. Посмотреть на свои данные можно бесплатно.'
-  href: 'https://ideav.ru/excel-to-app.html#excel-form'
+  href: 'https://excel-to-app.ru/#demo'
   label: 'Загрузить таблицу'
   secondaryHref: 'https://ideav.ru/knowledge-base/05-access-rights.html'
   secondaryLabel: 'Как устроены права доступа'

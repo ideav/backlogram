@@ -519,7 +519,7 @@ for (const article of knowledgeBaseArticles) {
   const ctaHtml = `<aside class="kb-article__cta">
     <h2>Из вашего Excel — рабочее приложение</h2>
     <p>Пришлите таблицу — получите веб-приложение с формами, правами доступа и отчётами примерно за 45 минут. Без программистов, 1С и долгого внедрения.</p>
-    <a class="kb-article__cta-btn" href="/excel-to-app.html">Загрузите Excel — получите приложение →</a>
+    <a class="kb-article__cta-btn" href="https://excel-to-app.ru/">Загрузите Excel — получите приложение →</a>
   </aside>`
 
   const articleBody = `

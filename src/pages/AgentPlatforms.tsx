@@ -252,7 +252,6 @@ export default function AgentPlatforms() {
           <Breadcrumbs
             items={[
               { name: 'Интеграм', to: '/' },
-              { name: 'Из Excel — приложение', to: '/excel-to-app.html' },
               { name: 'ИИ-агент собирает приложение', to: '/agent-platforms.html' },
             ]}
           />
@@ -585,13 +584,15 @@ export default function AgentPlatforms() {
             <p className="text-slate-600 dark:text-slate-300 mb-6 max-w-xl mx-auto">
               Загрузите свои Excel-таблицы — агент соберёт работающее приложение примерно за 45 минут.
             </p>
-            <Link
-              to="/excel-to-app.html#excel-form"
+            <a
+              href="https://excel-to-app.ru/#demo"
+              target="excel2app"
+              rel="noopener"
               className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-lg shadow-blue-600/20 transition-colors"
             >
               Загрузить Excel и получить приложение
               <ArrowRight size={18} />
-            </Link>
+            </a>
           </div>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-slate-400 dark:text-slate-500">

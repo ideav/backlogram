@@ -42,7 +42,8 @@ export const SERVICES = [
     priceFrom: false,
     unit: '₽',
     term: 'несколько дней',
-    url: '/excel-to-app.html#razbor',
+    // #1157: прежний якорь /excel-to-app.html#razbor — страница ушла на excel-to-app.ru.
+    url: '/avtomatizaciya-biznesa.html#zayavka',
     cta: 'Обсудить разбор',
     features: [
       'Демонстрация приложения из вашего Excel — бесплатно',
@@ -210,7 +211,7 @@ export function offerPath(service) {
 export const ORDER_STEPS = [
   {
     h: 'Оставьте заявку',
-    p: 'Разбор процесса начинается с бесплатной демонстрации приложения из вашего Excel-файла на /excel-to-app.html. По любой услуге — заявка через форму на главной, Telegram @qdmadept, почту abc@integram.io или телефон +7 (995) 506-01-67.',
+    p: 'Разбор процесса начинается с бесплатной демонстрации приложения из вашего Excel-файла на excel-to-app.ru. По любой услуге — заявка через форму на главной, Telegram @qdmadept, почту abc@integram.io или телефон +7 (995) 506-01-67.',
   },
   {
     h: 'Договор и счёт для юрлиц',

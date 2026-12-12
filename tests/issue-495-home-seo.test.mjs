@@ -179,6 +179,6 @@ test('ключевые блоки ведут на свою посадочную'
   }
 
   // Ссылки перелинковки видны и краулеру — то есть попали в снапшот.
-  assert.ok(out.includes('href="/excel-to-app.html"'))
+  assert.ok(out.includes('href="https://excel-to-app.ru/"')) // #1157
   assert.ok(out.includes('href="/knowledge-base.html"'), 'ссылки подвала не попали в снапшот')
 })

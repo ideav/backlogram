@@ -13,7 +13,7 @@ cta:
   eyebrow: 'Пилот за час, а не за квартал'
   title: 'Проверьте идею на своих данных, прежде чем вкладываться'
   text: 'Загрузите таблицы Excel или CSV и опишите задачу парой фраз. ИИ-агент соберёт приложение с вашими данными за 15–45 минут вместе с вашей проверкой. Не подошло — закрываете пилот, ничего не потеряв.'
-  href: 'https://ideav.ru/excel-to-app.html#excel-form'
+  href: 'https://excel-to-app.ru/#demo'
   label: 'Собрать пилот'
   secondaryHref: 'https://ideav.ru/ii-agenty-dlya-biznesa.html'
   secondaryLabel: 'ИИ-агенты в Интеграме'

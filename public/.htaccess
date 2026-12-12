@@ -35,6 +35,11 @@ DirectoryIndex index.html
   RewriteCond %{HTTP:X-Forwarded-Proto} !https
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
+  # #1157: загрузка Excel переехала на excel-to-app.ru (форма на главной) —
+  # старые ссылки и закладки ideav.ru/excel-to-app.html уходят туда; строка
+  # запроса (utm) сохраняется, #якорь браузер переносит сам.
+  RewriteRule ^excel-to-app(\.html)?/?$ https://excel-to-app.ru/ [R=301,L]
+
   # /privacy → /privacy.html (issue #542). Ссылка «обработку персональных
   # данных» в галочке согласия под формами исторически вела на безрасширенный
   # /privacy. Такого файла в вебруте нет, поэтому front controller ниже отдавал
