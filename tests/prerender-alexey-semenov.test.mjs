@@ -88,7 +88,7 @@ test('the page carries the contacts — that is the whole reason it exists (#553
   const out = readFileSync(resolve(work, 'dist/alexey-semenov.html'), 'utf8')
 
   assert.match(out, /href="https:\/\/t\.me\/qdmadept"/, 'Telegram contact must be present')
-  assert.match(out, /href="mailto:abc@integram\.io"/, 'email contact must be present')
+  assert.match(out, /href="mailto:welcome@ideav\.ru"/, 'email contact must be present')
   assert.match(out, /href="tel:\+79955060167"/, 'phone contact must be present')
 
   // Разметка Person — ею площадка и поисковик отличают персональную страницу от лендинга.
@@ -98,7 +98,7 @@ test('the page carries the contacts — that is the whole reason it exists (#553
 
   // Те же контакты обязаны быть и в React-версии страницы, иначе снимок и приложение разойдутся.
   assert.match(pageSrc, /qdmadept/)
-  assert.match(pageSrc, /abc@integram\.io/)
+  assert.match(pageSrc, /welcome@ideav\.ru/)
   assert.match(pageSrc, /\+79955060167/)
 })
 

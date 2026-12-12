@@ -103,7 +103,7 @@ if (!defined('INTAKE_MAIL_LOADED')) {
     /**
      * Кому слать письмо оператору (issue #1050): адреса из $list через запятую
      * плюс дубль INTAKE_MAIL_DUPLICATE_TO (по умолчанию drynny@mail.ru) —
-     * ящик abc@integram.io не читают. Дубль добавляется поверх живых конфигов,
+     * второй ящик оператора (#1050). Дубль добавляется поверх живых конфигов,
      * где LEAD_MAIL_TO/ORDER_EMAIL_TO заданы одним адресом. Значение «off»
      * (любой не-адрес) дубль выключает. Не-адреса отбрасываются, повторы схлопываются.
      *
@@ -182,8 +182,8 @@ if (!defined('INTAKE_MAIL_LOADED')) {
     function intake_mail_build(string $subject, array $opts = []): array {
         $from     = intake_mail_header_value((string) ($opts['from']      ?? intake_config('INTAKE_MAIL_FROM', 'welcome@ideav.ru')));
         $fromName = intake_mail_header_value((string) ($opts['from_name'] ?? intake_config('INTAKE_MAIL_FROM_NAME', 'Интеграм')));
-        // Ответ клиента — на оба ящика оператора (issue #1050): abc@integram.io не читают.
-        $replyTo  = intake_mail_header_value((string) ($opts['reply_to']  ?? intake_config('INTAKE_MAIL_REPLY_TO', 'abc@integram.io, drynny@mail.ru')));
+        // Ответ клиента — на оба ящика оператора (issue #1050), адреса с #1171.
+        $replyTo  = intake_mail_header_value((string) ($opts['reply_to']  ?? intake_config('INTAKE_MAIL_REPLY_TO', 'welcome@ideav.ru, drynny@mail.ru')));
         $bcc      = intake_mail_header_value((string) ($opts['bcc']       ?? intake_config('INTAKE_MAIL_BCC', '')));
 
         $headers = [];
@@ -411,7 +411,7 @@ TEXT;
 {{вилка_разработки}}, включая эти деньги за разбор).
 
 Если что-то поправить в демо или обсудить разбор — ответьте на это письмо или
-напишите нам в Telegram: @qdmadept, либо на почту abc@integram.io.
+напишите нам в Telegram: @qdmadept, либо на почту welcome@ideav.ru.
 
 С уважением,
 команда Интеграм
@@ -446,7 +446,7 @@ TEXT;
     function intake_alert_recipient(): string {
         return (string) intake_config(
             'INTAKE_ALERT_TO',
-            (string) intake_config('INTAKE_MAIL_REPLY_TO', 'abc@integram.io')
+            (string) intake_config('INTAKE_MAIL_REPLY_TO', 'welcome@ideav.ru')
         );
     }
 

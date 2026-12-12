@@ -114,8 +114,8 @@ export function Footer() {
                 </a>
               </li>
               <li>
-                <a href="mailto:abc@integram.io" className="flex items-center gap-3 text-slate-500 dark:text-slate-400 hover:text-blue-500 dark:hover:text-blue-400 text-sm transition-colors">
-                  <Mail size={16} /> abc@integram.io
+                <a href="mailto:welcome@ideav.ru" className="flex items-center gap-3 text-slate-500 dark:text-slate-400 hover:text-blue-500 dark:hover:text-blue-400 text-sm transition-colors">
+                  <Mail size={16} /> welcome@ideav.ru
                 </a>
               </li>
               <li>

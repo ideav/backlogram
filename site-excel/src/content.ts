@@ -13,7 +13,7 @@
  */
 
 export const TELEGRAM_BOT_URL = 'https://t.me/Integrammbot'
-export const CONTACT_EMAIL = 'abc@integram.io'
+export const CONTACT_EMAIL = 'welcome@ideav.ru'
 // Живые контакты компании — те же, что на ideav.ru (issue #5091). Пункт меню
 // «Контакты» (#5085) ведёт в подвал, и там должны быть сами контакты, а не
 // только юридическая справка оператора.

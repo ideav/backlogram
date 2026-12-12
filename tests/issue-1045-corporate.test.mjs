@@ -106,8 +106,8 @@ test('lead-mail.php: копия заявки и на drynny@mail.ru (#1050)', { 
     return JSON.parse(r.stdout).sent
   }
   // Живой конфиг задаёт LEAD_MAIL_TO одним адресом — дубль всё равно уходит.
-  const sent = run({ LEAD_MAIL_TO: 'abc@integram.io' })
-  assert.deepEqual(sent.slice(0, 2).map((m) => m.to), ['abc@integram.io', 'drynny@mail.ru'])
+  const sent = run({ LEAD_MAIL_TO: 'welcome@ideav.ru' })
+  assert.deepEqual(sent.slice(0, 2).map((m) => m.to), ['welcome@ideav.ru', 'drynny@mail.ru'])
   assert.match(sent[1].headers, /Reply-To: anna@example.com/)
   // Список через запятую, повтор дубля не плодит второе письмо.
   const list = run({ LEAD_MAIL_TO: 'sales@example.org, DRYNNY@mail.ru' })
@@ -116,7 +116,7 @@ test('lead-mail.php: копия заявки и на drynny@mail.ru (#1050)', { 
 })
 
 test('Reply-To писем клиентам по умолчанию — оба ящика (#1050)', () => {
-  assert.ok(read('public/intake-mail.php').includes("'INTAKE_MAIL_REPLY_TO', 'abc@integram.io, drynny@mail.ru'"))
+  assert.ok(read('public/intake-mail.php').includes("'INTAKE_MAIL_REPLY_TO', 'welcome@ideav.ru, drynny@mail.ru'"))
 })
 
 test('order.php лендингов: ORDER_EMAIL_TO + дубль drynny@mail.ru (#1050)', () => {

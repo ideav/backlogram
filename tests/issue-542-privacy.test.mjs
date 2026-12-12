@@ -128,7 +128,7 @@ test('prerender-privacy пишет crawlable dist/privacy.html с текстом
   assert.match(out, /ИНН: 9716002710/)
   assert.match(out, /Отзыв согласия/)
   assert.match(out, /Права Пользователя/)
-  assert.match(out, /abc@integram\.io/)
+  assert.match(out, /welcome@ideav\.ru/)
 })
 
 test('prerender-privacy не трогает dist/index.html', () => {

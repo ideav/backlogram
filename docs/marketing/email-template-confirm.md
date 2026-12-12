@@ -18,7 +18,7 @@
 ## Как отправлять
 
 - **Тема:** `Подтвердите заявку — и мы начнём собирать приложение`
-- **From:** `Интеграм <welcome@ideav.ru>` · **Reply-To:** `abc@integram.io`
+- **From:** `Интеграм <welcome@ideav.ru>` · **Reply-To:** `welcome@ideav.ru`
 - Клиента — в `To`, себя — в `Bcc` (`INTAKE_MAIL_BCC`, контроль отправки).
 - UTF-8, `Content-Transfer-Encoding: 8bit`; тема MIME-кодируется
   (`=?UTF-8?B?…?=`), иначе кириллица в теме бьётся.

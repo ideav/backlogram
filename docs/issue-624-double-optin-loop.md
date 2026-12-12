@@ -152,7 +152,7 @@ curl -sS -X POST https://ideav.ru/excel-to-app-build.php \
 | `INTAKE_QUEUE_KEEP_DELIVERED` | `2592000` | Сколько держать доставленные заявки, сек. |
 | `INTAKE_MAIL_FROM` | `welcome@ideav.ru` | Отправитель. Только домен с SPF/DKIM/DMARC. |
 | `INTAKE_MAIL_FROM_NAME` | `Интеграм` | Отображаемое имя (MIME-кодируется). |
-| `INTAKE_MAIL_REPLY_TO` | `abc@integram.io` | Адрес для ответа. |
+| `INTAKE_MAIL_REPLY_TO` | `welcome@ideav.ru` | Адрес для ответа. |
 | `INTAKE_MAIL_BCC` | — | Копия себе, контроль отправки. |
 | `INTAKE_MAIL_TRANSPORT` | `mail` | `mail` или `file` — сухой прогон без отправки. |
 | `INTAKE_MAIL_FILE` | — | Куда писать письма при `transport=file`. |

@@ -31,7 +31,7 @@ export const PRIVACY_OPERATOR = {
   name: 'Акционерное общество «Интеграм» (АО «Интеграм»)',
   inn: '9716002710',
   ogrn: '1247700757590',
-  email: 'abc@integram.io',
+  email: 'welcome@ideav.ru',
   phone: '+7 (995) 506-01-67',
   phoneHref: '+79955060167',
   site: 'https://ideav.ru',
