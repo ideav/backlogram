@@ -21,7 +21,7 @@ test('порог описания задачи один на форме и в or
 
 test('order.php режет короткое описание без файлов, разбор не трогает', () => {
   // copy (issue #790) освобождён от описания: у заявки на копию есть шаблон.
-  assert.match(orderPhp, /!in_array\(\$kind, \['razbor', 'copy'\], true\) && !\$attachments && mb_strlen\(\$task\) < \d+/)
+  assert.match(orderPhp, /!in_array\(\$kind, \['razbor', 'copy', 'buy'\], true\) && !\$attachments && mb_strlen\(\$task\) < \d+/)
 })
 
 test('«работа иксель» короче порога', () => {
@@ -48,6 +48,6 @@ test('минус-слова дописываются к живым, правки
 })
 
 test('в поле задачи — пример-подсказка', () => {
-  assert.match(landing, /placeholder=\{kind === 'razbor' \? undefined : TASK_PLACEHOLDER\}/)
+  assert.match(landing, /placeholder=\{kind === 'razbor' \|\| kind === 'buy' \? undefined : TASK_PLACEHOLDER\}/)
   assert.ok((content.match(/TASK_PLACEHOLDER =\s*'([^']+)'/)?.[1] ?? '').length >= minChars)
 })

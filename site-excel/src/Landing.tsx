@@ -273,7 +273,7 @@ export function OrderForm({
   onFormat,
   onSent,
 }: {
-  kind: 'demo' | 'razbor' | 'express'
+  kind: 'demo' | 'razbor' | 'express' | 'buy'
   title: string
   sub: string
   submitLabel: string
@@ -328,7 +328,7 @@ export function OrderForm({
     for (const f of files) data.append('files[]', f, f.name)
     // «работа иксель» проходила обязательное поле и квалифицировалась только
     // звонком (issue #763). Без файлов просим описать задачу по-человечески.
-    if (kind !== 'razbor' && files.length === 0 && String(data.get('task') ?? '').trim().length < MIN_TASK_CHARS) {
+    if (kind !== 'razbor' && kind !== 'buy' && files.length === 0 && String(data.get('task') ?? '').trim().length < MIN_TASK_CHARS) {
       reachGoal(GOALS.leadShort, { kind, page: source.page || 'main' })
       setError(TASK_TOO_SHORT)
       return
@@ -469,13 +469,13 @@ export function OrderForm({
           <span className="text-sm font-medium text-slate-700">{taskLabel}</span>
           <textarea
             name="task"
-            required
+            required={kind !== 'buy'}
             rows={4}
             maxLength={5000}
-            placeholder={kind === 'razbor' ? undefined : TASK_PLACEHOLDER}
+            placeholder={kind === 'razbor' || kind === 'buy' ? undefined : TASK_PLACEHOLDER}
             className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
-          {kind !== 'razbor' && (
+          {kind !== 'razbor' && kind !== 'buy' && (
             <span className="mt-1 block text-xs text-slate-500">
               Пара предложений: что сейчас ведёте в Excel, кто с этим работает и что должно получиться.
             </span>

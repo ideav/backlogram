@@ -25,6 +25,14 @@ header('Content-Type: application/json');
 
 // Telegram sendMessage
 if (strpos($path, '/sendMessage') !== false) {
+    // Лендинг шлёт multipart — raw body пуст; текст пишем отдельной записью (#1180).
+    if ($logFile && isset($_POST['text'])) {
+        file_put_contents(
+            $logFile,
+            json_encode(['method' => $method, 'path' => '/mock-text', 'text' => $_POST['text']]) . "\n",
+            FILE_APPEND | LOCK_EX
+        );
+    }
     echo json_encode(['ok' => true, 'result' => ['message_id' => 1]]);
     exit;
 }

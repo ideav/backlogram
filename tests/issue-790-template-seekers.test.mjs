@@ -139,7 +139,7 @@ test('уточнения короче лимита Директа', () => {
 
 test('order.php принимает kind=copy с шаблоном и ролью', () => {
   const order = read('../site-excel/public/order.php')
-  assert.ok(order.includes(`['demo', 'express', 'copy']`), 'kind=copy в белом списке')
+  assert.ok(order.includes(`['demo', 'express', 'copy', 'buy']`), 'kind=copy в белом списке')
   assert.ok(order.includes("$data['tpl']"), 'шаблон разбирается из заявки')
   assert.ok(order.includes("$data['who']"), 'роль разбирается из заявки')
   assert.ok(order.includes("'copy'    => 'Заявка на копию шаблона"), 'свой subject уведомления')

@@ -39,8 +39,10 @@ export function Header() {
   const navLinks = headerNavLinks
   const moreLinks = headerMoreLinks
 
+  // #1180: сплошной белый фон — полупрозрачный поверх тёмного первого экрана
+  // главной давал серую мутную полосу; пункты меню темнее для контраста.
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md transition-colors duration-300">
+    <header className="fixed top-0 left-0 right-0 z-50 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/90 shadow-sm shadow-slate-900/5 backdrop-blur-md transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* gap-6 держит зазор между логотипом и меню: на 1024 px они сходились
             вплотную и «ИНТЕГРАМ» слипался с первым пунктом (issue #559, п. 5). */}
@@ -61,7 +63,7 @@ export function Header() {
                 key={link.name}
                 href={link.href}
                 {...externalLinkAttrs(link)}
-                className={`${link.wideOnly ? 'hidden xl:inline' : ''} whitespace-nowrap text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-blue-500 dark:hover:text-blue-400 transition-colors`}
+                className={`${link.wideOnly ? 'hidden xl:inline' : ''} whitespace-nowrap text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors`}
               >
                 {link.name}
               </a>
@@ -72,7 +74,7 @@ export function Header() {
               <button
                 type="button"
                 aria-haspopup="true"
-                className="flex items-center gap-1 text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-blue-500 dark:hover:text-blue-400 group-focus-within:text-blue-500 dark:group-focus-within:text-blue-400 transition-colors"
+                className="flex items-center gap-1 text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 group-focus-within:text-blue-500 dark:group-focus-within:text-blue-400 transition-colors"
               >
                 Ещё
                 <ChevronDown
@@ -100,7 +102,7 @@ export function Header() {
             <button
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему'}
-              className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-blue-500 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
+              className="p-2 rounded-lg text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
             >
               {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
             </button>
@@ -119,7 +121,7 @@ export function Header() {
             <button
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему'}
-              className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-blue-500 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
+              className="p-2 rounded-lg text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
             >
               {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
             </button>

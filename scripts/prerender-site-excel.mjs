@@ -208,6 +208,7 @@ const OLD_ANCHORS = { ceny: 'prices', price: 'prices', keysy: 'examples', 'kak-p
 // При приходе (load) — мгновенно: плавная прокрутка через всю страницу к форме
 // тянется секунды, а картинки выше ещё сдвигают цель — второй проход её поправляет.
 const homeAnchors = `<script>(function(){var M=${JSON.stringify(OLD_ANCHORS)};function go(b){var h=location.hash.slice(1),t=M[h]||(!h&&/[?&]from=/.test(location.search)?'demo':null),el=t&&document.getElementById(t);if(el)el.scrollIntoView({behavior:b||'smooth'})}addEventListener('load',function(){go('instant');setTimeout(function(){go('instant')},400)});addEventListener('hashchange',function(){go()})})()</script>`
+const planCss = '<style>.xf-plan-actions{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px}.price-card .xf-plan-actions .btn{margin-top:0}@media(max-width:420px){.xf-plan-actions{grid-template-columns:1fr}}</style>'
 const homeHead = [
   `<link rel="canonical" href="${escapeAttr(CANONICAL)}" />`,
   `<link rel="icon" href="${BASE}favicon.ico" />`,
@@ -215,6 +216,7 @@ const homeHead = [
   metrikaBlock,
   homeGoal,
   homeAnchors,
+  planCss,
   `<script type="module" crossorigin src="${BASE}assets/${homeOrderJs}"></script>`,
 ].filter(Boolean).join('\n')
 if (!homeSrc.includes('</head>') || !homeSrc.includes('</body>')) {
@@ -234,7 +236,29 @@ if (!OWNER_FOOTER.test(homeSrc)) {
   console.error('site-excel/home/index.html: нет <footer class="site-footer"> — некуда поставить подвал (#1169)')
   process.exit(1)
 }
-const homeHtml = (homeSrc.slice(0, startAt) + homeOrderSection + homeSrc.slice(startEnd))
+// #1180: кнопки карточек «Сколько стоит» вели только в телеграм, а он есть не у всех.
+// «Забрать приложение» — две кнопки: заявка через форму и телеграм; «Запуск с нашей
+// командой» — форма. Кнопка формы — ссылка на #demo с data-plan: home-order.tsx по
+// клику переключает форму на заявку этой карточки (kind=buy), простая #demo — обратно.
+const PLAN_CARDS = [
+  {
+    re: /<a class="btn secondary" href="https:\/\/t\.me\/qdmadept">Получить приложение (<svg[\s\S]*?<\/svg>)<\/a>/,
+    html: (arrow) => `<div class="xf-plan-actions"><a class="btn primary" href="#demo" data-plan="app">Оставить заявку ${arrow}</a><a class="btn secondary" href="${escapeAttr(CONTACT_TELEGRAM_URL)}" target="_blank" rel="noopener noreferrer">Написать в Telegram</a></div>`,
+  },
+  {
+    re: /<a class="btn primary" href="https:\/\/t\.me\/qdmadept">Запустить с командой (<svg[\s\S]*?<\/svg>)<\/a>/,
+    html: (arrow) => `<a class="btn primary" href="#demo" data-plan="team">Запустить с командой ${arrow}</a>`,
+  },
+]
+let homeBody = homeSrc.slice(0, startAt) + homeOrderSection + homeSrc.slice(startEnd)
+for (const card of PLAN_CARDS) {
+  if (!card.re.test(homeBody)) {
+    console.error(`site-excel/home/index.html: нет кнопки карточки цен ${card.re} — некуда поставить форму (#1180)`)
+    process.exit(1)
+  }
+  homeBody = homeBody.replace(card.re, (_, arrow) => card.html(arrow))
+}
+const homeHtml = homeBody
   .replace(OWNER_FOOTER, () => homeFooter)
   .replaceAll('"/img/home/', `"${BASE}img/home/`)
   .replaceAll('"https://ideav.ru/excel-to-app.html"', '"#demo"')
