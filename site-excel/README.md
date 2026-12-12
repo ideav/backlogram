@@ -124,7 +124,7 @@ npm run og-excel                                           # перерисов�
 
 ```bash
 grep -c "<h1" dist-excel/index.html                # 1 — снимок на месте
-grep -o "ПЕТФУД\|Производство заказчика\|XCOM\|Спортзания" dist-excel/index.html | sort -u | wc -l   # 4
+grep -o "ПЕТФУД\|Производство заказчика\|XCOM\|Поколение" dist-excel/index.html | sort -u | wc -l   # 4
 ls dist-excel/keysy/*/index.html dist-excel/sravnenie-power-apps/index.html        # 5 страниц
 ```
 
