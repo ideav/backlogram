@@ -172,14 +172,16 @@ if (!homeOrderJs) {
   console.error('dist-excel/assets: нет home-order-*.js — форме на главной нечего монтировать')
   process.exit(1)
 }
-const homeOrderSection = `<section class="site-section" id="demo" style="scroll-margin-top:72px"><div class="site-container">
+const homeOrderSection = `<section class="site-section" id="demo"><div class="site-container">
 <div id="order-app"></div>
 <noscript><p>Форма заявки работает с включённым JavaScript. Пришлите файл <a href="https://t.me/Integrammbot">в телеграм-бот</a> — соберём приложение бесплатно.</p></noscript>
 </div></section>`
 // Старые адреса прежней главной: якоря спутников (/#ceny, /#keysy…) и CTA
 // спутников (/?from=<slug>) ведут к соответствующему блоку новой страницы.
 const OLD_ANCHORS = { ceny: 'prices', price: 'prices', keysy: 'examples', 'kak-proishodit': 'how', voprosy: 'security', kontakty: 'demo', praktikum: 'demo', zayavka: 'demo', 'excel-form': 'demo', razbor: 'demo', start: 'demo' }
-const homeAnchors = `<script>(function(){var M=${JSON.stringify(OLD_ANCHORS)};function go(){var h=location.hash.slice(1),t=M[h]||(!h&&/[?&]from=/.test(location.search)?'demo':null),el=t&&document.getElementById(t);if(el)el.scrollIntoView()}addEventListener('load',go);addEventListener('hashchange',go)})()</script>`
+// При приходе (load) — мгновенно: плавная прокрутка через всю страницу к форме
+// тянется секунды, а картинки выше ещё сдвигают цель — второй проход её поправляет.
+const homeAnchors = `<script>(function(){var M=${JSON.stringify(OLD_ANCHORS)};function go(b){var h=location.hash.slice(1),t=M[h]||(!h&&/[?&]from=/.test(location.search)?'demo':null),el=t&&document.getElementById(t);if(el)el.scrollIntoView({behavior:b||'smooth'})}addEventListener('load',function(){go('instant');setTimeout(function(){go('instant')},400)});addEventListener('hashchange',function(){go()})})()</script>`
 const homeHead = [
   `<link rel="canonical" href="${escapeAttr(CANONICAL)}" />`,
   `<link rel="icon" href="${BASE}favicon.ico" />`,
