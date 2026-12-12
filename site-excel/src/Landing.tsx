@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   MessageSquare,
   Paperclip,
+  Send,
   Server,
   ShieldCheck,
   Sparkles,
@@ -272,6 +273,7 @@ export function OrderForm({
   format,
   onFormat,
   onSent,
+  quickTelegram,
 }: {
   kind: 'demo' | 'razbor' | 'express' | 'buy'
   title: string
@@ -285,6 +287,11 @@ export function OrderForm({
   format?: DemoFormat
   onFormat?: (format: DemoFormat) => void
   onSent?: () => void
+  /**
+   * #1182: над полями — быстрый путь «файл в телеграм-бот», ниже разделитель
+   * «или заполните форму». Форма открыта сразу: телеграм есть не у всех.
+   */
+  quickTelegram?: boolean
 }) {
   const [sent, setSent] = useState(false)
   // Адрес ждёт подтверждения по ссылке из письма (issue #624): заявка принята,
@@ -406,7 +413,33 @@ export function OrderForm({
       <h3 className="text-xl font-bold">{title}</h3>
       <p className="mt-2 text-slate-600">{sub}</p>
 
-      <div className="mt-6 space-y-4">
+      {quickTelegram && (
+        <div data-quick-telegram className="mt-6">
+          <a
+            href={TELEGRAM_BOT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => reachGoal(GOALS.telegramChoice, { page: landingSource().page || 'main' })}
+            className="flex items-center gap-4 rounded-2xl bg-[#229ED9] hover:bg-[#1c8cc2] px-5 py-4 text-white shadow-lg shadow-sky-500/20 transition-colors"
+          >
+            <Send size={26} className="shrink-0" />
+            <span className="min-w-0">
+              <span className="block font-bold text-lg leading-tight">Отправить Excel в Telegram</span>
+              <span className="block text-sm text-white/85 mt-0.5">
+                Файл и пара слов о задаче в чат @Integrammbot — без полей и галочек
+              </span>
+            </span>
+            <ArrowRight size={20} className="ml-auto shrink-0" />
+          </a>
+          <div className="mt-6 flex items-center gap-3 text-sm text-slate-500" role="separator">
+            <span className="h-px flex-1 bg-slate-200" />
+            <span>или заполните форму — телеграм не нужен</span>
+            <span className="h-px flex-1 bg-slate-200" />
+          </div>
+        </div>
+      )}
+
+      <div className={quickTelegram ? 'mt-4 space-y-4' : 'mt-6 space-y-4'}>
         {format && onFormat && (
           <fieldset>
             <legend className="text-sm font-medium text-slate-700">Что вам удобнее</legend>
@@ -942,25 +975,14 @@ export default function Landing() {
               <OrderForm
                 kind="demo"
                 title="Пришлите Excel — получите приложение"
-                sub="Демонстрация бесплатна. Приложите файлы и опишите задачу своими словами — как надиктовали бы коллеге."
+                sub="Демонстрация бесплатна. Выберите, как удобнее прислать файл."
                 submitLabel="Отправить на демонстрацию"
                 withFiles
                 taskLabel="Что за процесс и что должно получиться"
                 format={format}
                 onFormat={setFormat}
+                quickTelegram
               />
-              <p className="mt-4 text-sm text-slate-500 text-center">
-                Удобнее в мессенджере? Пришлите файл{' '}
-                <a
-                  href={TELEGRAM_BOT_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-blue-600 hover:underline"
-                >
-                  в телеграм-бот
-                </a>{' '}
-                — соберём так же бесплатно.
-              </p>
             </section>
           </>
         )}

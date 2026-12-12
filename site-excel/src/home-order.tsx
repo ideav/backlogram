@@ -12,7 +12,6 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import css from './index.css?inline'
 import { OrderForm, type DemoFormat } from './Landing'
-import { TELEGRAM_BOT_URL } from './content'
 
 /**
  * #1180: карточки «Сколько стоит» (их кнопки ставит prerender-site-excel.mjs) ведут
@@ -75,20 +74,14 @@ function HomeOrder() {
       <OrderForm
         kind="demo"
         title="Пришлите Excel — получите приложение"
-        sub="Демонстрация бесплатна. Приложите файлы и опишите задачу своими словами — как надиктовали бы коллеге."
+        sub="Демонстрация бесплатна. Выберите, как удобнее прислать файл."
         submitLabel="Отправить на демонстрацию"
         withFiles
         taskLabel="Что за процесс и что должно получиться"
         format={format}
         onFormat={setFormat}
+        quickTelegram
       />
-      <p className="mt-4 text-sm text-slate-500 text-center">
-        Удобнее в мессенджере? Пришлите файл{' '}
-        <a href={TELEGRAM_BOT_URL} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
-          в телеграм-бот
-        </a>{' '}
-        — соберём так же бесплатно.
-      </p>
     </div>
   )
 }
