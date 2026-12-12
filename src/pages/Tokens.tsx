@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { Zap, ArrowRight, Users, Clock } from 'lucide-react'
 import Breadcrumbs from '../components/Breadcrumbs'
+import { PRICE_GUARANTEE } from '../data/priceGuarantee'
 
 export default function Tokens() {
   const actionCosts = [
@@ -164,6 +165,30 @@ export default function Tokens() {
               За 22 рабочих дня это около 2 860 токенов — бесплатный тариф «Знакомство» (3 000 токенов на месяц) 
               вполне подходит для такого сотрудника.
             </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Гарантия низкой цены (#1159): только здесь, не в блоках тарифов */}
+      <section id={PRICE_GUARANTEE.id} className="py-24 scroll-mt-24">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="p-8 rounded-3xl border border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-900/10">
+            <h2 className="text-3xl md:text-4xl font-bold mb-4">{PRICE_GUARANTEE.title}</h2>
+            <p className="text-xl font-semibold text-slate-800 dark:text-slate-100 mb-4">{PRICE_GUARANTEE.motto}</p>
+            <p className="text-slate-600 dark:text-slate-300 leading-relaxed mb-6">{PRICE_GUARANTEE.lead}</p>
+            <ul className="list-disc pl-6 space-y-2 text-sm text-slate-600 dark:text-slate-300 mb-8">
+              {PRICE_GUARANTEE.terms.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+            <a
+              href={PRICE_GUARANTEE.cta.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl transition-all"
+            >
+              {PRICE_GUARANTEE.cta.label} <ArrowRight size={16} />
+            </a>
           </div>
         </div>
       </section>

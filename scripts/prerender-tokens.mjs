@@ -20,6 +20,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { EMPTY_ROOT, rootWithMain } from './lib/root-main.mjs'
+import { PRICE_GUARANTEE } from '../src/data/priceGuarantee.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const root = resolve(__dirname, '..')
@@ -95,6 +96,13 @@ const bodyHtml = `
       а расход идёт только по фактическим действиям. Лёгкие операции почти ничего не стоят, тяжёлые
       выгрузки и импорты видны в счётчике сразу — расходы прозрачны и предсказуемы.
     </p>
+  </section>
+  <section id="${escape(PRICE_GUARANTEE.id)}" class="tk-prerender__group">
+    <h2>${escape(PRICE_GUARANTEE.title)}</h2>
+    <p><strong>${escape(PRICE_GUARANTEE.motto)}</strong></p>
+    <p>${escape(PRICE_GUARANTEE.lead)}</p>
+    <ul>${PRICE_GUARANTEE.terms.map((t) => `<li>${escape(t)}</li>`).join('')}</ul>
+    <p><a href="${escape(PRICE_GUARANTEE.cta.href)}">${escape(PRICE_GUARANTEE.cta.label)}</a></p>
   </section>
   <footer class="tk-prerender__footer">
     <p>
