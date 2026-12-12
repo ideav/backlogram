@@ -9,14 +9,14 @@ import { SITE_SECTIONS } from '../src/data/siteSections.mjs'
 
 // new URL прямо в readFileSync — pathname на Windows даёт «/C:/…».
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
-const home = read('src/pages/Home.tsx')
 const section = read('src/pages/SiteSection.tsx')
 const metrika = read('src/lib/metrika.ts')
 
-test('карточка выбора раздела на главной шлёт section_choice со slug раздела', () => {
-  const cards = home.slice(home.indexOf('SITE_SECTIONS.map'))
-  const link = cards.slice(0, cards.indexOf('</Link>'))
-  assert.match(link, /onClick=\{\(\) => reachGoal\('section_choice', \{ section: section\.slug \}\)\}/)
+test('карточка выбора на главной шлёт section_choice', () => {
+  // #1157: карточки «Excel / автоматизация» под hero — src/components/HomeRoutes.tsx.
+  const routes = read('src/components/HomeRoutes.tsx')
+  assert.match(routes, /reachGoal\('section_choice', \{ section: r\.id, at: 'home-routes' \}\)/)
+  assert.equal(routes.match(/onClick=\{track\}/g)?.length, 2, 'обе ветки ссылки шлют цель')
 })
 
 test('главная кнопка раздела — сверху и в синем блоке — шлёт section_cta', () => {
@@ -44,7 +44,9 @@ test('заявка из раздела уходит с source раздела, а
   const form = read('src/components/LeadForm.tsx')
   assert.match(form, /reachGoal\('lead', \{ source: source \?\? leadSource\('home'\) \}\)\s*\n\s*forgetLeadFrom\(\)/)
   assert.doesNotMatch(form, /reachGoal\('lead', \{ source: 'home' \}\)/)
-  assert.match(home, /<LeadForm \/>/)
+  // #1157: форма главной — в AdLanding (home): без source, чтобы сработал leadSource.
+  assert.match(read('src/pages/AdLanding.tsx'), /<LeadForm source=\{home \? undefined : source\} serverSource=\{home \? undefined : source\}/)
+  assert.match(read('src/pages/AdLanding.tsx'), /const leadId = home \? 'cta' : 'lead'/)
   // sessionStorage, а не хэш: App.tsx скроллит к id = hash.
   assert.match(metrika, /sessionStorage\.setItem\(LEAD_FROM_KEY, section\)/)
 })

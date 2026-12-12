@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Send, Mail, Phone, ExternalLink } from 'lucide-react'
 import { Logo } from './Logo'
-import { footerNavGroups } from '../data/nav'
+import { footerNavGroups, externalLinkAttrs } from '../data/nav'
 import type { NavLink } from '../data/nav'
 import { visitParams } from '../lib/metrika'
 
@@ -21,8 +21,7 @@ function FooterLink({ link, group }: { link: NavLink; group: string }) {
       <a
         href={link.href}
         onClick={track}
-        target="_blank"
-        rel="noopener noreferrer"
+        {...externalLinkAttrs(link)}
         className={icon ? `${LINK_CLASS} flex items-center gap-2` : LINK_CLASS}
       >
         {link.name}

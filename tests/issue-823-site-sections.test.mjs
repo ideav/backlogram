@@ -10,9 +10,9 @@ import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { SITE_SECTIONS, sectionLinks } from '../src/data/siteSections.mjs'
+import { SITE_SECTIONS, sectionHref, sectionLinks } from '../src/data/siteSections.mjs'
 import { SERVICES } from '../src/data/services.mjs'
-import { headerNavLinks, staticNavLinks } from '../src/data/nav.mjs'
+import { EXCEL_APP_TARGET, EXCEL_APP_URL, headerNavLinks, staticNavLinks } from '../src/data/nav.mjs'
 
 // fileURLToPath, а не url.pathname: pathname на Windows даёт «/C:/…».
 const repo = fileURLToPath(new URL('..', import.meta.url))
@@ -24,6 +24,7 @@ function prerender() {
   mkdirSync(resolve(work, 'dist'), { recursive: true })
   mkdirSync(resolve(work, 'scripts'), { recursive: true })
   cpSync(resolve(repo, 'scripts/lib/root-main.mjs'), resolve(work, 'scripts/lib/root-main.mjs'))
+  cpSync(resolve(repo, 'scripts/lib/ad-landing-html.mjs'), resolve(work, 'scripts/lib/ad-landing-html.mjs'))
   cpSync(resolve(repo, 'scripts/prerender-site-sections.mjs'), resolve(work, 'scripts/prerender-site-sections.mjs'))
   cpSync(resolve(repo, 'src/data'), resolve(work, 'src/data'), { recursive: true })
   writeFileSync(resolve(work, 'dist/index.html'), read('index.html'))
@@ -77,7 +78,8 @@ test('сырой HTML раздела: title, description, один H1, canonical
     assert.deepEqual(types, ['WebPage', 'FAQPage', 'BreadcrumbList'])
     assert.equal(ld['@graph'][1].mainEntity.length, s.faq.length)
     // Два других раздела — ссылками внизу страницы.
-    for (const o of SITE_SECTIONS.filter((x) => x !== s)) assert.ok(html.includes(`href="/${o.slug}.html"`))
+    // #1157: «Заменить Excel» — ссылкой на excel-to-app.ru во вкладке excel2app.
+    for (const o of SITE_SECTIONS.filter((x) => x !== s)) assert.ok(html.includes(`href="${sectionHref(o).href}"`), `${s.slug}: нет ссылки на ${o.slug}`)
   }
 })
 
@@ -99,12 +101,15 @@ test('раздел вшит в сайт: роутер, сборка, .htaccess, 
 })
 
 test('выбор раздела — на первом экране главной и в шапке', () => {
-  const home = read('src/pages/Home.tsx')
-  const hero = home.slice(home.indexOf('id="hero"'), home.indexOf('id="technology"'))
-  assert.match(hero, /SITE_SECTIONS\.map/, 'карточки разделов должны стоять в hero')
-  assert.deepEqual(headerNavLinks.slice(0, 3).map((l) => l.href), SLUGS.map((s) => `/${s}.html`))
+  // #1157: выбор «Excel / автоматизация» стоит сразу под hero главной.
+  const ad = read('src/pages/AdLanding.tsx')
+  assert.match(ad, /<Hero [^>]*\/>\s*\{home && <HomeRoutes /)
+  // Шапка: «Заменить Excel» ведёт на excel-to-app.ru во вкладку excel2app.
+  const [excel, ...rest] = headerNavLinks.slice(0, 3)
+  assert.deepEqual({ href: excel.href, target: excel.target, external: excel.external }, { href: EXCEL_APP_URL, target: EXCEL_APP_TARGET, external: true })
+  assert.deepEqual(rest.map((l) => l.href), SLUGS.slice(1).map((s) => `/${s}.html`))
   const nav = staticNavLinks().map((l) => l.href)
-  for (const slug of SLUGS) assert.ok(nav.includes(`/${slug}.html`))
+  for (const slug of SLUGS.slice(1)) assert.ok(nav.includes(`/${slug}.html`))
   const landing = read('scripts/prerender-landing.mjs')
   assert.match(landing, /routesHtml/)
 })

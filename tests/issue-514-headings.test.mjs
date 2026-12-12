@@ -18,7 +18,7 @@ import { execFileSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
-import { HOME_FAQ } from '../src/data/home-faq.mjs'
+import { AD_FAQ } from '../src/data/adLandings.mjs'
 
 const repo = new URL('..', import.meta.url).pathname
 const read = (path) => readFileSync(resolve(repo, path), 'utf8')
@@ -31,8 +31,10 @@ function headings(source) {
   }))
 }
 
+// #1157: главная — src/pages/AdLanding.tsx в режиме home + выбор HomeRoutes.
+const HOME_PAGE = ['src/pages/AdLanding.tsx', 'src/components/HomeRoutes.tsx']
 const HOME_COMPONENTS = [
-  'src/pages/Home.tsx',
+  ...HOME_PAGE,
   'src/components/Header.tsx',
   'src/components/Footer.tsx',
   'src/components/ClientLogos.tsx',
@@ -41,7 +43,8 @@ const HOME_COMPONENTS = [
 ]
 
 test('на главной один H1 и не больше десяти H2', () => {
-  const home = headings(read('src/pages/Home.tsx'))
+  // HomeRoutes печатает H2 в цикле по двум карточкам — считаем его дважды.
+  const home = [...headings(read('src/pages/AdLanding.tsx')), ...headings(read('src/components/HomeRoutes.tsx')).flatMap((h) => [h, h])]
   const byTag = (tag) => home.filter((h) => h.tag === tag).length
 
   assert.equal(byTag('h1'), 1, 'H1 на странице ровно один')
@@ -75,10 +78,9 @@ test('заголовки не генерируются в циклах по ка
 })
 
 test('вопросы FAQ размечены списком определений, а не заголовками', () => {
-  const home = read('src/pages/Home.tsx')
-  assert.match(home, /<dl className="space-y-4">/)
-  assert.match(home, /<dt className="[^"]*">\{item\.q\}<\/dt>/)
-  assert.match(home, /<dd className="[^"]*">\s*<p>\{item\.a\}<\/p>/)
+  // #1157: FAQ лендинга — <details>/<summary>, вопрос не заголовок.
+  const ad = read('src/pages/AdLanding.tsx')
+  assert.match(ad, /<summary [^>]*>\s*\{f\.q\}/)
 })
 
 test('статический снапшот главной держит тот же бюджет заголовков', () => {
@@ -86,6 +88,7 @@ test('статический снапшот главной держит тот �
   mkdirSync(resolve(work, 'dist'), { recursive: true })
   mkdirSync(resolve(work, 'scripts'), { recursive: true })
   cpSync(resolve(repo, 'scripts/lib/root-main.mjs'), resolve(work, 'scripts/lib/root-main.mjs'))
+  cpSync(resolve(repo, 'scripts/lib/ad-landing-html.mjs'), resolve(work, 'scripts/lib/ad-landing-html.mjs'))
   cpSync(resolve(repo, 'scripts/prerender-landing.mjs'), resolve(work, 'scripts/prerender-landing.mjs'))
   cpSync(resolve(repo, 'src/data'), resolve(work, 'src/data'), { recursive: true })
   writeFileSync(resolve(work, 'dist/index.html'), read('index.html'))
@@ -108,12 +111,12 @@ test('статический снапшот главной держит тот �
 
   // Вопросы ушли из заголовков в dt/dd, но остались в разметке FAQPage —
   // именно она даёт расширенный сниппет в выдаче.
-  for (const item of HOME_FAQ) {
+  for (const item of AD_FAQ.items) {
     assert.ok(snapshot.includes(`<dt>${item.q}</dt>`), `нет <dt> для вопроса: ${item.q}`)
   }
   const ld = JSON.parse(
     out.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1].replace(/\\u003c/g, '<'),
   )
   const faqNode = ld['@graph'].find((n) => n['@type'] === 'FAQPage')
-  assert.equal(faqNode.mainEntity.length, HOME_FAQ.length)
+  assert.equal(faqNode.mainEntity.length, AD_FAQ.items.length)
 })

@@ -38,6 +38,7 @@ function makeWorkspace(prefix) {
   mkdirSync(resolve(work, 'dist'), { recursive: true })
   mkdirSync(resolve(work, 'scripts'), { recursive: true })
   cpSync(resolve(repo, 'scripts/lib/root-main.mjs'), resolve(work, 'scripts/lib/root-main.mjs'))
+  cpSync(resolve(repo, 'scripts/lib/ad-landing-html.mjs'), resolve(work, 'scripts/lib/ad-landing-html.mjs'))
   cpSync(resolve(repo, 'scripts/prerender-privacy.mjs'), resolve(work, 'scripts/prerender-privacy.mjs'))
   cpSync(resolve(repo, 'scripts/prerender-landing.mjs'), resolve(work, 'scripts/prerender-landing.mjs'))
   // Оба пререндера читают данные из src/data — без них песочница падает на

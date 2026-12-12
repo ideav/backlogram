@@ -13,13 +13,31 @@
  * быть данными, а не разметкой внутри компонента.
  */
 
+/**
+ * #1157: «Заменить Excel» ведёт на отдельный сайт excel-to-app.ru — в одну и ту же
+ * вкладку с именем excel2app (повторный клик не плодит вкладки).
+ */
+export const EXCEL_APP_URL = 'https://excel-to-app.ru/'
+export const EXCEL_APP_TARGET = 'excel2app'
+
+/**
+ * Атрибуты ссылки наружу: своя вкладка (`target`) или новая. rel без
+ * noreferrer — Метрике excel-to-app.ru нужен реферер ideav.ru.
+ */
+export function externalLinkAttrs(link) {
+  if (!link.external) return {}
+  return link.target
+    ? { target: link.target, rel: 'noopener' }
+    : { target: '_blank', rel: 'noopener noreferrer' }
+}
+
 /** Ссылки верхнего уровня (видимы сразу, без раскрытия). */
 export const headerNavLinks = [
   // #823: сайт делится на три основных раздела по аудитории — они и стоят
   // первыми в шапке вместо якорей главной (#827: процесс, примеры и цены
   // теперь живут в самих разделах).
   // Короткое «Автоматизация» — на 1024 px шапка тесная (#559, п. 5).
-  { name: 'Заменить Excel', href: '/zamena-excel.html' },
+  { name: 'Заменить Excel', href: EXCEL_APP_URL, external: true, target: EXCEL_APP_TARGET },
   { name: 'Автоматизация', href: '/avtomatizaciya-biznesa.html' },
   { name: 'Разработчикам', href: '/razrabotchikam.html' },
   // #578: пункт ведёт на каталог услуг с ценами, а не на якорь главной —
@@ -65,10 +83,11 @@ export const footerNavGroups = [
     title: 'Продукт',
     links: [
       // #823: три основных раздела сайта.
-      { name: 'Заменить Excel', href: '/zamena-excel.html' },
+      { name: 'Заменить Excel', href: EXCEL_APP_URL, external: true, target: EXCEL_APP_TARGET },
       { name: 'Автоматизация бизнеса', href: '/avtomatizaciya-biznesa.html' },
       { name: 'Разработчикам', href: '/razrabotchikam.html' },
-      { name: 'Технология', href: '/#technology' },
+      // #1157: блок «Технология» ушёл с главной — ведём в раздел.
+      { name: 'Технология', href: '/avtomatizaciya-biznesa.html#integration' },
       // #827: схема работы и примеры переехали в раздел «Автоматизация бизнеса»,
       // цены — в разделы и на /uslugi.html.
       // crm#5954: схема работы — три шага #problem (блок #pilot снят).

@@ -76,7 +76,8 @@ test('в «Реальных результатах» нет непроверен
 test('маршруты, сборка, подписи заявок; noindex-страницы вне sitemap и llms.txt', () => {
   const router = read('src/router.tsx')
   assert.match(router, /AD_LANDINGS\.flatMap/)
-  assert.match(router, /import\('\.\/pages\/AdLanding'\)/)
+  // #1157: шаблон — он же главная, поэтому импортируется в основной бандл.
+  assert.match(router, /import AdLanding from '\.\/pages\/AdLanding'/)
   const build = JSON.parse(read('package.json')).scripts.build
   const at = build.indexOf('prerender-ad-landings.mjs')
   assert.ok(at > 0 && at < build.indexOf('prerender-landing.mjs'), 'пререндер должен идти до prerender-landing.mjs')

@@ -144,6 +144,45 @@ const metrikaBlock = metrika ? metrika[0] : '<!-- METRIKA_ID не задан: с
 const escapeAttr = s =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
+// ── #1157: главная — страница владельца site-excel/home/index.html ─────────
+// Вместо React-снимка главной в dist-excel/index.html кладётся готовая страница
+// (её картинки — site-excel/public/img/home, см. scripts/import-excel-home.mjs).
+// Сборка дописывает то, чего у страницы нет: canonical, иконку, OG-картинку,
+// Метрику с целью landing_cta на кнопки и ссылки на страницы сайта — те же,
+// что вели с прежней главной, иначе спутники станут сиротами (#806).
+const homeSrc = readFileSync(resolve(siteDir, 'home', 'index.html'), 'utf8')
+const siteLinks = new Map()
+for (const [, href, text] of landing.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
+  if (!href.startsWith(BASE) || href.startsWith('//') || href.replace(/[?#].*$/, '') === BASE) continue
+  const label = text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+  const key = href.replace(/#.*$/, '')
+  if (label && !siteLinks.has(key)) siteLinks.set(key, label)
+}
+const homeGoal = METRIKA_ID
+  ? `<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href*="excel-to-app.html"],a[href*="t.me/"]');if(a)try{ym(${METRIKA_ID},'reachGoal','landing_cta',{page:'home',href:a.getAttribute('href')})}catch(_){}})</script>`
+  : ''
+const homeFooter = `<footer style="max-width:1440px;margin:40px auto 32px;padding:24px 32px 0;border-top:1px solid #dbe6f3;font:14px/1.9 Arial,sans-serif;color:#526278">
+<nav aria-label="Ещё о замене Excel">${[...siteLinks].map(([href, label]) => `<a href="${escapeAttr(href)}">${escapeAttr(label)}</a>`).join(' · ')}</nav>
+</footer>`
+const homeHead = [
+  `<link rel="canonical" href="${escapeAttr(CANONICAL)}" />`,
+  `<link rel="icon" href="${BASE}favicon.ico" />`,
+  `<meta property="og:image" content="${escapeAttr(CANONICAL)}og/excel-to-app.png" />`,
+  metrikaBlock,
+  homeGoal,
+].filter(Boolean).join('\n')
+if (!homeSrc.includes('</head>') || !homeSrc.includes('</body>')) {
+  console.error('site-excel/home/index.html: нет </head> или </body> — некуда вставить Метрику и ссылки')
+  process.exit(1)
+}
+const homeHtml = homeSrc
+  .replaceAll('"/img/home/', `"${BASE}img/home/`)
+  .replace('</head>', () => `${homeHead}\n</head>`)
+  .replace('</body>', () => `${homeFooter}\n</body>`)
+writeFileSync(indexPath, homeHtml, 'utf8')
+console.log(`✓ dist-excel/index.html — главная #1157 (${homeHtml.length} символов, ссылок на страницы сайта: ${siteLinks.size})`)
+
+
 function pageHtml(page) {
   const url = CANONICAL + page.dir + '/'
   return `<!doctype html>

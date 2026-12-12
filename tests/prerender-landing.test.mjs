@@ -25,6 +25,7 @@ test('prerender-landing fills #root and injects SEO head tags into dist/index.ht
   mkdirSync(resolve(work, 'dist'), { recursive: true })
   mkdirSync(resolve(work, 'scripts'), { recursive: true })
   cpSync(resolve(repo, 'scripts/lib/root-main.mjs'), resolve(work, 'scripts/lib/root-main.mjs'))
+  cpSync(resolve(repo, 'scripts/lib/ad-landing-html.mjs'), resolve(work, 'scripts/lib/ad-landing-html.mjs'))
   cpSync(resolve(repo, 'scripts/prerender-landing.mjs'), resolve(work, 'scripts/prerender-landing.mjs'))
   cpSync(resolve(repo, 'src/data'), resolve(work, 'src/data'), { recursive: true })
   writeFileSync(resolve(work, 'dist/index.html'), indexHtml)
@@ -38,12 +39,13 @@ test('prerender-landing fills #root and injects SEO head tags into dist/index.ht
   assert.match(out, /<div id="root">\s*<main>\s*<article id="lp-prerender"/)
   assert.match(
     out,
-    /<h1[^>]*>Интеграм — российская платформа для автоматизации бизнеса, которая подстраивается под вас<\/h1>/,
+    // #1157: главная — лендинг «Автоматизация бизнеса по вашим правилам».
+    /<h1[^>]*>Автоматизация бизнеса по вашим правилам<\/h1>/,
   )
 
-  // Representative section headings from Home.tsx are present (wording follows
-  // the keyword rewrite from issue #518).
-  assert.match(out, /Масштабируемые информационные системы без кода и автоматизация бизнес-процессов/)
+  // Выбор под hero и блоки лендинга (#1157).
+  assert.match(out, /Выросли из Excel\?/)
+  assert.match(out, /Мне нужна автоматизация бизнеса/)
   // #827: «Готовые типы проектов» переехали в раздел «Автоматизация бизнеса».
   assert.doesNotMatch(out, /Готовые типы проектов/)
   // Выбор раздела — в снапшоте первого экрана.
@@ -74,6 +76,7 @@ test('prerender-landing is idempotent (safe to run twice)', () => {
   mkdirSync(resolve(work, 'dist'), { recursive: true })
   mkdirSync(resolve(work, 'scripts'), { recursive: true })
   cpSync(resolve(repo, 'scripts/lib/root-main.mjs'), resolve(work, 'scripts/lib/root-main.mjs'))
+  cpSync(resolve(repo, 'scripts/lib/ad-landing-html.mjs'), resolve(work, 'scripts/lib/ad-landing-html.mjs'))
   cpSync(resolve(repo, 'scripts/prerender-landing.mjs'), resolve(work, 'scripts/prerender-landing.mjs'))
   cpSync(resolve(repo, 'src/data'), resolve(work, 'src/data'), { recursive: true })
   writeFileSync(resolve(work, 'dist/index.html'), indexHtml)
