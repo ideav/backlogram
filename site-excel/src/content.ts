@@ -26,6 +26,8 @@ export const CONTACT_PHONE_HOURS = 'с 9:00 до 21:00 мск'
 // лендинг на своём домене ведёт на неё абсолютной ссылкой, а не на якорь
 // #privacy: тут своей страницы политики нет, подвал даёт лишь краткую справку.
 export const PRIVACY_URL = 'https://ideav.ru/privacy.html'
+// #1173: согласие на обработку ПДн — отдельный документ (156-ФЗ), галочки форм ведут сюда.
+export const CONSENT_URL = 'https://ideav.ru/soglasie.html'
 export const BLOG_POST_URL =
   'https://ideav.ru/blog/posts/excel-v-prilozhenie-za-45-minut-kak-rabotaet-ii-agent-integrama/'
 /** Тарифы облака Интеграма живут на основном сайте, выбор тарифа — там. */

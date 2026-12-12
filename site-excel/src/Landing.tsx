@@ -31,6 +31,7 @@ import {
   MAX_FILE_BYTES,
   MIN_TASK_CHARS,
   PRAKTIKUM,
+  CONSENT_URL,
   PRIVACY_URL,
   TASK_PLACEHOLDER,
   TASK_TOO_SHORT,
@@ -540,16 +541,15 @@ export function OrderForm({
         <label className="flex items-start gap-3 text-sm text-slate-600">
           <input type="checkbox" name="consent" required className="mt-1" />
           <span>
-            Даю согласие на обработку персональных данных на условиях{' '}
-            <a
-              href={PRIVACY_URL}
+            Даю{' '}<a href={CONSENT_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="text-blue-600 hover:underline"
-            >
-              политики
-            </a>
-            .
+            >согласие на обработку персональных данных</a>{' '}и ознакомлен(а) с{' '}<a href={PRIVACY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-blue-600 hover:underline"
+            >политикой</a>.
           </span>
         </label>
       </div>

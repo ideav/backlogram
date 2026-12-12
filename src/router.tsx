@@ -214,6 +214,10 @@ export const router = createBrowserRouter([
         path: 'privacy',
         element: <Privacy />,
       },
+      // issue #1173: согласие на обработку ПДн — отдельный документ (156-ФЗ),
+      // на него ведут галочки форм. /soglasie 301-ится на .html в .htaccess.
+      { path: 'soglasie.html', element: <Privacy doc="consent" /> },
+      { path: 'soglasie', element: <Privacy doc="consent" /> },
       // ideav/courses#3: документы партнёрской программы (текст — src/data/partner-docs.mjs).
       { path: 'partner-offer.html', element: <PartnerDoc doc="partner-offer" /> },
       { path: 'adept-offer.html', element: <PartnerDoc doc="adept-offer" /> },

@@ -246,7 +246,7 @@ const bodyHtml = `
     </p>
     <p><button type="submit">Отправить и получить приложение</button></p>
     <p class="etl-prerender__hint">
-      Отправляя файлы, вы соглашаетесь на <a href="/privacy.html">обработку персональных данных</a>.
+      Отправка формы — с отметкой о <a href="/soglasie.html">согласии на обработку персональных данных</a> (см. также <a href="/privacy.html">политику</a>).
     </p>
     <p class="etl-prerender__hint">
       Форма выше — версия страницы без JavaScript, и проверку капчи она не проходит. Если скрипты

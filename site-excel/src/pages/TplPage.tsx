@@ -1,6 +1,6 @@
 import { ArrowRight, Download, ExternalLink } from 'lucide-react'
 import { SiteFooter, SiteHeader } from '../Chrome'
-import { OFFER_PRICE_LINE, PRIVACY_URL, type Landing } from '../content'
+import { CONSENT_URL, OFFER_PRICE_LINE, PRIVACY_URL, type Landing } from '../content'
 import { OfferCard } from '../Offer'
 import { SITE_BASE } from '../site-base'
 
@@ -240,11 +240,7 @@ export function TplPage({ page, related }: { page: TplPageData; related: TplPage
               <label className="sm:col-span-2 flex items-start gap-3 text-sm text-slate-700">
                 <input type="checkbox" name="consent" required className="mt-1" />
                 <span>
-                  Даю согласие на обработку персональных данных на условиях{' '}
-                  <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="text-blue-700 hover:underline">
-                    политики конфиденциальности
-                  </a>
-                  .
+                  Даю{' '}<a href={CONSENT_URL} target="_blank" rel="noopener noreferrer" className="text-blue-700 hover:underline">согласие на обработку персональных данных</a>{' '}и ознакомлен(а) с{' '}<a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="text-blue-700 hover:underline">политикой</a>.
                 </span>
               </label>
               <div className="sm:col-span-2 flex flex-wrap items-center gap-4">

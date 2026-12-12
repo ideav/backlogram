@@ -34,13 +34,33 @@ import {
   PRIVACY_INTRO,
   PRIVACY_SECTIONS,
 } from '../src/data/privacy.mjs'
+// issue #1173: тот же шаблон пишет и отдельный документ согласия dist/soglasie.html.
+import { CONSENT_META, CONSENT_INTRO, CONSENT_SECTIONS } from '../src/data/consent.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const root = resolve(__dirname, '..')
 const dist = resolve(root, 'dist')
 const SITE = 'https://ideav.ru'
 const PUBLISHER = 'Интеграм'
-const PATH = PRIVACY_META.path
+
+const DOCS = [
+  {
+    file: 'privacy.html',
+    META: PRIVACY_META,
+    INTRO: PRIVACY_INTRO,
+    SECTIONS: PRIVACY_SECTIONS,
+    h1: 'Политика обработки персональных данных',
+    related: '<a href="/soglasie.html">Согласие на обработку персональных данных</a>',
+  },
+  {
+    file: 'soglasie.html',
+    META: CONSENT_META,
+    INTRO: CONSENT_INTRO,
+    SECTIONS: CONSENT_SECTIONS,
+    h1: CONSENT_META.h1,
+    related: '<a href="/privacy.html">Политика обработки персональных данных</a>',
+  },
+]
 
 function escape(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -53,9 +73,29 @@ function escape(s) {
 }
 
 // ───────────────────────────────────────────────────────────────────────────
+//  Чистая SPA-оболочка — общая для обоих документов
+// ───────────────────────────────────────────────────────────────────────────
+const indexPath = resolve(dist, 'index.html')
+const source = readFileSync(indexPath, 'utf8')
+
+if (source.includes('id="lp-prerender"')) {
+  console.error(
+    '✗ prerender-privacy: dist/index.html already carries the landing snapshot — run this BEFORE prerender-landing.mjs',
+  )
+  process.exit(1)
+}
+if (!source.includes('<div id="root"></div>')) {
+  console.error('✗ prerender-privacy: <div id="root"></div> not found in dist/index.html')
+  process.exit(1)
+}
+
+for (const { file, META, INTRO, SECTIONS, h1, related } of DOCS) {
+const PATH = META.path
+
+// ───────────────────────────────────────────────────────────────────────────
 //  Статический снапшот — тот же текст, что рендерит src/pages/Privacy.tsx
 // ───────────────────────────────────────────────────────────────────────────
-const sectionsHtml = PRIVACY_SECTIONS.map((section) => {
+const sectionsHtml = SECTIONS.map((section) => {
   const blocks = section.blocks
     .map((block) =>
       block.list
@@ -76,16 +116,16 @@ const bodyHtml = `
 <article id="pv-prerender" itemscope itemtype="https://schema.org/WebPage">
   <header>
     <nav class="pv-prerender__crumbs" aria-label="Хлебные крошки">
-      <a href="/">Интеграм</a> / <span>Политика обработки персональных данных</span>
+      <a href="/">Интеграм</a> / <span>${escape(h1)}</span>
     </nav>
     <p class="pv-prerender__eyebrow">Документ по 152-ФЗ</p>
-    <h1 itemprop="headline">Политика обработки персональных данных</h1>
-    <p class="pv-prerender__date">Редакция от <time datetime="${escape(PRIVACY_META.updatedISO)}">${escape(PRIVACY_META.updated)}</time></p>
-    <p class="pv-prerender__lead" itemprop="description">${escape(PRIVACY_INTRO)}</p>
+    <h1 itemprop="headline">${escape(h1)}</h1>
+    <p class="pv-prerender__date">Редакция от <time datetime="${escape(META.updatedISO)}">${escape(META.updated)}</time></p>
+    <p class="pv-prerender__lead" itemprop="description">${escape(INTRO)}</p>
   </header>
   ${sectionsHtml}
   <section class="pv-prerender__group">
-    <h2 id="kontakty">13. Контакты</h2>
+    <h2 id="kontakty">${SECTIONS.length + 1}. Контакты оператора</h2>
     <p><strong>${escape(PRIVACY_OPERATOR.name)}</strong></p>
     <ul>
       <li>ИНН: ${escape(PRIVACY_OPERATOR.inn)}</li>
@@ -101,6 +141,7 @@ const bodyHtml = `
   <footer class="pv-prerender__footer">
     <p>
       <a href="/">На главную</a> ·
+      ${related} ·
       <a href="/resheniya.html">Решения вместо Excel</a> ·
       <a href="/knowledge-base.html">База знаний</a>
     </p>
@@ -142,10 +183,10 @@ const jsonLd = {
       '@type': 'WebPage',
       '@id': `${canonical}#webpage`,
       url: canonical,
-      name: PRIVACY_META.title,
-      description: PRIVACY_META.description,
+      name: META.title,
+      description: META.description,
       inLanguage: 'ru',
-      dateModified: PRIVACY_META.updatedISO,
+      dateModified: META.updatedISO,
       isPartOf: { '@id': `${SITE}/#website` },
       publisher: { '@id': `${SITE}/#organization` },
     },
@@ -154,7 +195,7 @@ const jsonLd = {
       '@id': `${canonical}#breadcrumb`,
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Интеграм', item: `${SITE}/` },
-        { '@type': 'ListItem', position: 2, name: 'Политика обработки персональных данных', item: canonical },
+        { '@type': 'ListItem', position: 2, name: h1, item: canonical },
       ],
     },
   ],
@@ -164,50 +205,37 @@ const headTags = [
   `<link rel="canonical" href="${escape(canonical)}" />`,
   `<meta property="og:type" content="article" />`,
   `<meta property="og:url" content="${escape(canonical)}" />`,
-  `<meta property="og:title" content="${escape(PRIVACY_META.title)}" />`,
-  `<meta property="og:description" content="${escape(PRIVACY_META.description)}" />`,
+  `<meta property="og:title" content="${escape(META.title)}" />`,
+  `<meta property="og:description" content="${escape(META.description)}" />`,
   `<meta property="og:image" content="${escape(ogImage)}" />`,
   `<meta property="og:image:width" content="${ogImageW}" />`,
   `<meta property="og:image:height" content="${ogImageH}" />`,
   `<meta property="og:locale" content="ru_RU" />`,
   `<meta property="og:site_name" content="${PUBLISHER}" />`,
   `<meta name="twitter:card" content="summary_large_image" />`,
-  `<meta name="twitter:title" content="${escape(PRIVACY_META.title)}" />`,
-  `<meta name="twitter:description" content="${escape(PRIVACY_META.description)}" />`,
+  `<meta name="twitter:title" content="${escape(META.title)}" />`,
+  `<meta name="twitter:description" content="${escape(META.description)}" />`,
   `<meta name="twitter:image" content="${escape(ogImage)}" />`,
   `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>`,
 ].join('\n    ')
 
 // ───────────────────────────────────────────────────────────────────────────
-//  Write dist/privacy.html from the clean SPA shell
+//  Write dist/<file> from the clean SPA shell
 // ───────────────────────────────────────────────────────────────────────────
-const indexPath = resolve(dist, 'index.html')
-const source = readFileSync(indexPath, 'utf8')
-
-if (source.includes('id="lp-prerender"')) {
-  console.error(
-    '✗ prerender-privacy: dist/index.html already carries the landing snapshot — run this BEFORE prerender-landing.mjs',
-  )
-  process.exit(1)
-}
-if (!source.includes('<div id="root"></div>')) {
-  console.error('✗ prerender-privacy: <div id="root"></div> not found in dist/index.html')
-  process.exit(1)
-}
-
 const html = source
-  .replace(/<title>[\s\S]*?<\/title>/, `<title>${escape(PRIVACY_META.title)}</title>`)
+  .replace(/<title>[\s\S]*?<\/title>/, `<title>${escape(META.title)}</title>`)
   .replace(
     /<meta name="description"[^>]*>/,
-    `<meta name="description" content="${escape(PRIVACY_META.description)}" />`,
+    `<meta name="description" content="${escape(META.description)}" />`,
   )
   .replace(
     /<meta name="keywords"[^>]*>/,
-    `<meta name="keywords" content="${escape(PRIVACY_META.keywords)}" />`,
+    `<meta name="keywords" content="${escape(META.keywords)}" />`,
   )
   .replace('</head>', `    ${headTags}\n  </head>`)
   .replace(EMPTY_ROOT, rootWithMain(bodyHtml))
 
-const outPath = resolve(dist, 'privacy.html')
+const outPath = resolve(dist, file)
 writeFileSync(outPath, html)
-console.log(`✓ privacy prerendered → dist/privacy.html (${html.length} bytes)`)
+console.log(`✓ ${file} prerendered → dist/${file} (${html.length} bytes)`)
+}

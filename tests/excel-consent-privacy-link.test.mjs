@@ -26,10 +26,12 @@ test('согласие ведёт на политику основного са�
     )
   }
   // Ссылка под галочкой берёт адрес из константы.
+  // #1173: согласие — отдельный документ (CONSENT_URL), политика — рядом.
   const consent = landingSource
-    .split('Даю согласие на обработку персональных данных на условиях')[1]
+    .split("Даю{' '}")[1]
     ?.split('</label>')[0]
   assert.ok(consent, 'галочка согласия должна остаться на месте')
+  assert.match(consent, /href=\{CONSENT_URL\}/)
   assert.match(consent, /href=\{PRIVACY_URL\}/)
 })
 
