@@ -79,7 +79,7 @@ await build({
   logLevel: 'error',
 })
 
-const { PAGES, renderLanding, renderLandingPages, renderTplPages, renderStaticPages } = createRequire(import.meta.url)(entryOut)
+const { PAGES, PROGRAMS, CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_HOURS, CONTACT_PHONE_HREF, CONTACT_TELEGRAM_URL, PRIVACY_URL, TELEGRAM_BOT_URL, renderLanding, renderLandingPages, renderTplPages, renderStaticPages } = createRequire(import.meta.url)(entryOut)
 
 // ── Посадочные (issue #657): проверка данных до отрисовки ───────────────────
 // Длины и уникальность title/description/H1, строки блока формул, заглушки,
@@ -161,9 +161,35 @@ for (const [, href, text] of landing.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>([
 const homeGoal = METRIKA_ID
   ? `<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href="#demo"],a[href*="t.me/"]');if(a)try{ym(${METRIKA_ID},'reachGoal','landing_cta',{page:'home',href:a.getAttribute('href')})}catch(_){}})</script>`
   : ''
-const homeFooter = `<footer style="max-width:1440px;margin:40px auto 32px;padding:24px 32px 0;border-top:1px solid #dbe6f3;font:14px/1.9 Arial,sans-serif;color:#526278">
-<nav aria-label="Ещё о замене Excel">${[...siteLinks].map(([href, label]) => `<a href="${escapeAttr(href)}">${escapeAttr(label)}</a>`).join(' · ')}</nav>
+// #1169: подвал владельца (одна строка: логотип, ©, две ссылки) заменяется полным —
+// контакты, разделы страницы, реквизиты оператора ПДн, политика, страницы сайта.
+// Данные — из site-excel/src/content.ts через вход пререндера, как у SiteFooter.
+const programHrefs = new Set(PROGRAMS.map((p) => `${BASE}${p.slug}/`))
+const footerLink = ([href, label]) => `<a href="${escapeAttr(href)}">${escapeAttr(label)}</a>`
+const footerList = (title, links) =>
+  `<div><p class="xf-title">${title}</p><ul>${links.map((l) => `<li>${footerLink(l)}</li>`).join('')}</ul></div>`
+const homeFooter = `<footer class="xf" id="kontakty">
+<style>.xf{background:#f6f9fd;border-top:1px solid #e2e8f1;color:#5b6a80;font-size:14px;line-height:1.5;padding:44px 0 26px}.xf a{color:#2a5fb8}.xf a:hover{color:#174db1}.xf-grid{display:grid;grid-template-columns:1.35fr 1fr 1fr 1.25fr;gap:32px}.xf .site-brand{font-size:20px;margin-bottom:12px}.xf .site-brand img{width:36px;height:28px}.xf-about p{margin:0 0 12px}.xf-reg{display:inline-flex;flex-direction:column;border:1px solid #cbdffb;background:#eef5ff;border-radius:10px;padding:9px 13px;font-size:13px}.xf-reg b{color:#223650}.xf-title{margin:0 0 12px;font-weight:700;color:#172237;font-size:15px}.xf ul{list-style:none;margin:0;padding:0;display:grid;gap:9px}.xf-contacts li{display:flex;flex-direction:column}.xf-contacts small{font-size:12px;color:#7a889c}.xf-contacts .xf-big{font-size:16px;font-weight:700;color:#172237}.xf-pages{margin-top:30px;padding-top:20px;border-top:1px solid #e2e8f1;font-size:13px;line-height:1.9}.xf-pages b{color:#3c4e65;margin-right:6px}.xf-legal{margin-top:18px;font-size:12px;color:#76849a;display:flex;flex-wrap:wrap;gap:6px 18px}.xf-legal span{margin-right:auto}.xf-legal a{color:#5c7191}@media(max-width:960px){.xf-grid{grid-template-columns:1fr 1fr}}@media(max-width:560px){.xf{padding:32px 0 22px}.xf-grid{gap:24px 16px}.xf-about,.xf-contacts{grid-column:1/-1}.xf-legal span{margin:0;flex-basis:100%}}</style>
+<div class="site-container">
+<div class="xf-grid">
+<div class="xf-about"><a class="site-brand" href="https://ideav.ru/"><img alt="" src="${BASE}img/home/e283d5fd38f7.png"/><b>Интеграм</b></a>
+<p>Превращаем рабочие таблицы Excel в бизнес-приложение на ваших данных: роли, формы, отчёты, мобильная версия.</p>
+<p>Сервис работает на платформе Интеграм. Регистрация и биллинг — на <a href="https://ideav.ru/">ideav.ru</a>.</p>
+<div class="xf-reg"><b>В реестре отечественного ПО</b>Реестровая запись №30872</div></div>
+${footerList('На этой странице', [['#benefits', 'Что даёт приложение'], ['#how', 'Как это работает'], ['#examples', 'Примеры'], ['#security', 'Технологии и безопасность'], ['#prices', 'Стоимость'], ['#demo', 'Заявка на демонстрацию']])}
+${footerList('Интеграм', [['https://ideav.ru/', 'Основной сайт'], ['https://ideav.ru/avtomatizaciya-biznesa.html', 'Автоматизация бизнеса'], [TELEGRAM_BOT_URL, 'Собрать приложение в Telegram'], ...PROGRAMS.map((p) => [`${BASE}${p.slug}/`, p.crumb])])}
+<div class="xf-contacts"><p class="xf-title">Контакты</p><ul>
+<li><small>Telegram</small><a class="xf-big" href="${escapeAttr(CONTACT_TELEGRAM_URL)}" target="_blank" rel="noopener noreferrer">@${escapeAttr(CONTACT_TELEGRAM_URL.replace(/^.*\//, ''))}</a></li>
+<li><small>Телефон, ${escapeAttr(CONTACT_PHONE_HOURS)}</small><a class="xf-big" href="${escapeAttr(CONTACT_PHONE_HREF)}">${escapeAttr(CONTACT_PHONE)}</a></li>
+<li><small>Почта — файлы и ТЗ тоже сюда</small><span class="xf-big">${escapeAttr(CONTACT_EMAIL)}</span></li>
+</ul></div>
+</div>
+<nav class="xf-pages" aria-label="Ещё о замене Excel"><b>Ещё о замене Excel:</b>${[...siteLinks].filter(([href]) => !programHrefs.has(href)).map(footerLink).join(' · ')}</nav>
+<div class="xf-legal"><span>© ${new Date().getFullYear()} АО «Интеграм» · ИНН 9716002710 · ОГРН 1247700757590 · оператор персональных данных</span><a href="${escapeAttr(PRIVACY_URL)}" target="_blank" rel="noopener noreferrer">Обработка персональных данных</a><a href="https://ideav.ru/terms.html" target="_blank" rel="noopener noreferrer">Правила использования</a></div>
+</div>
 </footer>`
+// Подвал владельца вырезается: вместо него — полный подвал выше.
+const OWNER_FOOTER = /<footer class="site-footer">[\s\S]*?<\/footer>/
 // Форма заявки (#1157): CTA страницы владельца вели на ideav.ru/excel-to-app.html —
 // теперь на форму здесь же, в секции #demo. Её рисует отдельный вход сборки
 // site-excel/src/home-order.tsx (OrderForm прежнего лендинга, order.php, те же цели).
@@ -178,7 +204,7 @@ const homeOrderSection = `<section class="site-section" id="demo"><div class="si
 </div></section>`
 // Старые адреса прежней главной: якоря спутников (/#ceny, /#keysy…) и CTA
 // спутников (/?from=<slug>) ведут к соответствующему блоку новой страницы.
-const OLD_ANCHORS = { ceny: 'prices', price: 'prices', keysy: 'examples', 'kak-proishodit': 'how', voprosy: 'security', kontakty: 'demo', praktikum: 'demo', zayavka: 'demo', 'excel-form': 'demo', razbor: 'demo', start: 'demo' }
+const OLD_ANCHORS = { ceny: 'prices', price: 'prices', keysy: 'examples', 'kak-proishodit': 'how', voprosy: 'security', praktikum: 'demo', zayavka: 'demo', 'excel-form': 'demo', razbor: 'demo', start: 'demo' }
 // При приходе (load) — мгновенно: плавная прокрутка через всю страницу к форме
 // тянется секунды, а картинки выше ещё сдвигают цель — второй проход её поправляет.
 const homeAnchors = `<script>(function(){var M=${JSON.stringify(OLD_ANCHORS)};function go(b){var h=location.hash.slice(1),t=M[h]||(!h&&/[?&]from=/.test(location.search)?'demo':null),el=t&&document.getElementById(t);if(el)el.scrollIntoView({behavior:b||'smooth'})}addEventListener('load',function(){go('instant');setTimeout(function(){go('instant')},400)});addEventListener('hashchange',function(){go()})})()</script>`
@@ -204,11 +230,15 @@ if (startAt < 0 || startEnd < startAt) {
   console.error('site-excel/home/index.html: нет блока #start — некуда поставить форму заявки (#1161)')
   process.exit(1)
 }
+if (!OWNER_FOOTER.test(homeSrc)) {
+  console.error('site-excel/home/index.html: нет <footer class="site-footer"> — некуда поставить подвал (#1169)')
+  process.exit(1)
+}
 const homeHtml = (homeSrc.slice(0, startAt) + homeOrderSection + homeSrc.slice(startEnd))
+  .replace(OWNER_FOOTER, () => homeFooter)
   .replaceAll('"/img/home/', `"${BASE}img/home/`)
   .replaceAll('"https://ideav.ru/excel-to-app.html"', '"#demo"')
   .replace('</head>', () => `${homeHead}\n</head>`)
-  .replace('</body>', () => `${homeFooter}\n</body>`)
 if (!homeHtml.includes('id="order-app"') || homeHtml.includes('ideav.ru/excel-to-app.html')) {
   console.error('dist-excel/index.html: форма не вставлена или остались ссылки на ideav.ru/excel-to-app.html')
   process.exit(1)
