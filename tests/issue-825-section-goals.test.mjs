@@ -15,7 +15,11 @@ const metrika = read('src/lib/metrika.ts')
 test('карточка выбора на главной шлёт section_choice', () => {
   // #1157: карточки «Excel / автоматизация» под hero — src/components/HomeRoutes.tsx.
   const routes = read('src/components/HomeRoutes.tsx')
-  assert.match(routes, /reachGoal\('section_choice', \{ section: r\.id, at: 'home-routes' \}\)/)
+  // #1163: кнопка вынесена в RouteButton — место клика (at) приходит пропсом:
+  // карточка — 'home-routes', приклеенная копия внизу — 'home-routes-sticky'.
+  assert.match(routes, /reachGoal\('section_choice', \{ section: r\.id, at \}\)/)
+  assert.match(routes, /at="home-routes"/)
+  assert.match(routes, /at="home-routes-sticky"/)
   assert.equal(routes.match(/onClick=\{track\}/g)?.length, 2, 'обе ветки ссылки шлют цель')
 })
 

@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Gauge, Layers, Link2, Puzzle, Timer, type LucideIcon } from 'lucide-react'
 import { reachGoal } from '../lib/metrika'
@@ -7,6 +8,10 @@ import { HOME_FREE, HOME_ROUTES, type HomeRoute } from '../data/homeRoutes'
  * Выбор под hero главной (#1157): «Выросли из Excel?» → excel-to-app.ru во
  * вкладке excel2app, «Мне нужна автоматизация бизнеса» → раздел сайта, и
  * плашка «Первая версия на ваших данных — бесплатно» → форма заявки.
+ *
+ * #1163: на десктопе (от lg), пока кнопки карточек ниже экрана, их копия
+ * приклеена к низу окна; как только настоящие кнопки показались (или ушли
+ * вверх) — копия уезжает. На мобильных копии нет.
  */
 
 const ICONS: Record<HomeRoute['features'][number]['icon'], LucideIcon> = {
@@ -16,13 +21,22 @@ const ICONS: Record<HomeRoute['features'][number]['icon'], LucideIcon> = {
 const CARD = 'rounded-[2rem] border border-white dark:border-slate-800 bg-gradient-to-b from-[#f8fafe] to-[#f0f6ff] dark:from-slate-900 dark:to-slate-950 shadow-xl shadow-blue-900/10 dark:shadow-none'
 const BTN = 'mt-auto flex items-center justify-center gap-3 w-full px-6 py-4 rounded-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white text-lg md:text-xl font-bold shadow-lg shadow-blue-600/30 transition-colors'
 
-function RouteCard({ r }: { r: HomeRoute }) {
-  const track = () => reachGoal('section_choice', { section: r.id, at: 'home-routes' })
+// Десктоп — как lg: в Tailwind.
+const DESKTOP = '(min-width: 1024px)'
+
+function RouteButton({ r, at, className, tabIndex }: { r: HomeRoute; at: string; className: string; tabIndex?: number }) {
+  const track = () => reachGoal('section_choice', { section: r.id, at })
   const button = (
     <>
       {r.cta} <ArrowRight size={24} aria-hidden="true" />
     </>
   )
+  return r.target
+    ? <a href={r.href} target={r.target} rel="noopener" onClick={track} className={className} tabIndex={tabIndex}>{button}</a>
+    : <Link to={r.href} onClick={track} className={className} tabIndex={tabIndex}>{button}</Link>
+}
+
+function RouteCard({ r }: { r: HomeRoute }) {
   return (
     <article className={`${CARD} flex flex-col p-5 md:p-7`}>
       <img src={r.image.src} width={r.image.width} height={r.image.height} alt={r.image.alt} loading="lazy"
@@ -42,16 +56,60 @@ function RouteCard({ r }: { r: HomeRoute }) {
           )
         })}
       </ul>
-      {r.target
-        ? <a href={r.href} target={r.target} rel="noopener" onClick={track} className={BTN}>{button}</a>
-        : <Link to={r.href} onClick={track} className={BTN}>{button}</Link>}
+      <RouteButton r={r} at="home-routes" className={`${BTN} home-route-btn`} />
     </article>
   )
 }
 
-export default function HomeRoutes({ onFree }: { onFree: () => void }) {
+/** true, пока на десктопе кнопки карточек целиком ниже видимой части окна. */
+function useButtonsBelow(ref: RefObject<HTMLElement | null>) {
+  const [below, setBelow] = useState(false)
+  useEffect(() => {
+    const mq = window.matchMedia(DESKTOP)
+    let frame = 0
+    const check = () => {
+      frame = 0
+      const btns = ref.current?.querySelectorAll<HTMLElement>('.home-route-btn')
+      if (!mq.matches || !btns?.length) return setBelow(false)
+      // Кнопки в двух колонках — ориентир по самой нижней.
+      const bottom = Math.max(...Array.from(btns, (b) => b.getBoundingClientRect().bottom))
+      setBelow(bottom > window.innerHeight)
+    }
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(check) }
+    check()
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    mq.addEventListener('change', schedule)
+    return () => {
+      if (frame) cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+      mq.removeEventListener('change', schedule)
+    }
+  }, [ref])
+  return below
+}
+
+const STICKY_BTN = 'flex items-center justify-center gap-3 flex-1 px-6 py-3 rounded-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white text-lg font-bold shadow-lg shadow-blue-600/30 transition-colors'
+
+/** Копия кнопок у низа окна (#1163): только десктоп, пока настоящие ниже экрана. */
+function StickyRouteButtons({ shown }: { shown: boolean }) {
   return (
-    <section id="routes" aria-label="Выберите, что вам нужно" className="scroll-mt-24 bg-gradient-to-b from-blue-50/60 to-white dark:from-slate-950 dark:to-slate-950">
+    <div aria-hidden={!shown} data-sticky-routes
+      className={`hidden lg:block fixed inset-x-0 bottom-0 z-40 pointer-events-none transition-transform duration-300 ${shown ? 'translate-y-0' : 'translate-y-full'}`}>
+      <div className={`max-w-4xl mx-auto mb-4 px-4 py-3 flex gap-4 rounded-full bg-white/90 dark:bg-slate-900/90 backdrop-blur border border-slate-200 dark:border-slate-800 shadow-xl shadow-blue-900/10 ${shown ? 'pointer-events-auto' : ''}`}>
+        {HOME_ROUTES.map((r) => <RouteButton key={r.id} r={r} at="home-routes-sticky" className={STICKY_BTN} tabIndex={shown ? undefined : -1} />)}
+      </div>
+    </div>
+  )
+}
+
+export default function HomeRoutes({ onFree }: { onFree: () => void }) {
+  const ref = useRef<HTMLElement>(null)
+  const below = useButtonsBelow(ref)
+  return (
+    <>
+    <section ref={ref} id="routes" aria-label="Выберите, что вам нужно" className="scroll-mt-24 bg-gradient-to-b from-blue-50/60 to-white dark:from-slate-950 dark:to-slate-950">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid gap-6 [&>*]:min-w-0">
         <div className="grid gap-6 md:grid-cols-2 [&>*]:min-w-0">
           {HOME_ROUTES.map((r) => <RouteCard key={r.id} r={r} />)}
@@ -67,5 +125,7 @@ export default function HomeRoutes({ onFree }: { onFree: () => void }) {
         </button>
       </div>
     </section>
+    <StickyRouteButtons shown={below} />
+    </>
   )
 }
