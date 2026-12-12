@@ -117,3 +117,25 @@ test('ideav.ru/excel-to-app.html: 301 на excel-to-app.ru, ссылок на н
     assert.doesNotMatch(read(f).replace(/^\s*(\/\/|\*|#).*$/gm, ''), /ideav\.ru\/excel-to-app\.html|["'(]\/excel-to-app\.html/, f)
   }
 })
+
+test('#1169: на главной excel-to-app.ru полный подвал — контакты, разделы, реквизиты, политика', () => {
+  const build = read('scripts/prerender-site-excel.mjs')
+  // Однострочный подвал владельца вырезается, на его место — полный.
+  assert.match(build, /const OWNER_FOOTER = \/<footer class="site-footer">/)
+  assert.match(build, /\.replace\(OWNER_FOOTER, \(\) => homeFooter\)/)
+  assert.match(read('site-excel/home/index.html'), /<footer class="site-footer">/)
+  // Контакты — из content.ts (те же, что в SiteFooter), а не копией строк.
+  assert.match(build, /<footer class="xf" id="kontakty">/)
+  for (const name of ['CONTACT_TELEGRAM_URL', 'CONTACT_PHONE_HREF', 'CONTACT_PHONE', 'CONTACT_EMAIL', 'PRIVACY_URL']) {
+    assert.match(build, new RegExp(`\\$\\{escapeAttr\\(${name}\\)\\}`), name)
+  }
+  assert.match(read('site-excel/src/prerender.tsx'), /export \{\s*CONTACT_EMAIL,[\s\S]*?\} from '\.\/content'/)
+  assert.match(build, /ИНН 9716002710 · ОГРН 1247700757590/)
+  assert.match(build, /Реестровая запись №30872/)
+  // Якорь #kontakty теперь ведёт в подвал, а не к форме.
+  assert.doesNotMatch(build, /kontakty: 'demo'/)
+  for (const id of ['benefits', 'how', 'examples', 'security', 'prices']) {
+    assert.match(read('site-excel/home/index.html'), new RegExp(`id="${id}"`), id)
+    assert.match(build, new RegExp(`\\['#${id}', `), id)
+  }
+})

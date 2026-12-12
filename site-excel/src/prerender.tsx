@@ -13,6 +13,19 @@ import { SITE_BASE } from './site-base'
 // Существующие страницы домена — пререндер сверяет с ними уникальность посадочных.
 export { PAGES } from './content'
 
+// Контакты и программы для подвала главной (#1169): главная — HTML владельца,
+// подвал ей дописывает скрипт пререндера, данные — те же, что у SiteFooter.
+export {
+  CONTACT_EMAIL,
+  CONTACT_PHONE,
+  CONTACT_PHONE_HOURS,
+  CONTACT_PHONE_HREF,
+  CONTACT_TELEGRAM_URL,
+  PRIVACY_URL,
+  TELEGRAM_BOT_URL,
+} from './content'
+export const PROGRAMS = [ADEPT, PARTNER].map((p) => ({ slug: p.slug, crumb: p.crumb }))
+
 /**
  * Вход пререндера (issue #626). Собирается esbuild'ом под Node и вызывается
  * из `scripts/prerender-site-excel.mjs`; в браузер этот модуль не попадает.
