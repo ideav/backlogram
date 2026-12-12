@@ -23,5 +23,5 @@ test('нумерация разделов сплошная, ссылки «ра�
   for (const m of all.matchAll(/раздел[а-я]* (\d+)/g)) {
     assert.ok(Number(m[1]) <= PRIVACY_SECTIONS.length, `ссылка на несуществующий раздел ${m[1]}`)
   }
-  assert.equal(PRIVACY_META.updatedISO, '2026-11-30')
+  assert.equal(PRIVACY_META.updatedISO, '2026-12-12') // #1173: согласие вынесено в /soglasie.html
 })

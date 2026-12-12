@@ -7,6 +7,7 @@ import {
   PRIVACY_INTRO,
   PRIVACY_SECTIONS,
 } from '../data/privacy'
+import { CONSENT_META, CONSENT_INTRO, CONSENT_SECTIONS } from '../data/consent'
 
 const SITE = 'https://ideav.ru'
 
@@ -29,28 +30,37 @@ function setCanonical(href: string) {
  * маршрутизации. Текст живёт в src/data/privacy.mjs — общий источник с
  * пререндером (scripts/prerender-privacy.mjs), чтобы версия «для людей» и
  * версия «для краулеров и клиентов без JS» не разъезжались.
+ *
+ * doc="consent" — тот же шаблон для отдельного документа согласия /soglasie.html
+ * (issue #1173: с 01.09.2025 согласие нельзя держать внутри политики).
  */
-export default function Privacy() {
+export default function Privacy({ doc = 'privacy' }: { doc?: 'privacy' | 'consent' }) {
+  const isConsent = doc === 'consent'
+  const META = isConsent ? CONSENT_META : PRIVACY_META
+  const INTRO = isConsent ? CONSENT_INTRO : PRIVACY_INTRO
+  const SECTIONS = isConsent ? CONSENT_SECTIONS : PRIVACY_SECTIONS
+  const h1 = isConsent ? CONSENT_META.h1 : 'Политика обработки персональных данных'
+
   useEffect(() => {
-    document.title = PRIVACY_META.title
-    const canonical = `${SITE}${PRIVACY_META.path}`
+    document.title = META.title
+    const canonical = `${SITE}${META.path}`
     const ogImage = `${SITE}/og/knowledge-base.png`
 
-    setMetaTag('meta[name="description"]', 'name', 'description', PRIVACY_META.description)
-    setMetaTag('meta[name="keywords"]', 'name', 'keywords', PRIVACY_META.keywords)
+    setMetaTag('meta[name="description"]', 'name', 'description', META.description)
+    setMetaTag('meta[name="keywords"]', 'name', 'keywords', META.keywords)
     setMetaTag('meta[property="og:type"]', 'property', 'og:type', 'article')
-    setMetaTag('meta[property="og:title"]', 'property', 'og:title', PRIVACY_META.title)
-    setMetaTag('meta[property="og:description"]', 'property', 'og:description', PRIVACY_META.description)
+    setMetaTag('meta[property="og:title"]', 'property', 'og:title', META.title)
+    setMetaTag('meta[property="og:description"]', 'property', 'og:description', META.description)
     setMetaTag('meta[property="og:url"]', 'property', 'og:url', canonical)
     setMetaTag('meta[property="og:image"]', 'property', 'og:image', ogImage)
     setMetaTag('meta[property="og:site_name"]', 'property', 'og:site_name', 'Интеграм')
     setMetaTag('meta[property="og:locale"]', 'property', 'og:locale', 'ru_RU')
     setMetaTag('meta[name="twitter:card"]', 'name', 'twitter:card', 'summary_large_image')
-    setMetaTag('meta[name="twitter:title"]', 'name', 'twitter:title', PRIVACY_META.title)
-    setMetaTag('meta[name="twitter:description"]', 'name', 'twitter:description', PRIVACY_META.description)
+    setMetaTag('meta[name="twitter:title"]', 'name', 'twitter:title', META.title)
+    setMetaTag('meta[name="twitter:description"]', 'name', 'twitter:description', META.description)
     setMetaTag('meta[name="twitter:image"]', 'name', 'twitter:image', ogImage)
     setCanonical(canonical)
-  }, [])
+  }, [META])
 
   return (
     <div className="overflow-hidden">
@@ -60,7 +70,7 @@ export default function Privacy() {
           <Breadcrumbs
             items={[
               { name: 'Интеграм', to: '/' },
-              { name: 'Политика обработки персональных данных', to: PRIVACY_META.path },
+              { name: h1, to: META.path },
             ]}
           />
 
@@ -70,15 +80,23 @@ export default function Privacy() {
           </div>
 
           <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight mb-4">
-            Политика обработки <span className="text-blue-500">персональных данных</span>
+            {isConsent ? (
+              <>
+                Согласие на обработку <span className="text-blue-500">персональных данных</span>
+              </>
+            ) : (
+              <>
+                Политика обработки <span className="text-blue-500">персональных данных</span>
+              </>
+            )}
           </h1>
 
           <p className="text-sm text-slate-400 dark:text-slate-500 mb-5">
-            Редакция от <time dateTime={PRIVACY_META.updatedISO}>{PRIVACY_META.updated}</time>
+            Редакция от <time dateTime={META.updatedISO}>{META.updated}</time>
           </p>
 
           <p className="text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
-            {PRIVACY_INTRO}
+            {INTRO}
           </p>
         </div>
       </section>
@@ -86,7 +104,7 @@ export default function Privacy() {
       {/* Разделы документа */}
       <section className="py-12 lg:py-16">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-          {PRIVACY_SECTIONS.map(section => (
+          {SECTIONS.map(section => (
             <div key={section.id} id={section.id} className="scroll-mt-24">
               <h2 className="text-xl md:text-2xl font-bold mb-4">{section.h}</h2>
               <div className="space-y-4">
@@ -115,7 +133,7 @@ export default function Privacy() {
 
           {/* Контакты оператора */}
           <div id="kontakty" className="scroll-mt-24">
-            <h2 className="text-xl md:text-2xl font-bold mb-4">13. Контакты</h2>
+            <h2 className="text-xl md:text-2xl font-bold mb-4">{SECTIONS.length + 1}. Контакты оператора</h2>
             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 p-6">
               <p className="font-semibold text-slate-800 dark:text-slate-100 mb-3">
                 {PRIVACY_OPERATOR.name}
