@@ -54,6 +54,11 @@ export const GOALS = {
    * Наблюдение — сколько людей отсекает требование описать задачу.
    */
   leadShort: 'lead_short',
+  /**
+   * Клик по «Отправить в Telegram» над формой демонстрации (issue #1182).
+   * Наблюдение: сама заявка уходит уже в боте, сайт её не видит.
+   */
+  telegramChoice: 'tg_bot_click',
 } as const
 
 const MIN_DWELL_MS = 2500

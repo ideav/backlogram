@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   MessageSquare,
   Paperclip,
+  Send,
   Server,
   ShieldCheck,
   Sparkles,
@@ -235,18 +236,15 @@ function landingSource(): { page: string; utm: string } {
  */
 export type DemoFormat = 'demo' | 'praktikum'
 
-const DEMO_FORMATS: { value: DemoFormat; title: string; body: string }[] = [
-  {
-    value: 'demo',
-    title: 'Только приложение',
-    body: 'Соберём и пришлём ссылку — разберётесь сами.',
-  },
-  {
-    value: 'praktikum',
-    title: 'Практикум: час с ведущим',
-    body: `Соберём заранее, потом за час онлайн разберём его вместе на ваших данных. ${PRAKTIKUM.price}, ссылку на оплату пришлём после подтверждения.`,
-  },
-]
+/**
+ * #1182: выбора «приложение / практикум» в форме больше нет — обычная форма
+ * всегда заказывает приложение. Практикум — только для пришедших со страницы
+ * практикума (адрес #praktikum): та же форма с этим заголовком, без выбора.
+ */
+export const PRAKTIKUM_FORM = {
+  title: 'Запись на практикум: час с ведущим',
+  sub: `Соберём приложение по вашему Excel заранее, потом за час онлайн разберём его вместе на ваших данных. ${PRAKTIKUM.price}, ссылку на оплату пришлём после подтверждения.`,
+}
 
 /** Адрес, по которому форма на главной открывается с выбранным практикумом. */
 const PRAKTIKUM_HASH = '#praktikum'
@@ -270,8 +268,8 @@ export function OrderForm({
   taskLabel,
   plan,
   format,
-  onFormat,
   onSent,
+  quickTelegram,
 }: {
   kind: 'demo' | 'razbor' | 'express' | 'buy'
   title: string
@@ -281,10 +279,14 @@ export function OrderForm({
   taskLabel: string
   /** Карточка цен, с которой открыта форма, — уходит в заявку. */
   plan?: string
-  /** Выбор «демонстрация / практикум» — только у формы демонстрации. */
+  /** Практикум (только по адресу #praktikum) — уходит в заявку как format. */
   format?: DemoFormat
-  onFormat?: (format: DemoFormat) => void
   onSent?: () => void
+  /**
+   * #1182: над полями — быстрый путь «файл в телеграм-бот», ниже разделитель
+   * «или заполните форму». Форма открыта сразу: телеграм есть не у всех.
+   */
+  quickTelegram?: boolean
 }) {
   const [sent, setSent] = useState(false)
   // Адрес ждёт подтверждения по ссылке из письма (issue #624): заявка принята,
@@ -406,43 +408,33 @@ export function OrderForm({
       <h3 className="text-xl font-bold">{title}</h3>
       <p className="mt-2 text-slate-600">{sub}</p>
 
-      <div className="mt-6 space-y-4">
-        {format && onFormat && (
-          <fieldset>
-            <legend className="text-sm font-medium text-slate-700">Что вам удобнее</legend>
-            <div className="mt-2 grid gap-3 sm:grid-cols-2">
-              {DEMO_FORMATS.map(option => (
-                <label
-                  key={option.value}
-                  className={`flex items-start gap-3 rounded-xl border p-3 cursor-pointer transition-colors ${
-                    format === option.value ? 'border-blue-500 bg-blue-50/60' : 'border-slate-300 hover:border-blue-400'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="format-choice"
-                    value={option.value}
-                    checked={format === option.value}
-                    onChange={() => onFormat(option.value)}
-                    className="mt-1"
-                  />
-                  <span>
-                    <span className="block font-semibold text-sm">{option.title}</span>
-                    <span className="block text-xs text-slate-500 mt-0.5">{option.body}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-            <p className="mt-2 text-xs text-slate-500">
-              Что нужно уметь для практикума и как проходит час —{' '}
-              <a href={`${SITE_BASE}${PRAKTIKUM.slug}/`} className="text-blue-600 hover:underline">
-                на странице практикума
-              </a>
-              .
-            </p>
-          </fieldset>
-        )}
+      {quickTelegram && (
+        <div data-quick-telegram className="mt-6">
+          <a
+            href={TELEGRAM_BOT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => reachGoal(GOALS.telegramChoice, { page: landingSource().page || 'main' })}
+            className="flex items-center gap-4 rounded-2xl bg-[#229ED9] hover:bg-[#1c8cc2] px-5 py-4 text-white shadow-lg shadow-sky-500/20 transition-colors"
+          >
+            <Send size={26} className="shrink-0" />
+            <span className="min-w-0">
+              <span className="block font-bold text-lg leading-tight">Отправить Excel в Telegram</span>
+              <span className="block text-sm text-white/85 mt-0.5">
+                Файл и пара слов о задаче в чат @Integrammbot — без полей и галочек
+              </span>
+            </span>
+            <ArrowRight size={20} className="ml-auto shrink-0" />
+          </a>
+          <div className="mt-6 flex items-center gap-3 text-sm text-slate-500" role="separator">
+            <span className="h-px flex-1 bg-slate-200" />
+            <span>или заполните форму — телеграм не нужен</span>
+            <span className="h-px flex-1 bg-slate-200" />
+          </div>
+        </div>
+      )}
 
+      <div className={quickTelegram ? 'mt-4 space-y-4' : 'mt-6 space-y-4'}>
         <label className="block">
           <span className="text-sm font-medium text-slate-700">Как вас зовут</span>
           <input
@@ -941,26 +933,14 @@ export default function Landing() {
             <section id="demo" className="scroll-mt-16 max-w-2xl mx-auto px-4 sm:px-6 py-8">
               <OrderForm
                 kind="demo"
-                title="Пришлите Excel — получите приложение"
-                sub="Демонстрация бесплатна. Приложите файлы и опишите задачу своими словами — как надиктовали бы коллеге."
-                submitLabel="Отправить на демонстрацию"
+                title={format === 'praktikum' ? PRAKTIKUM_FORM.title : 'Пришлите Excel — получите приложение'}
+                sub={format === 'praktikum' ? PRAKTIKUM_FORM.sub : 'Демонстрация бесплатна. Выберите, как удобнее прислать файл.'}
+                submitLabel={format === 'praktikum' ? 'Записаться на практикум' : 'Отправить на демонстрацию'}
                 withFiles
                 taskLabel="Что за процесс и что должно получиться"
                 format={format}
-                onFormat={setFormat}
+                quickTelegram={format !== 'praktikum'}
               />
-              <p className="mt-4 text-sm text-slate-500 text-center">
-                Удобнее в мессенджере? Пришлите файл{' '}
-                <a
-                  href={TELEGRAM_BOT_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-blue-600 hover:underline"
-                >
-                  в телеграм-бот
-                </a>{' '}
-                — соберём так же бесплатно.
-              </p>
             </section>
           </>
         )}
