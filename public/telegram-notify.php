@@ -83,10 +83,14 @@ $source  = trim($data['source']  ?? '');
 $phone    = trim($data['phone']    ?? '');
 $role     = trim($data['role']     ?? '');
 $industry = trim($data['industry'] ?? '');
+$tool     = trim($data['tool']     ?? ''); // вебинар #1077: где сейчас ведут учёт
 
 // Источники-регистрации: заявка ещё и пишется в список участников
 // (intake_registration_append) — по нему рассылаются напоминания и ссылка.
-$REGISTRATION_SOURCES = ['efir'];
+// Письма (подтверждение, напоминания) — только у текущего эфира EFIR_SOURCE:
+// на прошедший эфир запись копится в его список без писем о новом (#1077).
+$REGISTRATION_SOURCES = ['efir', 'vebinar-excel'];
+$EFIR_CURRENT_SOURCE  = efir_config()['source'];
 
 // Человекочитаемые названия источников заявки (по какой странице/форме пришла).
 $SOURCE_LABELS = [
@@ -99,6 +103,7 @@ $SOURCE_LABELS = [
     'partners'            => 'Партнёрам: заявка на партнёрство',
     'kurs'                => 'Курсы (ideav.ru/kurs): заявка на курс',
     'efir'                => 'Эфир «ИИ-агенты на предприятии»: регистрация',
+    'vebinar-excel'       => 'Вебинар «Из Excel в приложение»: регистрация',
     'corporate'           => 'Корпоративным клиентам и партнёрам: вечные лицензии',
     // Рекламные лендинги #1062 (src/data/adLandings.mjs): какой вариант A/B принёс заявку.
     'ad-pravila'          => 'Лендинг Директа: автоматизация по вашим правилам',
@@ -211,6 +216,7 @@ if ($contact !== '') $lines[] = "📬 *Контакт:* " . esc($contact);
 if ($phone !== '')    $lines[] = "📞 *Телефон:* " . esc($phone);
 if ($role !== '')     $lines[] = "💼 *Должность:* " . esc($role);
 if ($industry !== '') $lines[] = "🏭 *Отрасль:* " . esc($industry);
+if ($tool !== '')     $lines[] = "🗂 *Учёт сейчас:* " . esc($tool);
 if ($task !== '')    $lines[] = "📝 *Задача:*\n" . esc($task);
 if ($attachments)    $lines[] = "📎 *Файлы:* " . esc(count($attachments) . ' шт — придут следом');
 
@@ -230,6 +236,7 @@ if (in_array($source, $REGISTRATION_SOURCES, true)) {
         'company'  => $company,
         'role'     => $role,
         'industry' => $industry,
+        'tool'     => $tool,
     ]);
     if (!$ok) {
         error_log("telegram-notify: registration not saved ($source) in $regDir");
@@ -245,13 +252,15 @@ if (in_array($source, $REGISTRATION_SOURCES, true)) {
     // Письмо-подтверждение участнику — там же, после ответа и раньше похода в courses: почта локальная
     // и быстрая, а сеть до ideav.ru может висеть до таймаута. Сбой не ломает регистрацию: строка в error_log.
     $regMailDir = $regDir;
-    register_shutdown_function(function () use ($coursesRecord, $regMailDir) {
-        if (function_exists('fastcgi_finish_request')) {
-            fastcgi_finish_request();
-        }
-        efir_send_confirmation($regMailDir, $coursesRecord);
-        courses_register_safe($coursesRecord);
-    });
+    if ($source === $EFIR_CURRENT_SOURCE) {
+        register_shutdown_function(function () use ($coursesRecord, $regMailDir) {
+            if (function_exists('fastcgi_finish_request')) {
+                fastcgi_finish_request();
+            }
+            efir_send_confirmation($regMailDir, $coursesRecord);
+            courses_register_safe($coursesRecord);
+        });
+    }
 }
 
 // ── Копия на почту (issue #1045) ─────────────────────────────────────────────
