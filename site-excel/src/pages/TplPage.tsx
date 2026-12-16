@@ -5,6 +5,19 @@ import { OfferCard } from '../Offer'
 import { SITE_BASE } from '../site-base'
 
 /**
+ * Тексты блока «контакт за шаблон» (bl#1187). A — файл уже скачан, контакт
+ * по желанию; B — файл приходит на почту или в Telegram.
+ */
+export const TPL_CAPTURE_TEXT = {
+  A: 'Файл скачивается. Пришлём его копию на почту или в Telegram, чтобы не потерялся, а через пару дней — советы, как вести таблицу без путаницы.',
+  B: 'Пришлём шаблон на почту или в Telegram — выберите, куда удобнее. Это бесплатно.',
+} as const
+
+/** Согласие на рекламную рассылку (38-ФЗ, ст. 18): отдельная необязательная галочка. */
+export const TPL_MARKETING_CONSENT =
+  'Согласен(на) получать письма Интеграма с советами по шаблону и предложениями — их два, отписаться можно в любом письме.'
+
+/**
  * Страница «нужна табличка» (issue #790, план docs/marketing/template-seekers-plan.md,
  * раздел 4): табель, приход-расход, журнал выдачи. Аудитория ищет готовую таблицу,
  * поэтому первым экраном идут файл и онлайн-версия, а не форма.
@@ -131,7 +144,73 @@ export function TplPage({ page, related }: { page: TplPageData; related: TplPage
                 <ArrowRight size={20} aria-hidden="true" />
               </a>
             </div>
-            <p className="mt-5 text-sm text-slate-700">
+            {/* Контакт за шаблон (bl#1187): скрыт; скрипт пререндера tplCaptureScript
+                показывает его в ветке A после скачивания, в ветке B — вместо скачивания. */}
+            <div
+              data-tpl-capture=""
+              hidden
+              className="mt-5 max-w-2xl rounded-2xl border border-blue-500/30 bg-blue-50 p-4 sm:p-5"
+            >
+              <p
+                data-tpl-capture-text=""
+                data-text-a={TPL_CAPTURE_TEXT.A}
+                data-text-b={TPL_CAPTURE_TEXT.B}
+                className="text-base text-slate-800 leading-relaxed"
+              >
+                {TPL_CAPTURE_TEXT.A}
+              </p>
+              <form action={`${SITE_BASE}order.php`} method="post" data-tpl-lead="" className="mt-3 grid gap-3">
+                <input type="text" name="hp_extra" tabIndex={-1} autoComplete="off" data-lpignore="true" data-form-type="other" className="hidden" aria-hidden="true" />
+                <input type="hidden" name="kind" value="tpl" />
+                <input type="hidden" name="tpl" value={page.slug} />
+                <input type="hidden" name="page" value={page.slug} />
+                <input type="hidden" name="ab" value="" />
+                <input type="hidden" name="utm" value="" />
+                <label className="block">
+                  <span className="text-sm font-semibold text-slate-700">Почта</span>
+                  <input
+                    type="email"
+                    name="contact"
+                    required
+                    maxLength={200}
+                    autoComplete="email"
+                    placeholder="name@company.ru"
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base focus:border-blue-500 focus:outline-none"
+                  />
+                </label>
+                <label className="flex items-start gap-3 text-sm text-slate-700">
+                  <input type="checkbox" name="consent" required className="mt-1" />
+                  <span>
+                    Даю{' '}<a href={CONSENT_URL} target="_blank" rel="noopener noreferrer" className="text-blue-700 hover:underline">согласие на обработку персональных данных</a>{' '}и ознакомлен(а) с{' '}<a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="text-blue-700 hover:underline">политикой</a>.
+                  </span>
+                </label>
+                {/* Отдельное согласие на рекламную рассылку (38-ФЗ, ст. 18) — не обязательно. */}
+                <label className="flex items-start gap-3 text-sm text-slate-700">
+                  <input type="checkbox" name="marketing" value="1" className="mt-1" />
+                  <span>{TPL_MARKETING_CONSENT}</span>
+                </label>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button type="submit" className="btn-primary px-6 py-3 text-base">
+                    Получить на почту
+                  </button>
+                  <a
+                    href={`https://t.me/Integrammbot?start=tpl_${page.slug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-tpl-tg=""
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-slate-300 bg-white text-slate-800 font-semibold hover:border-blue-500 hover:text-blue-700 transition-colors"
+                  >
+                    Получить в Telegram
+                    <ExternalLink size={18} aria-hidden="true" />
+                  </a>
+                </div>
+                <p data-tpl-lead-msg="" hidden role="status" className="text-sm font-medium text-emerald-800" />
+                <a href={page.xlsx} download data-tpl-direct="" hidden className="text-sm text-blue-700 hover:underline">
+                  Скачать файл напрямую
+                </a>
+              </form>
+            </div>
+            <p data-tpl-free="" className="mt-5 text-sm text-slate-700">
               Файл бесплатно и без формы · откроется в Excel или LibreOffice · онлайн-версия работает на ideav.ru — это
               наша платформа
             </p>
