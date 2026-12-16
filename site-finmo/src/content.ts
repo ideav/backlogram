@@ -4,7 +4,7 @@
 export const SITE = {
   name: 'Интеграм',
   product: 'Конструктор финансовых моделей',
-  email: 'care@integram.io',
+  email: 'welcome@ideav.ru',
   phone: '+7 (995) 506-01-67',
   phoneHref: 'tel:+79955060167',
   hours: 'ежедневно с 8:00 до 20:00 Мск',

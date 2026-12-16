@@ -18,7 +18,7 @@ export const LOSS_CTA_URL = "https://ideav.ru/ai-transform/"
 // Конфигуратор «до и после» (backlogram#919): отрасль читает из хэша (#food).
 export const LOSS_BA_URL = "https://ideav.ru/ai-transform/before-after.html"
 export const LOSS_PHONE = { text: "+7 995 506-01-67", href: "tel:+79955060167" }
-export const LOSS_EMAIL = "care@integram.io"
+export const LOSS_EMAIL = "welcome@ideav.ru"
 export const LOSS_CALC_NOTE =
   "Это оценка по введённым цифрам и допущениям, а не обещание экономии. Сколько из этих потерь уберёт автоматизация, зависит от процессов компании, и это мы считаем вместе на разборе."
 export const LOSS_DEFAULT_CTA = "Как это остановить с Интеграмом"

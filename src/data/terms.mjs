@@ -19,7 +19,7 @@
 // integram.io/terms.html. Правки согласовывать, а не переписывать «под вёрстку».
 // Пункт 11 с 04.11.2026 (#864) называет адресом публикации изменений
 // ideav.ru/terms.html — саму эту страницу. В пункте 15 адрес обращений
-// support@integram.io оставлен как в оригинале.
+// — welcome@ideav.ru (bl#1171, bl#1184).
 
 export const TERMS_META = {
   path: '/terms.html',
@@ -102,7 +102,7 @@ export const TERMS_CLAUSES = [
   {
     n: 15,
     text: 'Обращения по вопросам условий настоящего Соглашения и Технической поддержки принимаются по адресу электронной почты {link}',
-    link: { href: 'mailto:support@integram.io', text: 'support@integram.io' },
+    link: { href: 'mailto:welcome@ideav.ru', text: 'welcome@ideav.ru' },
   },
   {
     // Добавлен 04.11.2026 по решению владельца (ideav/courses PR #4):

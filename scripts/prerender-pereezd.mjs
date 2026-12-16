@@ -72,7 +72,7 @@ const bodyHtml = `
   </section>
   <section id="zayavka">
     <h2>Оставьте заявку на переезд</h2>
-    <p>Форма заявки загружается вместе со страницей. Телефон <a href="tel:+79955060167">+7 995 506-01-67</a>, почта <a href="mailto:care@integram.io">care@integram.io</a>.</p>
+    <p>Форма заявки загружается вместе со страницей. Телефон <a href="tel:+79955060167">+7 995 506-01-67</a>, почта <a href="mailto:welcome@ideav.ru">welcome@ideav.ru</a>.</p>
   </section>
   <footer class="pz-prerender__footer">
     <p>${PEREZD_RELATED.map((l) => `<a href="${l.href}">${escape(l.name)}</a>`).join(' · ')} · <a href="/">На главную</a></p>

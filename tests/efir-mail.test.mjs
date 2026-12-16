@@ -66,7 +66,7 @@ test('подтверждение: текст, тема, не чаще раза �
   const m = o.c1mail[0]
   assert.equal(m.to, 'Anna@Example.ru')
   assert.equal(m.params, '-fwelcome@ideav.ru', 'конверт — домен с SPF/DKIM')
-  assert.ok(m.headers.includes('Reply-To: care@integram.io'))
+  assert.ok(m.headers.includes('Reply-To: welcome@ideav.ru'))
   assert.ok(m.subject.startsWith('=?UTF-8?B?'), 'тема MIME-кодирована')
   const c = o.kinds.confirm
   assert.ok(c.subject.includes('3 декабря') && c.subject.includes('11:00 МСК'))

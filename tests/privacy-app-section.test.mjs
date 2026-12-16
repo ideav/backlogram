@@ -11,7 +11,7 @@ test('политика покрывает приложение: FCM, PIN, уда
   const app = PRIVACY_SECTIONS.find((s) => s.id === 'servis-i-prilozhenie')
   assert.ok(app, 'нет раздела про сервис и приложение')
   const t = text(app)
-  for (const needle of ['Firebase Cloud Messaging', 'трансграничная', 'PIN', 'care@integram.io', 'территории Российской Федерации', 'Android']) {
+  for (const needle of ['Firebase Cloud Messaging', 'трансграничная', 'PIN', 'welcome@ideav.ru', 'территории Российской Федерации', 'Android']) {
     assert.ok(t.includes(needle), `в разделе нет «${needle}»`)
   }
   assert.match(PRIVACY_INTRO, /Android/)

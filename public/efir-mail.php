@@ -33,7 +33,7 @@ if (!defined('EFIR_MAIL_LOADED')) {
             'page_url'  => $c('EFIR_PAGE_URL', 'https://ideav.ru/ai-transform/efir.html'),
             'ics_url'   => $c('EFIR_ICS_URL', 'https://ideav.ru/ai-transform/efir-' . $date . '.ics'),
             'uid'       => $c('EFIR_UID', 'efir-' . str_replace('-', '', $date) . '@ideav.ru'),
-            'reply_to'  => $c('EFIR_REPLY_TO', 'care@integram.io'),
+            'reply_to'  => $c('EFIR_REPLY_TO', 'welcome@ideav.ru'),
             'cooldown'  => (int) $c('EFIR_MAIL_COOLDOWN', '600'),   // не чаще раза в N с на почту
             'batch'     => (int) $c('EFIR_REMIND_BATCH', '200'),    // писем за один запуск cron
             'min_gap'   => (int) $c('EFIR_REMIND_MIN_GAP', '1800'), // не напоминать сразу после подтверждения
