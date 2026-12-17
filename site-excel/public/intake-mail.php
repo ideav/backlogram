@@ -184,7 +184,7 @@ if (!defined('INTAKE_MAIL_LOADED')) {
     /**
      * Собрать письмо: MIME-тема и заголовки.
      *
-     * @param array{from?:string, from_name?:string, reply_to?:string, bcc?:string} $opts
+     * @param array{from?:string, from_name?:string, reply_to?:string, bcc?:string, headers?:array<string,string>} $opts
      * @return array{subject:string, headers:string, from:string, bcc:string}
      */
     function intake_mail_build(string $subject, array $opts = []): array {
@@ -209,6 +209,13 @@ if (!defined('INTAKE_MAIL_LOADED')) {
         $headers[] = 'Content-Type: text/plain; charset=UTF-8';
         $headers[] = 'Content-Transfer-Encoding: 8bit';
         $headers[] = 'Auto-Submitted: auto-generated';
+        // Дополнительные заголовки (bl#1187: List-Unsubscribe у писем цепочки).
+        // Имя — только из букв, цифр и дефиса; значение чистится от переводов строк.
+        foreach ((array) ($opts['headers'] ?? []) as $hName => $hValue) {
+            if (is_string($hName) && preg_match('/^[A-Za-z0-9-]+$/', $hName) === 1) {
+                $headers[] = $hName . ': ' . intake_mail_header_value((string) $hValue);
+            }
+        }
 
         return [
             'subject' => intake_mime_encode_header(intake_mail_header_value($subject)),
@@ -258,7 +265,7 @@ if (!defined('INTAKE_MAIL_LOADED')) {
     /**
      * Отправить письмо. false — не отправлено (звонящий решает, что делать).
      *
-     * @param array{from?:string, from_name?:string, reply_to?:string, bcc?:string} $opts
+     * @param array{from?:string, from_name?:string, reply_to?:string, bcc?:string, headers?:array<string,string>} $opts
      * @param callable|null $mailer function(string $to, string $subject, string $body, string $headers, string $params): bool
      */
     function intake_mail_send(string $to, string $subject, string $body, array $opts = [], ?callable $mailer = null): bool {

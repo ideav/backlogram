@@ -102,8 +102,9 @@ $trap    = trim((string) ($data['hp_extra'] ?? '') . (string) ($data['website'] 
 // razbor — запись на платный разбор заготовки, express — модальная заявка на
 // экспресс-разработку из карточек цен (issue #619), copy — «сделайте копию
 // шаблона под нас» со страниц «нужна табличка» (issue #790), buy — заявка на
-// пакет из карточек «Сколько стоит» главной (issue #1180).
-$kind    = in_array($data['kind'] ?? '', ['demo', 'express', 'copy', 'buy'], true) ? $data['kind'] : 'razbor';
+// пакет из карточек «Сколько стоит» главной (issue #1180), tpl — почта за
+// шаблон со страниц «нужна табличка» (bl#1187, tpl-lib.php).
+$kind    = in_array($data['kind'] ?? '', ['demo', 'express', 'copy', 'buy', 'tpl'], true) ? $data['kind'] : 'razbor';
 // Посадочная, с которой пришла заявка (issue #657): `page` — адрес страницы
 // (`?from=<slug>`), `utm` — метки рекламы. Только для учёта.
 $page    = preg_replace('/[^a-z0-9-]/', '', mb_substr((string) ($data['page'] ?? ''), 0, 80));
@@ -212,6 +213,20 @@ if (count($hits) >= 3) {
 }
 $hits[] = $now;
 @file_put_contents($stamp, json_encode(array_values($hits)), LOCK_EX);
+
+// Почта за шаблон (bl#1187): не заявка оператору, а контакт в «Лид» и письмо
+// со ссылкой на файл. Оператор узнаёт о контакте, когда адрес подтверждён.
+if ($kind === 'tpl') {
+    require_once __DIR__ . '/tpl-lib.php';
+    $started = tpl_lead_start(
+        $tpl,
+        $contact,
+        (string) ($data['ab'] ?? ''),
+        $utm,
+        (string) ($data['marketing'] ?? '') !== ''
+    );
+    order_respond($started['status'], $started['payload']);
+}
 
 // Демонстрации и экспресс-разработке нужен материал: файл или хотя бы пара слов о задаче.
 // Заявке на копию шаблона (issue #790) материал не нужен: у неё есть шаблон,

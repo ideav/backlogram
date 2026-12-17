@@ -301,7 +301,7 @@ function pageHtml(page) {
     ${page.jsonLd}
   </head>
   <body>
-    <div id="page">${page.body}</div>${page.landing ? `\n    ${landingScript(page.landing)}` : ''}${page.tpl ? `\n    ${tplScript(page.tpl, tplPromise(page.tpl))}` : ''}${page.praktikum ? `\n    ${praktikumScript()}` : ''}${page.program ? `\n    ${programScript(page.program)}` : ''}
+    <div id="page">${page.body}</div>${page.landing ? `\n    ${landingScript(page.landing)}` : ''}${page.tpl ? `\n    ${tplScript(page.tpl, tplPromise(page.tpl))}\n    ${tplCaptureScript(page.tpl)}` : ''}${page.praktikum ? `\n    ${praktikumScript()}` : ''}${page.program ? `\n    ${programScript(page.program)}` : ''}
     ${metrikaBlock}
   </body>
 </html>
@@ -347,6 +347,29 @@ function tplScript(slug, promise) {
     : ''
   const okMsg = JSON.stringify(`Принято. ${promise} — придёт сообщение на указанный контакт.`)
   return `<script>(function(){var t=Date.now();${g};var q=new URLSearchParams(location.search),k=[];q.forEach(function(v,n){if(/^utm_|^yclid$/.test(n))k.push([n,v])});document.querySelectorAll('a[data-tpl-demo],a[data-cta]').forEach(function(a){var u=new URL(a.getAttribute('href'),location.href);k.forEach(function(x){u.searchParams.set(x[0],x[1])});a.href=u.href});document.querySelectorAll('a[data-tpl-demo]').forEach(function(a){a.addEventListener('click',function(){g('tpl_demo_open',{page:${s}})})});var hg=false;['pointerdown','pointermove','touchstart','keydown','wheel','scroll'].forEach(function(e){addEventListener(e,function(v){if(v.isTrusted)hg=true},{passive:true})});var dk='tpl_dl_'+${s},dd=false;try{dd=sessionStorage.getItem(dk)==='1'}catch(e){}document.querySelectorAll('a[data-tpl-download]').forEach(function(a){a.addEventListener('click',function(){var n=document.querySelector('[data-tpl-next]');if(n)n.hidden=false;var w=Date.now()-t;if(!hg||w<2500||navigator.webdriver){g('tpl_download_blocked',{page:${s},dwell_ms:w});return}if(dd)return;dd=true;try{sessionStorage.setItem(dk,'1')}catch(e){}g('tpl_download',{page:${s},dwell_ms:w})})});document.querySelectorAll('a[data-cta]').forEach(function(a){a.addEventListener('click',function(){g('landing_cta',{page:${s}})})});${view};var f=document.querySelector('form[data-tpl-form]');if(!f)return;var uf=f.querySelector('input[name=utm]');if(uf)uf.value=k.map(function(x){return x[0]+'='+x[1]}).join(' ');f.addEventListener('submit',function(e){e.preventDefault();var m=f.querySelector('[data-tpl-msg]');var b=f.querySelector('button[type=submit]');if(b)b.disabled=true;fetch(f.action,{method:'POST',body:new FormData(f)}).then(function(r){return r.json()}).then(function(j){if(j&&j.ok){if(j.saved){${lead}};f.reset();if(m){m.textContent=${okMsg};m.hidden=false;m.className='text-sm font-medium text-emerald-800'}}else{if(m){m.textContent=(j&&j.error)||'Не отправилось — напишите в телеграм @Integrammbot.';m.hidden=false;m.className='text-sm font-medium text-red-700'}if(b)b.disabled=false}}).catch(function(){f.submit()})})})()</script>`
+}
+
+/**
+ * Контакт за шаблон, A/B (bl#1187). Ветка — на браузер: случайно 50/50 при
+ * первом визите, хранится в localStorage `tpl_ab`; `?ab=A|B` в адресе — для
+ * проверки руками. Ветка уходит в параметры визита Метрики (`tpl_ab`).
+ *   • A — файл скачивается как раньше, после клика по «Скачать Excel»
+ *     появляется блок [data-tpl-capture]: почта или Telegram, по желанию;
+ *   • B — клик по «Скачать Excel» перехватывается на фазе захвата (до
+ *     обработчиков tplScript: ни `tpl_download`, ни блока «следующий шаг»),
+ *     вместо файла — тот же блок: файл придёт письмом или ботом.
+ * Цели (новые, не оплачиваемые Директом): `tpl_gate` — B перехватил
+ * скачивание, `tpl_capture_show`, `tpl_capture_email` — письмо со ссылкой
+ * ушло, `tpl_capture_tg` — переход в бота. Платные `tpl_download` и `lead`
+ * здесь не шлются. Если почта не ушла (503 или сеть) — открывается прямая
+ * ссылка на файл: человека без шаблона не оставляем.
+ */
+function tplCaptureScript(slug) {
+  const s = JSON.stringify(slug)
+  const ym = METRIKA_ID
+    ? `function g(n,p){try{ym(${METRIKA_ID},'reachGoal',n,p)}catch(e){}}function pv(v){try{ym(${METRIKA_ID},'params',{tpl_ab:v})}catch(e){}}`
+    : 'function g(){}function pv(){}'
+  return `<script>(function(){var c=document.querySelector('[data-tpl-capture]');if(!c)return;${ym}var v=new URLSearchParams(location.search).get('ab');if(v!=='A'&&v!=='B'){try{v=localStorage.getItem('tpl_ab')}catch(e){}if(v!=='A'&&v!=='B'){v=Math.random()<0.5?'A':'B';try{localStorage.setItem('tpl_ab',v)}catch(e){}}}pv(v);var P={page:${s},ab:v};var f=c.querySelector('form[data-tpl-lead]'),m=c.querySelector('[data-tpl-lead-msg]'),d=c.querySelector('a[data-tpl-direct]'),x=c.querySelector('[data-tpl-capture-text]'),tg=c.querySelector('a[data-tpl-tg]');f.querySelector('input[name=ab]').value=v;var q=new URLSearchParams(location.search),k=[];q.forEach(function(w,n){if(/^utm_|^yclid$/.test(n))k.push(n+'='+w)});f.querySelector('input[name=utm]').value=k.join(' ');if(x)x.textContent=x.getAttribute(v==='B'?'data-text-b':'data-text-a');if(tg){tg.href+='_'+v;tg.addEventListener('click',function(){g('tpl_capture_tg',P)})}var sh=false;function show(){if(sh)return;sh=true;c.hidden=false;g('tpl_capture_show',P)}if(v==='B'){var fr=document.querySelector('[data-tpl-free]');if(fr)fr.hidden=true;document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[data-tpl-download]');if(!a)return;e.preventDefault();e.stopPropagation();g('tpl_gate',P);show();c.scrollIntoView({behavior:'smooth',block:'center'})},true)}else{document.querySelectorAll('a[data-tpl-download]').forEach(function(a){a.addEventListener('click',show)})}function say(t,ok){m.textContent=t;m.hidden=false;m.className='text-sm font-medium '+(ok?'text-emerald-800':'text-red-700')}f.addEventListener('submit',function(e){e.preventDefault();var b=f.querySelector('button[type=submit]');b.disabled=true;var st=0;fetch(f.action,{method:'POST',body:new FormData(f)}).then(function(r){st=r.status;return r.json()}).then(function(j){if(j&&j.ok){if(j.message){g('tpl_capture_email',P);say(j.message,true)}else{say('Готово.',true)}}else{say((j&&j.error)||'Не отправилось.',false);b.disabled=false;if(st>=500&&d)d.hidden=false}}).catch(function(){say('Не отправилось — скачайте файл по ссылке ниже.',false);b.disabled=false;if(d)d.hidden=false})})})()</script>`
 }
 
 /**
