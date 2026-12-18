@@ -92,6 +92,7 @@ check(
 $confirm = intake_mail_confirm_template();
 check('в письме-подтверждении есть ссылка', str_contains($confirm, '{{confirm_url}}'));
 check('в письме-подтверждении назван срок', str_contains($confirm, '{{ttl_hours}}'));
+check('в письме-подтверждении назван сервис (#1191)', str_contains($confirm, '{{сервис}}'));
 $ready = intake_mail_app_ready_template();
 foreach (['{{app_url}}', '{{база}}', '{{admin_login}}', '{{admin_password}}', '{{что_внутри}}', '{{цена_разбора}}', '{{вилка_разработки}}'] as $ph) {
     check("в письме-результате есть $ph", str_contains($ready, $ph));

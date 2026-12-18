@@ -180,6 +180,7 @@ if ($needsConfirmation) {
             'тематика'    => $topic !== '' ? "Тематика: $topic" : '',
             'файлы'       => $uploads ? "\nФайлов приложено: " . count($uploads) . '.' : '',
             'сайт'        => (string) ($_SERVER['HTTP_HOST'] ?? 'ideav.ru'),
+            'сервис'      => 'Из Excel — приложение',
         ]);
         $mailed = intake_mail_send($contact, intake_mail_confirm_subject(), $body);
 
