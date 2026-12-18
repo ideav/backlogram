@@ -326,6 +326,7 @@
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
+    <url><loc>https://ideav.ru/help/ai.html</loc></url>
   <url>
     <loc>https://ideav.ru/help/structure.html</loc>
     <lastmod>2026-11-27</lastmod>
