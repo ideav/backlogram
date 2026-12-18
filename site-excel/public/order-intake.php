@@ -192,6 +192,7 @@ if (!defined('ORDER_INTAKE_LOADED')) {
             'тематика'    => '',
             'файлы'       => $attachments ? "\nФайлов приложено: " . count($attachments) . '.' : '',
             'сайт'        => $host !== '' ? $host : 'excel-to-app.ru',
+            'сервис'      => 'Из Excel — приложение',
         ]);
 
         if (intake_mail_send($contact, intake_mail_confirm_subject(), $letter)) {
