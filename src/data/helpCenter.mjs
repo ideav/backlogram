@@ -15,6 +15,7 @@ import { SECTION as access } from './help/access.mjs'
 import { SECTION as automation } from './help/automation.mjs'
 import { SECTION as api } from './help/api.mjs'
 import { SECTION as recipes } from './help/recipes.mjs'
+import { SECTION as ai } from './help/ai.mjs'
 import { SECTION as onprem } from './help/onprem.mjs'
 import { SECTION as architecture } from './help/architecture.mjs'
 // Приёмы из рабочих баз (backlogram#955), обезличенные; разложены по id раздела.
@@ -51,6 +52,11 @@ export const HELP_META = {
  * pageTitle ≤70, description ≤160 (держит tests/issue-961-help-sections.test.mjs).
  */
 const SECTION_SEO = {
+  ai: {
+    pageTitle: 'Работа с ИИ-агентом: задача, план, проверка приложения',
+    description:
+      'Как поставить задачу ИИ-агенту, что проверить в собранном приложении: структура, права, отчёты, план и откат изменений — руководство заказчика.',
+  },
   recipes: {
     pageTitle: 'Рецепты Интеграма: CRM, склад, заявки, производство по шагам',
     description:
@@ -107,7 +113,7 @@ const SECTION_SEO = {
 export const helpSectionPath = (id) => `/help/${id}.html`
 
 /** Порядок разделов. Рецепты — первыми: с них начинают на встрече. */
-const ORDER = [recipes, structure, data, queries, templater, access, automation, api, architecture, onprem]
+const ORDER = [recipes, ai, structure, data, queries, templater, access, automation, api, architecture, onprem]
 
 /** id раздела, которому принадлежит якорь (id приёма начинается с «<раздел>-»), или null. */
 export function helpSectionOf(anchor) {
