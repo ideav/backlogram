@@ -219,6 +219,35 @@ function solutions_quiz_answers(array $data): array {
 }
 
 /**
+ * Значения рефа в NAMED-JSON базы solutions: одиночный ref приходит ассоц-массивом
+ * {id, val} и его нельзя перебирать foreach-ем — переберутся поля, и в ТЗ уезжал
+ * голый id («508»). Список — массив таких ассоц-массивов; очистка — null/скаляр.
+ *
+ * @return string[]
+ */
+function solutions_quiz_ref_vals($v): array {
+    if ($v === null || $v === '') {
+        return [];
+    }
+    if (is_array($v) && array_key_exists('val', $v)) {
+        $val = trim((string) $v['val']);
+        return $val !== '' ? [$val] : [];
+    }
+    $out = [];
+    foreach (is_array($v) ? $v : [$v] as $ref) {
+        if (is_array($ref) && array_key_exists('val', $ref)) {
+            $val = trim((string) $ref['val']);
+            if ($val !== '') {
+                $out[] = $val;
+            }
+        } elseif (is_scalar($ref) && trim((string) $ref) !== '') {
+            $out[] = trim((string) $ref);
+        }
+    }
+    return $out;
+}
+
+/**
  * Текст ТЗ для сборщика: образец — карточка решения, изменения — отметки
  * клиента из квиза. Никаких «оценочных» формулировок: текст всегда описывает
  * сборку приложения (бот оценивает задачу и уводит её оператору, если просит
@@ -228,14 +257,7 @@ function solutions_quiz_task(array $card, array $answers, string $comment): stri
     $title = trim((string) ($card['Решение'] ?? ''));
     $tags  = [];
     foreach (['Категория', 'Отрасль', 'Надстройка над'] as $k) {
-        $vals = [];
-        $v    = $card[$k] ?? null;
-        foreach (is_array($v) ? $v : [$v] as $ref) {
-            $val = is_array($ref) ? trim((string) ($ref['val'] ?? '')) : trim((string) $ref);
-            if ($val !== '') {
-                $vals[] = $val;
-            }
-        }
+        $vals = solutions_quiz_ref_vals($card[$k] ?? null);
         if ($vals) {
             $tags[] = implode(', ', $vals);
         }
