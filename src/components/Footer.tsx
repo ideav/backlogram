@@ -105,7 +105,7 @@ export function Footer() {
           })}
 
           {/* Contacts */}
-          <div id="contacts">
+          <div id="contacts" className="flex flex-col">
             <p className="text-slate-800 dark:text-slate-100 font-semibold mb-6">Контакты</p>
             <ul className="space-y-4">
               <li>
@@ -126,7 +126,8 @@ export function Footer() {
             </ul>
 
             {/* bl#1219: маркетинг-партнёр «Белая Лошадь» (whpr.ru) */}
-            <div className="mt-10">
+            {/* mt-auto: на десктопе плашка прижата к низу колонки и читается как сторонняя, а не наш контакт (bl#1219) */}
+            <div className="mt-auto pt-10">
               <a href="https://whpr.ru/" target="_blank" rel="noopener" aria-label="Белая Лошадь — маркетинг (whpr.ru)" className="inline-block">
                 <img src="/whpr-horse.webp" alt="Белая Лошадь" className="w-20 h-auto" loading="lazy" />
               </a>
