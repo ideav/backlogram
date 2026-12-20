@@ -124,6 +124,18 @@ export function Footer() {
                 </a>
               </li>
             </ul>
+
+            {/* bl#1219: маркетинг-партнёр «Белая Лошадь» (whpr.ru) */}
+            <div className="mt-10">
+              <a href="https://whpr.ru/" target="_blank" rel="noopener" aria-label="Белая Лошадь — маркетинг (whpr.ru)" className="inline-block">
+                <img src="/whpr-horse.webp" alt="Белая Лошадь" className="w-20 h-auto" loading="lazy" />
+              </a>
+              <p className="mt-2 text-sm leading-snug text-slate-400 dark:text-slate-500">
+                Маркетинг — <a href="https://whpr.ru/" target="_blank" rel="noopener" className="hover:text-blue-500 dark:hover:text-blue-400 transition-colors">Белая Лошадь</a>
+                <br />
+                <a href="https://whpr.ru/" target="_blank" rel="noopener" className="hover:text-blue-500 dark:hover:text-blue-400 transition-colors">whpr.ru</a>
+              </p>
+            </div>
           </div>
         </div>
 
