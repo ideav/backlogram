@@ -175,6 +175,10 @@ export const router = createBrowserRouter([
       },
       // #843: «Партнёрам» переехала с integram.io/partners.html.
       {
+        path: 'integratoram-bitrix24.html',
+        element: <Partners key="bitrix24" bitrix />,
+      },
+      {
         path: 'partners.html',
         element: <Partners />,
       },
