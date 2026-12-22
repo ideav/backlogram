@@ -12,7 +12,7 @@
 <meta property="og:description" content="Демо переезда с Битрикс24: канбан, аналитика, сводная таблица, ИИ-консультант. Данные остаются в вашем браузере.">
 <meta property="og:url" content="https://ideav.ru/bitrix24-demo/">
 <link rel="icon" href="/favicon.ico">
-<link rel="stylesheet" href="style.css?v=1124">
+<link rel="stylesheet" href="style.css?v=5947">
 </head>
 <body>
 <header class="top">
@@ -112,6 +112,14 @@
     <div id="tab-charts" class="tabpane" role="tabpanel" hidden></div>
     <div id="tab-pivot" class="tabpane" role="tabpanel" hidden></div>
     <div id="tab-ai" class="tabpane" role="tabpanel" hidden></div>
+    <details class="migration-start">
+      <summary>Перенести данные в свою базу Integram</summary>
+      <p>Демо останется в браузере. Войдите в базу с правами на создание таблиц, откройте импорт и заново вставьте вебхук. После проверки и подтверждения в базу будут записаны доступные данные портала без ограничения демо в 500 записей. Перемещения из демо не сохранятся.</p>
+      <form id="migration-start">
+        <label>Имя базы <input required pattern="[A-Za-z][A-Za-z0-9_]*" maxlength="64" placeholder="mycrm" autocomplete="off"></label>
+        <button class="btn btn-primary" type="submit">Открыть импорт</button>
+      </form>
+    </details>
     <aside class="cta-box">
       <div><strong>Понравилось?</strong> Перенесём ваш Битрикс24 в Интеграме по-настоящему: с историей, файлами и правами доступа.</div>
       <div class="row cta-row">
@@ -139,7 +147,7 @@
 <script src="sample-data.js"></script>
 <script src="analytics.js"></script>
 <script src="bitrix.js?v=5942"></script>
-<script src="app.js?v=1124"></script>
+<script src="app.js?v=5947"></script>
 <script>
   /* Метрика без Вебвизора: webvisor:false — поле вебхука и данные портала не записываются. */
   (function(m,e,t,r,i,k,a){
