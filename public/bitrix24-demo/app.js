@@ -112,8 +112,8 @@
   }
   $$('.tabs button').forEach(function (b) { b.addEventListener('click', function () { activate(b.dataset.tab); }); });
 
-  $('.calc-link').forEach(function (a) { a.addEventListener('click', function () { goal('b24demo_calc', { from: a.dataset.from || 'link' }); }); });
-  $('.btn-cta, #cta-bottom').forEach(function (a) { a.addEventListener('click', function () { goal('b24demo_lead', { from: a.dataset.from || 'cta' }); }); });
+  $$('.calc-link').forEach(function (a) { a.addEventListener('click', function () { goal('b24demo_calc', { from: a.dataset.from || 'link' }); }); });
+  $$('.btn-cta, #cta-bottom').forEach(function (a) { a.addEventListener('click', function () { goal('b24demo_lead', { from: a.dataset.from || 'cta' }); }); });
 
   /* ---------- Канбан ---------- */
   function companyOf(d) { return (d.companyId && ds.companies[d.companyId]) || (d.contactId && ds.contacts[d.contactId]) || ''; }
@@ -401,3 +401,11 @@
     msgs.scrollTop = msgs.scrollHeight;
   }
 })();
+// Only the database name crosses the boundary between preview and import.
+document.getElementById('migration-start').addEventListener('submit', function (event) {
+  event.preventDefault();
+  var db = this.querySelector('input').value.trim();
+  if (/^[A-Za-z][A-Za-z0-9_]*$/.test(db)) {
+    window.open('/' + db + '/b24crm', '_blank', 'noopener,noreferrer');
+  }
+});
