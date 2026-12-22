@@ -6,6 +6,7 @@ seoDescription: 'Как проверить суммы по заявкам и д�
 pubDate: '2026-12-22'
 category: Обучение
 author: Команда Интеграм
+image: /uploads/lishnie-polmilliona.webp
 draft: false
 tags:
   - работа с данными
