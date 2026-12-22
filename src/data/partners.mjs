@@ -160,9 +160,9 @@ export const DIRECT = {
 export const LEAD_SOURCE = 'partners'
 
 /** Текст заявки: e-mail у telegram-notify.php отдельного поля нет — кладём в task. */
-export function leadSummary({ email = '', comment = '' } = {}) {
+export function leadSummary({ email = '', comment = '', bitrix = false } = {}) {
   return [
-    'Партнёрам /partners.html — заявка на партнёрство',
+    bitrix ? 'Интеграторам Битрикс24 /integratoram-bitrix24.html — заявка на партнёрство' : 'Партнёрам /partners.html — заявка на партнёрство',
     email.trim() ? `E-mail: ${email.trim()}` : '',
     comment.trim() ? `Комментарий: ${comment.trim()}` : '',
   ].filter(Boolean).join('\n')

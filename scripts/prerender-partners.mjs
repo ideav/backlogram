@@ -197,3 +197,29 @@ const html = source
 
 writeFileSync(resolve(dist, 'partners.html'), html)
 console.log(`✓ partners prerendered → dist/partners.html (${html.length} bytes)`)
+
+import { B24 } from '../src/data/b24.mjs'
+
+const b24Url = SITE + B24.path
+const b24Body = `
+  <h1>${escape(B24.h1)}</h1>
+  <p>${escape(B24.intro)}</p>
+  <a href="/bitrix24-demo/">Открыть демо</a>
+  <h2 id="economics">Ваша комиссия</h2>
+  ${B24.terms.map(([rate, text]) => `<p>${escape(rate)} ${escape(text)}</p>`).join('')}
+  <p>${escape(B24.example)}</p><p>${escape(B24.compare)}</p>
+  <a id="case" href="/bitrix24/tipovoe-tz.html">Изучить пример ТЗ</a>
+  <a href="/bitrix24/pochemu-nelzya.html">Сравнить облако и коробку Битрикс24</a>
+  <h2 id="faq">Когда можно остаться на Битрикс24</h2>
+  ${B24.faq.map(([q, a]) => `<h3>${escape(q)}</h3><p>${escape(a)}</p>`).join('')}
+  <p id="zayavka">Обсудить проект с <a href="https://t.me/${DIRECT.telegram}">IDEAV</a></p>`
+const b24Html = source
+  .replace(/<title>[\s\S]*?<\/title>/, `<title>${escape(B24.title)}</title>`)
+  .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${escape(B24.description)}" />`)
+  .replace('</head>', `<link rel="canonical" href="${b24Url}" />
+    <meta property="og:url" content="${b24Url}" />
+    <meta property="og:title" content="${escape(B24.title)}" />
+    <meta property="og:description" content="${escape(B24.description)}" />
+    <meta property="og:image" content="${ogImage}" /></head>`)
+  .replace(EMPTY_ROOT, rootWithMain(b24Body))
+writeFileSync(resolve(dist, B24.path.slice(1)), b24Html)

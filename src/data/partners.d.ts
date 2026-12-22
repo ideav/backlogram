@@ -55,4 +55,4 @@ export const OWN_TEMPLATE: {
 export const JOIN: { h: string; p: string; cta: string; done: string }
 export const DIRECT: { telegram: string; phone: string; phoneHref: string; hours: string }
 export const LEAD_SOURCE: string
-export function leadSummary(input?: { email?: string; comment?: string }): string
+export function leadSummary(input?: { email?: string; comment?: string; bitrix?: boolean }): string

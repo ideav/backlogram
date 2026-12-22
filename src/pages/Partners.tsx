@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, CheckCircle2, Presentation, Send } from 'lucide-react'
 import { reachGoal } from '../lib/metrika'
+import BitrixPartners from '../components/BitrixPartners'
+import { B24 } from '../data/b24'
 import PartnersHeroArt from '../components/PartnersHeroArt'
 import {
   AUDIENCE,
@@ -71,7 +73,8 @@ function Cards({ cards }: { cards: PartnerCard[] }) {
  * Заявка — как на остальных страницах: /telegram-notify.php, капча для
  * анонимов, согласие на ПДн, source=partners.
  */
-export default function Partners() {
+export default function Partners({ bitrix = false }: { bitrix?: boolean }) {
+  const meta = bitrix ? B24 : PARTNERS_META
   const [name, setName] = useState('')
   const [company, setCompany] = useState('')
   const [contact, setContact] = useState('')
@@ -86,23 +89,23 @@ export default function Partners() {
   const captchaWidgetIdRef = useRef<number | null>(null)
 
   useEffect(() => {
-    document.title = PARTNERS_META.title
-    const canonical = `${SITE}${PARTNERS_META.path}`
-    setMetaTag('meta[name="description"]', 'name', 'description', PARTNERS_META.description)
-    setMetaTag('meta[name="keywords"]', 'name', 'keywords', PARTNERS_META.keywords)
+    document.title = meta.title
+    const canonical = `${SITE}${meta.path}`
+    setMetaTag('meta[name="description"]', 'name', 'description', meta.description)
+    setMetaTag('meta[name="keywords"]', 'name', 'keywords', meta.keywords)
     setMetaTag('meta[property="og:type"]', 'property', 'og:type', 'website')
-    setMetaTag('meta[property="og:title"]', 'property', 'og:title', PARTNERS_META.title)
-    setMetaTag('meta[property="og:description"]', 'property', 'og:description', PARTNERS_META.description)
+    setMetaTag('meta[property="og:title"]', 'property', 'og:title', meta.title)
+    setMetaTag('meta[property="og:description"]', 'property', 'og:description', meta.description)
     setMetaTag('meta[property="og:url"]', 'property', 'og:url', canonical)
     setMetaTag('meta[property="og:site_name"]', 'property', 'og:site_name', 'Интеграм')
     setMetaTag('meta[property="og:locale"]', 'property', 'og:locale', 'ru_RU')
     setMetaTag('meta[property="og:image"]', 'property', 'og:image', OG_IMAGE)
     setMetaTag('meta[name="twitter:card"]', 'name', 'twitter:card', 'summary_large_image')
     setMetaTag('meta[name="twitter:image"]', 'name', 'twitter:image', OG_IMAGE)
-    setMetaTag('meta[name="twitter:title"]', 'name', 'twitter:title', PARTNERS_META.title)
-    setMetaTag('meta[name="twitter:description"]', 'name', 'twitter:description', PARTNERS_META.description)
+    setMetaTag('meta[name="twitter:title"]', 'name', 'twitter:title', meta.title)
+    setMetaTag('meta[name="twitter:description"]', 'name', 'twitter:description', meta.description)
     setCanonical(canonical)
-  }, [])
+  }, [meta])
 
   // Капча — как у ERP и квиза: вошедшим в Интеграм (cookie idb_*) не нужна,
   // скрипт грузится, только когда форма близко (#778).
@@ -172,7 +175,7 @@ export default function Partners() {
     data.set('name', name.trim())
     data.set('company', company.trim())
     data.set('contact', contact.trim())
-    data.set('task', leadSummary({ email, comment }))
+    data.set('task', leadSummary({ email, comment, bitrix }))
     data.set('source', LEAD_SOURCE)
     if (CAPTCHA_CLIENT_KEY && !idbCookieFound) data.set('captcha_token', captchaToken)
 
@@ -185,6 +188,7 @@ export default function Partners() {
         if (json.ok) {
           reachGoal('lead', { source: LEAD_SOURCE })
           reachGoal('partners_lead')
+          if (bitrix) reachGoal('b24_partner_lead')
           setStage('done')
         } else {
           setStage('form')
@@ -199,6 +203,7 @@ export default function Partners() {
 
   return (
     <div className="pb-20">
+      {bitrix ? <BitrixPartners /> : <>
       {/* Hero */}
       <section className="relative isolate overflow-hidden px-4 sm:px-6 lg:px-8 pt-24 sm:pt-32 lg:pt-44 pb-12">
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top,rgba(37,99,235,0.10)_0%,transparent_60%)]" />
@@ -362,6 +367,7 @@ export default function Partners() {
         </div>
       </section>
 
+      </>}
       {/* Заявка. На телефоне карточка во всю ширину: iframe капчи ровно 300 px (#778) */}
       <section id="zayavka" className="mt-24 sm:px-6 lg:px-8 scroll-mt-24">
         <div className="max-w-2xl mx-auto sm:rounded-3xl border-y sm:border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl shadow-slate-900/5 px-4 py-6 sm:p-10">
@@ -374,7 +380,7 @@ export default function Partners() {
           ) : (
             <form onSubmit={submitLead} noValidate>
               <h2 className={H2_CLASS}>{JOIN.h}</h2>
-              <p className="mt-2 text-slate-600 dark:text-slate-300">{JOIN.p}</p>
+              <p className="mt-2 text-slate-600 dark:text-slate-300">{bitrix ? 'Опишите задачу клиента без персональных данных. Обсудим перенос из Битрикс24, стоимость работ и поддержку.' : JOIN.p}</p>
 
               <div className="mt-6 space-y-5">
                 <div>
