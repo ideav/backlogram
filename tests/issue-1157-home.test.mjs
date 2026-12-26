@@ -30,9 +30,12 @@ test('главная рендерит вариант «pravila» в режиме
 })
 
 test('карточки под hero: тексты из макета, «Заменить Excel» → excel-to-app.ru в excel2app', () => {
-  assert.deepEqual(HOME_ROUTES.map((r) => r.title), ['Выросли из Excel?', 'Мне нужна автоматизация бизнеса'])
+  assert.deepEqual(HOME_ROUTES.map((r) => r.title), ['Выросли из Excel?', 'Хотите превратить идею в продукт?', 'Мне нужна автоматизация бизнеса'])
   assert.ok(!HOME_ROUTES.some((r) => /Не хватает возможностей/.test(r.title)))
-  const [excel, business] = HOME_ROUTES
+  const [excel, startup, business] = HOME_ROUTES
+  assert.equal(startup.id, 'startup')
+  assert.equal(startup.cta, 'Реализовать идею')
+  assert.equal(startup.href, '/mvp.html')
   assert.equal(excel.cta, 'Заменить Excel')
   assert.equal(excel.href, 'https://excel-to-app.ru/')
   assert.equal(excel.target, 'excel2app')
