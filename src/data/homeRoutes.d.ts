@@ -4,7 +4,7 @@ export interface HomeRoute {
   title: string
   text: string
   image: { src: string; width: number; height: number; alt: string }
-  features: { icon: 'layers' | 'gauge' | 'puzzle' | 'link'; text: string }[]
+  features: { icon: 'layers' | 'gauge' | 'puzzle' | 'link' | 'wand' | 'growth'; text: string }[]
   cta: string
   href: string
   /** Имя вкладки для внешней ссылки (excel2app). */

@@ -10,6 +10,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, cpSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { AD_FAQ, adLandingBySlug } from '../src/data/adLandings.mjs'
@@ -18,7 +19,7 @@ import { USE_CASES } from '../src/data/usecases.mjs'
 import { SITE_SECTIONS } from '../src/data/siteSections.mjs'
 import { HOME_CASE_SCREENSHOTS } from '../src/data/home-cases.mjs'
 
-const repo = new URL('..', import.meta.url).pathname
+const repo = fileURLToPath(new URL('..', import.meta.url))
 const read = (p) => readFileSync(resolve(repo, p), 'utf8')
 
 const indexHtml = read('index.html')
@@ -130,6 +131,7 @@ test('у картинок главной есть содержательный a
 // ── 6. Внутренняя перелинковка ────────────────────────────────────────────
 const KB_SLUGS = [...read('src/data/knowledgeBase.ts').matchAll(/^\s{4}slug: '([^']+)'/gm)].map((m) => m[1])
 const PAGES = [
+  '/mvp.html',
   '/excel-to-app.html',
   '/agent-platforms.html',
   '/catalog-matching.html',
