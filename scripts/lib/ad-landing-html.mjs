@@ -49,12 +49,13 @@ export const BLOCKS = {
  * @param lp вариант из AD_LANDINGS
  * @param opts.afterHero HTML сразу после шапки (главная: выбор «Excel / автоматизация»)
  * @param opts.beforeFooter HTML после блоков (главная: блог)
+ * @param opts.cta текст кнопки первого экрана
  * @param opts.leadId якорь формы
  * @param opts.footer подвал снапшота (по умолчанию — ссылка на главную)
  */
 const BACK_HOME = '<footer><p><a href="/">На главную</a></p></footer>'
 
-export function adLandingBody(lp, { afterHero = '', beforeFooter = '', leadId = 'lead', footer = BACK_HOME } = {}) {
+export function adLandingBody(lp, { afterHero = '', beforeFooter = '', leadId = 'lead', cta = 'Получить демо за 45 минут', footer = BACK_HOME } = {}) {
   return `
 <article id="ad-prerender">
   <header>
@@ -63,7 +64,7 @@ export function adLandingBody(lp, { afterHero = '', beforeFooter = '', leadId = 
     <p>${esc(lp.lead)}</p>
     ${lp.hooks ? li(lp.hooks) : ''}
     ${li(AD_BADGES.map((b) => (b.nowrap ? `${b.text} ${b.nowrap.replace(/ /g, '\u00a0')}` : b.text)))}
-    <p><a href="#${leadId}">Получить демо за 45 минут</a></p>
+    <p><a href="#${leadId}">${esc(cta)}</a></p>
   </header>${afterHero}
   ${lp.blocks.map((b) => BLOCKS[b]()).join('\n  ')}${beforeFooter}
   ${footer}

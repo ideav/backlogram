@@ -121,7 +121,7 @@ const footerHtml = `<footer class="lp-prerender__footer">
   </footer>`
 
 const bodyHtml = `
-<article id="lp-prerender">${adLandingBody(lp, { afterHero: routesHtml, beforeFooter: blogHtml, leadId: 'cta', footer: footerHtml })}</article>
+<article id="lp-prerender">${adLandingBody(lp, { afterHero: routesHtml, beforeFooter: blogHtml, leadId: 'cta', cta: HOME_FREE.cta, footer: footerHtml })}</article>
 <style>
   #lp-prerender .lp-prerender__posts { margin: 0.75rem 0 0; padding: 0; list-style: none; }
   #lp-prerender .lp-prerender__post-meta { display: block; font-size: 0.85rem; color: #64748b; }

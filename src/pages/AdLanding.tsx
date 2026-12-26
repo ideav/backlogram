@@ -8,6 +8,7 @@ import {
   SlidersHorizontal, Sparkles, Timer, TrendingUp, X, Zap, type LucideIcon,
 } from 'lucide-react'
 import LeadForm from '../components/LeadForm'
+import { HOME_FREE } from '../data/homeRoutes'
 import HomeRoutes from '../components/HomeRoutes'
 import ClientLogos from '../components/ClientLogos'
 import BlogSlider from '../components/BlogSlider'
@@ -102,7 +103,7 @@ function Lightbox({ shot, onClose }: { shot: Shot | null; onClose: () => void })
   )
 }
 
-function Hero({ lp, onCta, onZoom }: { lp: AdLandingData; onCta: Cta; onZoom: Zoom }) {
+function Hero({ lp, onCta, onZoom, cta = 'Получить демо за 45 минут' }: { cta?: string; lp: AdLandingData; onCta: Cta; onZoom: Zoom }) {
   const shotAlt = `Интеграм: экран «${lp.shot.title}» — пример системы на платформе`
   return (
     <section className="relative pt-28 pb-12 lg:pt-36 lg:pb-16 text-white bg-gradient-to-br from-[#06123a] via-[#0b2a8a] to-[#1d4ed8] overflow-hidden">
@@ -126,7 +127,7 @@ function Hero({ lp, onCta, onZoom }: { lp: AdLandingData; onCta: Cta; onZoom: Zo
           )}
           <div className="flex flex-wrap gap-3 mb-8">
             <button type="button" onClick={() => onCta('hero')} className={BTN}>
-              Получить демо за 45 минут <ArrowRight size={18} />
+              {cta} <ArrowRight size={18} />
             </button>
             <a href="#results" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-white/50 hover:bg-white/10 font-bold transition-all">
               <Play size={18} /> Посмотреть примеры
@@ -411,7 +412,7 @@ export default function AdLanding({ slug, home = false }: { slug: string; home?:
 
   return (
     <div className={home ? "home-scene overflow-hidden" : "overflow-hidden"}>
-      <Hero lp={lp} onCta={onCta} onZoom={onZoom} />
+      <Hero lp={lp} cta={home ? HOME_FREE.cta : undefined} onCta={onCta} onZoom={onZoom} />
       {home && <HomeRoutes onFree={() => onCta('free')} />}
       <Lightbox shot={zoom} onClose={closeZoom} />
       <div className={`${WRAP} py-8 grid gap-6 [&>*]:min-w-0`}>
