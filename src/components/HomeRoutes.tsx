@@ -3,7 +3,7 @@ import { ArrowRight, ChartNoAxesCombined, Gauge, Layers, Link2, Puzzle, Timer, W
 import { reachGoal } from '../lib/metrika'
 import { HOME_FREE, HOME_ROUTES, type HomeRoute } from '../data/homeRoutes'
 
-/** Выбор на главной (#1157, #1252). */
+/** Выбор на главной (#1157, #1254). */
 
 const ICONS: Record<HomeRoute['features'][number]['icon'], LucideIcon> = {
   layers: Layers, gauge: Gauge, puzzle: Puzzle, link: Link2, wand: WandSparkles, growth: ChartNoAxesCombined,
