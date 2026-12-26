@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { ArrowDown } from 'lucide-react'
 import LeadForm from '../components/LeadForm'
+import { pushLedger } from '../lib/ledger'
 import { mvp } from '../data/mvp.mjs'
 
 export default function StartupMvp() {
@@ -42,6 +43,7 @@ export default function StartupMvp() {
             <h2 className="text-2xl font-bold">{mvp.formTitle}</h2>
             <p className="mt-2 mb-6 text-slate-600 dark:text-slate-300">{mvp.prompt}</p>
             <LeadForm source="startup-mvp" serverSource="MVP за 2 часа"
+              onSent={lead => pushLedger('startup-mvp', lead)}
               taskPlaceholder="Для кого вы делаете приложение? Что человек сможет в нём сделать?"
               submitLabel="Записаться на интервью"
               successText="Заявка отправлена! Свяжемся с вами, чтобы согласовать время интервью." />

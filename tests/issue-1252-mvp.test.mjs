@@ -5,6 +5,13 @@ import { mvp } from '../src/data/mvp.mjs'
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 
+test('#1268: успешная заявка MVP попадает в журнал, подтверждение остаётся ручным', () => {
+  const page = read('src/pages/StartupMvp.tsx')
+  assert.match(page, /onSent=\{lead => pushLedger\('startup-mvp', lead\)\}/)
+  assert.doesNotMatch(page, /sol_lead_ok/)
+  assert.match(read('src/components/LeadForm.tsx'), /if \(json\.ok\) \{[\s\S]*?onSent\?\.\(/)
+})
+
 test('#1252: срок первого показа и состав предложения', () => {
   assert.equal(mvp.heading, 'MVP за 2 часа')
   assert.equal(mvp.price, '37 500 ₽')
