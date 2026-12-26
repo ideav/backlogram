@@ -41,3 +41,7 @@ test('правила и политика — в нижней строке под
 test('клики подвала пишутся в параметры визита', () => {
   assert.match(footer, /visitParams\(\{ footer_click:/)
 })
+
+test('подвал отделён от фиксированного фона главной и MVP (#1264)', () => {
+  assert.match(footer, /<footer className="[^"]*\bisolate\b[^"]*\bbg-slate-50\b[^"]*dark:bg-slate-950/)
+})
