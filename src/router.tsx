@@ -54,6 +54,7 @@ const KnowledgeBaseArticle = lazy(() => import('./pages/KnowledgeBaseArticle'))
 const UseCaseLanding = lazy(() => import('./pages/UseCaseLanding'))
 const UseCaseHub = lazy(() => import('./pages/UseCaseHub'))
 const LossLanding = lazy(() => import('./pages/LossLanding'))
+const StartupMvp = lazy(() => import('./pages/StartupMvp'))
 const FocusLanding = lazy(() => import('./pages/FocusLanding'))
 const Privacy = lazy(() => import('./pages/Privacy'))
 const Terms = lazy(() => import('./pages/Terms'))
@@ -339,6 +340,8 @@ export const router = createBrowserRouter([
         { path: `${u.slug}.html`, element: <UseCaseLanding slug={u.slug} /> },
         { path: u.slug, element: <UseCaseLanding slug={u.slug} /> },
       ]),
+      { path: 'mvp.html', element: <StartupMvp /> },
+      { path: 'mvp', element: <StartupMvp /> },
       // Один шаблон посадочной для Директа с подменой заголовка (python2node#1233).
       { path: 'reshenie.html', element: <FocusLanding /> },
       { path: 'reshenie', element: <FocusLanding /> },
