@@ -410,7 +410,7 @@ export default function AdLanding({ slug, home = false }: { slug: string; home?:
   }
 
   return (
-    <div className="overflow-hidden">
+    <div className={home ? "home-scene overflow-hidden" : "overflow-hidden"}>
       <Hero lp={lp} onCta={onCta} onZoom={onZoom} />
       {home && <HomeRoutes onFree={() => onCta('free')} />}
       <Lightbox shot={zoom} onClose={closeZoom} />

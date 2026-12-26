@@ -51,7 +51,7 @@ function RouteCard({ r }: { r: HomeRoute }) {
 
 export default function HomeRoutes({ onFree }: { onFree: () => void }) {
   return (
-    <section id="routes" aria-label="Выберите, что вам нужно" className="scroll-mt-24 bg-gradient-to-b from-blue-50/60 to-white dark:from-slate-950 dark:to-slate-950">
+    <section id="routes" aria-label="Выберите, что вам нужно" className="scroll-mt-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid gap-6 [&>*]:min-w-0">
         <div className="grid gap-5 max-w-lg mx-auto lg:max-w-none lg:grid-cols-3 [&>*]:min-w-0">
           {HOME_ROUTES.map((r) => <RouteCard key={r.id} r={r} />)}

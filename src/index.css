@@ -334,3 +334,33 @@
   :where(a[href], area, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
   outline-color: #60a5fa;
 }
+
+/* #1256. Keep the artwork separate from text, controls and overlays. */
+.home-scene {
+  isolation: isolate;
+}
+
+.home-scene::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url('/home-glass.webp') center / cover no-repeat;
+  opacity: .52;
+}
+
+.dark .home-scene::before {
+  opacity: .09;
+}
+
+.home-scene > section:first-child {
+  background-image: linear-gradient(to bottom right, #06123af5, #0b2a8ae8, #1646c1d9);
+}
+
+@media (orientation: portrait) {
+  .home-scene::before {
+    background-position: 15% center;
+    opacity: .28;
+  }
+}
