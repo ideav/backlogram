@@ -524,6 +524,45 @@ PROFILES['mini-lp'] = {
 }
 
 /**
+ * «Интеграторы Б24» (bl#1127): реклама для партнёров и интеграторов — сегменты
+ * b24 (удержать уходящего клиента), freelance (внедрение под заказ), amo (вторая
+ * CRM в линейку), start (сравнить партнёрские программы). Посадка
+ * /integratoram-bitrix24.html (PR #1229), оплата за b24_partner_lead — заявку
+ * партнёра с этой страницы; b24_partner_interest диагностическая, в оплату не
+ * входит. UTM с макросами {campaign_id}/{gbid}/{ad_id} и utm_term={keyword} на
+ * поиске / {source} в сетях (ТЗ #1127). Группы с полем places уходят только на
+ * свою площадку: тематика РСЯ собрана отдельно от поиска. Кампании создаются
+ * остановленными, объявления — черновиками; запуск и ставки — владелец.
+ */
+PROFILES['b24-partners'] = {
+  title: 'Интеграторы Б24',
+  slug: 'b24p',
+  path: '/integratoram-bitrix24.html',
+  goalName: 'b24_partner_lead',
+  strategy: 'conversions',
+  cpaRub: 500,
+  weeklyRub: 3000,
+  goalValueRub: 0,
+  utmMacros: true,
+  places: ['search', 'network'],
+  shifts: ['day'],
+  days: [1, 2, 3, 4, 5, 6, 7],
+  dayHours: { from: 7, to: 23 },
+  keywordFiles: [marketing('b24-partners.keywords.json')],
+  adsFile: marketing('b24-partners.ads.json'),
+  negativesFile: marketing('b24-partners.negatives.json'),
+  imagesDir: marketing('b24-partners-images'),
+  ads: [],
+  sitelinks: [
+    { Title: 'Расчёт партнёра', Description: 'Комиссия с оплат клиента и с лицензии — пример расчёта', anchor: 'economics' },
+    { Title: 'Пример ТЗ', Description: 'Типовое ТЗ внедрения — то, что просят клиенты', anchor: 'case' },
+    { Title: 'Вопросы и ответы', Description: 'Что переносится, что настраивается, как с поддержкой', anchor: 'faq' },
+    { Title: 'Оставить заявку', Description: 'Обсудим пилот с вашим клиентом', anchor: 'zayavka' },
+  ],
+  callouts: ['Демо копии Битрикс24', 'Свой ценник внедрения', 'Поддержку даёт IDEAV', 'Сервер в России'],
+}
+
+/**
  * Копии кампаний профиля с другой стратегией (02.11.2026): STRATEGY=conversions
  * ставит оплату за конверсии (GOAL_ID, CPA_RUB) профилю с кликами, VARIANT
  * помечает копию — « · <VARIANT>» в имени кампании и «-<variant>» в
@@ -582,14 +621,28 @@ export const AD_TITLES_TOTAL = 56
 /** Ссылка объявления с UTM; {ad_id}/{keyword} подставляет сам Директ.
  *  У группы с своей посадочной (issue #790) — свой путь и своя метка. */
 export function href(campaignSlug, siteUrl = cfg.siteUrl, profile = PROFILE, group = undefined) {
-  const utm = [
-    'utm_source=yandex',
-    'utm_medium=cpc',
-    `utm_campaign=${group?.utm ?? campaignSlug}${VARIANT ? `-${VARIANT.toLowerCase()}` : ''}`,
-    'utm_content={ad_id}',
-    // В ссылках мини-курса utm_term не ставим (профиль mini-lp, флаг noUtmTerm).
-    ...(profile.noUtmTerm ? [] : ['utm_term={keyword}']),
-  ].join('&')
+  // utmMacros (ТЗ #1127): поиск b24_partner_search_{campaign_id}, сети
+  // b24_partner_rsya_{campaign_id}; utm_content {gbid}_{ad_id}; utm_term —
+  // {keyword} на поиске, {source} (площадка) в сетях. Площадка видна по слагу
+  // кампании «<slug>-<place>-<shift>» — так ссылки собираются и у объявлений,
+  // и у быстрых ссылок без смены сигнатуры.
+  const network = campaignSlug.includes('-network-')
+  const utm = profile.utmMacros
+    ? [
+        'utm_source=yandex',
+        'utm_medium=cpc',
+        `utm_campaign=b24_partner_${network ? 'rsya' : 'search'}_{campaign_id}`,
+        'utm_content={gbid}_{ad_id}',
+        `utm_term=${network ? '{source}' : '{keyword}'}`,
+      ].join('&')
+    : [
+        'utm_source=yandex',
+        'utm_medium=cpc',
+        `utm_campaign=${group?.utm ?? campaignSlug}${VARIANT ? `-${VARIANT.toLowerCase()}` : ''}`,
+        'utm_content={ad_id}',
+        // В ссылках мини-курса utm_term не ставим (профиль mini-lp, флаг noUtmTerm).
+        ...(profile.noUtmTerm ? [] : ['utm_term={keyword}']),
+      ].join('&')
   // Путь с параметрами (#933: /reshenie.html?f=sklad) — UTM дописываются через &.
   const target = group?.path ?? profile.path
   return `${siteUrl}${target}${target.includes('?') ? '&' : '?'}${utm}`
@@ -612,7 +665,9 @@ export const ADS_PER_GROUP = 3
  */
 export function adsFor(campaignSlug, siteUrl = cfg.siteUrl, profile = PROFILE, group = undefined, campaignIndex = 0) {
   const pool = group?.ads ?? profile.ads
-  const start = (campaignIndex * ADS_PER_GROUP) % pool.length
+  // Ротация по кампаниям — только когда объявлений больше трёх: у короткого
+  // пула (bl#1127: два варианта на группу) сдвиг оставил бы сети один вариант.
+  const start = pool.length > ADS_PER_GROUP ? (campaignIndex * ADS_PER_GROUP) % pool.length : 0
   return pool.slice(start, start + ADS_PER_GROUP).map(ad => ({ ...ad, Href: href(campaignSlug, siteUrl, profile, group) }))
 }
 
@@ -860,6 +915,20 @@ export function imageFileFor(group, profile = PROFILE) {
   return existsSync(file) ? file : null
 }
 
+/**
+ * Картинка конкретного объявления (bl#1127): поле `image` у объявления сильнее
+ * картинки группы — так в одной группе РСЯ вариант A несёт один сюжет, вариант B
+ * другой. Файл ищется в imagesDir профиля; отсутствующий файл — объявление
+ * без картинки (картинка не блокирует создание).
+ */
+export function imageFileForAd(ad, group, profile = PROFILE) {
+  if (ad?.image && profile?.imagesDir) {
+    const file = path.join(profile.imagesDir, ad.image)
+    return existsSync(file) ? file : null
+  }
+  return imageFileFor(group, profile)
+}
+
 /** Имя картинки в библиотеке Директа: файл и 8 знаков md5 — перерисованная картинка получит новое имя. */
 export function imageNameFor(file) {
   return `${path.basename(file)}#${createHash('md5').update(readFileSync(file)).digest('hex').slice(0, 8)}`
@@ -935,7 +1004,9 @@ async function main() {
   }
 
   const groups = groupsFor()
-  const imageFiles = [...new Set(groups.map(g => imageFileFor(g)).filter(Boolean))]
+  // Картинки собираем и по группам, и по объявлениям (bl#1127: поле image у объявления).
+  const imageFiles = [...new Set(groups.flatMap(g =>
+    [...(g.ads ?? []).map(ad => imageFileForAd(ad, g)), imageFileFor(g)].filter(Boolean)))]
   const imageHash = await imageHashesFor(imageFiles)
   for (const campaign of campaignsFor()) {
     const { _slug: slug, _autotargeting: autotargeting, _group: onlyGroup, _index: campaignIndex, ...payload } = campaign
@@ -958,9 +1029,10 @@ async function main() {
     const [sitelinkSetId] = apply ? idsOf(setAdded, 'AddResults') : [`<id ссылок ${slug}>`]
     if (!sitelinkSetId) throw new Error('быстрые ссылки не созданы — см. ошибку выше')
 
-    for (const group of groups.filter(g => !onlyGroup || campaignKey(g) === onlyGroup)) {
-      const imageFile = imageFileFor(group)
-      const image = imageFile ? { AdImageHash: imageHash[imageNameFor(imageFile)] } : {}
+    // Группа с полем places (#1127) идёт только на свою площадку: тематика РСЯ
+    // собрана отдельно от поисковых фраз.
+    const where = slug.includes('-network-') ? 'network' : 'search'
+    for (const group of groups.filter(g => (!onlyGroup || campaignKey(g) === onlyGroup) && (!g.places?.length || g.places.includes(where)))) {
       const groupPayload = {
         Name: `${group.name}`,
         CampaignId: campaignId,
@@ -979,10 +1051,16 @@ async function main() {
       if (apply) idsOf(keywordsAdded, 'AddResults')
 
       const adsAdded = await call('ads', 'add', {
-        Ads: adsFor(slug, cfg.siteUrl, PROFILE, group, campaignIndex).map(ad => ({
-          AdGroupId: groupId,
-          TextAd: { ...ad, ...image, SitelinkSetId: sitelinkSetId, ...(calloutIds.length ? { AdExtensionIds: calloutIds } : {}) },
-        })),
+        Ads: adsFor(slug, cfg.siteUrl, PROFILE, group, campaignIndex).map(ad => {
+          // `image` — внутреннее поле объявления (bl#1127), Директу его не шлём.
+          const { image: _adImage, ...textAd } = ad
+          const imageFile = imageFileForAd(ad, group)
+          const image = imageFile ? { AdImageHash: imageHash[imageNameFor(imageFile)] } : {}
+          return {
+            AdGroupId: groupId,
+            TextAd: { ...textAd, ...image, SitelinkSetId: sitelinkSetId, ...(calloutIds.length ? { AdExtensionIds: calloutIds } : {}) },
+          }
+        }),
       })
       if (apply) idsOf(adsAdded, 'AddResults')
     }
