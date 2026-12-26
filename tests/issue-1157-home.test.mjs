@@ -42,7 +42,7 @@ test('карточки под hero: тексты из макета, «Замен
   assert.equal(business.cta, 'Автоматизировать бизнес')
   assert.equal(business.href, '/avtomatizaciya-biznesa.html')
   assert.equal(HOME_FREE.title, 'Бесплатное демо на ваших данных')
-  assert.match(HOME_FREE.text, /На созвоне .*покажу похожие решения и соберу демо.*Вместе посмотрим/)
+  assert.match(HOME_FREE.text, /На созвоне мы покажем похожие решения и соберём демо.*Вместе посмотрим/)
   assert.equal(HOME_FREE.badge, '45 минут · 0 ₽')
   for (const r of HOME_ROUTES) assert.ok(existsSync(resolve(repo, 'public', r.image.src.slice(1))), r.image.src)
   const tsx = read('src/components/HomeRoutes.tsx')
