@@ -11,4 +11,4 @@ export interface HomeRoute {
   target?: string
 }
 export const HOME_ROUTES: HomeRoute[]
-export const HOME_FREE: { title: string; text: string; badge: string }
+export const HOME_FREE: { cta: string; title: string; text: string; badge: string }
