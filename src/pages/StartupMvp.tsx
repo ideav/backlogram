@@ -14,7 +14,7 @@ export default function StartupMvp() {
   }, [])
 
   return (
-    <div className="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white">
+    <div className="home-scene min-h-screen text-slate-900 dark:text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-28 lg:pt-36 pb-20 grid lg:grid-cols-2 gap-10 lg:gap-16 items-start">
         <div className="min-w-0">
           <p className="font-bold text-blue-600 dark:text-blue-400 uppercase tracking-widest text-sm">Разработка для стартапов</p>
