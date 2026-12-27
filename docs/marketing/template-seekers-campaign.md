@@ -17,7 +17,8 @@
   не требует; double opt-in не применяется (он только у `demo`).
 - Цели воронки на странице: `tpl_view` (загрузка), `tpl_download` (скачал),
   `tpl_demo_open` (открыл онлайн), `lead` (отправил форму копии), плюс
-  `landing_cta` на мостике.
+  `landing_cta` на мостике. При загрузке шаблона после инициализации Метрики
+  один раз отправляется `tpl_view` с параметром `page` (#1273).
 - JSON кампании: `template-seekers.keywords.json` (3 группы по 9–12 фраз,
   у каждой своя посадочная и `utm_campaign=tpl-<slug>`),
   `template-seekers.ads.json` (по 3 объявления),
