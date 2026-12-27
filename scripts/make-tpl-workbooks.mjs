@@ -82,6 +82,16 @@ function buildTabel() {
   ws.getCell(3, 1).value = 'Номер документа и дата составления: __.__.2026'
   ws.mergeCells(3, 13, 3, 24)
   ws.getCell(3, 13).value = 'Отчётный период: с __.__.2026 по __.__.2026'
+  // Ссылка «Вести онлайн» в шапке (#1270): файл уходит по рукам и должен
+  // нести путь назад к посадке — свободные колонки 36–39 справа от заголовка.
+  ws.mergeCells(1, 36, 1, 39)
+  const headerLink = ws.getCell(1, 36)
+  headerLink.value = {
+    text: 'Вести онлайн →',
+    hyperlink: 'https://excel-to-app.ru/tabel-ucheta-rabochego-vremeni/',
+  }
+  headerLink.font = { color: { argb: 'FF1565C0' }, underline: true, size: 11 }
+  headerLink.alignment = { horizontal: 'right', vertical: 'middle' }
 
   // Шапка таблицы (строки 4–5): подписи, дни 1..31
   for (const c of [1, 2, 3, 4, 36, 37, 38, 39]) ws.mergeCells(4, c, 5, c)
@@ -141,6 +151,48 @@ function buildTabel() {
     '5. Итоговые колонки справа считаются сами, руками складывать не нужно.',
     '6. Внизу бланка ставятся подписи: ответственный, руководитель, кадровик.',
   ])
+  // Лист «Вести онлайн» (#1270): путь из файла назад к продукту — демо и копия.
+  const online = wb.addWorksheet('Вести онлайн')
+  online.getColumn(1).width = 110
+  const onlineTitle = online.getCell(1, 1)
+  onlineTitle.value = 'Вести этот табель онлайн'
+  onlineTitle.font = { bold: true, size: 13 }
+  const onlineLines = [
+    'Тот же табель в браузере: смены отмечают с телефона прямо с объекта, итоги по часам',
+    'и дням считаются сами, история правок сохраняется.',
+  ]
+  let onlineRow = 3
+  for (const line of onlineLines) {
+    const cell = online.getCell(onlineRow, 1)
+    cell.value = line
+    cell.alignment = { wrapText: true, vertical: 'top' }
+    onlineRow += 1
+  }
+  onlineRow += 1
+  const onlineLinks = [
+    [
+      'Посмотреть онлайн-версию — демо-таблица без регистрации:',
+      'открыть демо-таблицу',
+      'https://ideav.ru/tabelt13/table/471',
+    ],
+    [
+      'Завести такой же табель для своей команды — копия бесплатна, в течение часа в рабочее время:',
+      'сделать копию на excel-to-app.ru',
+      'https://excel-to-app.ru/tabel-ucheta-rabochego-vremeni/',
+    ],
+  ]
+  for (const [label, text, url] of onlineLinks) {
+    const labelCell = online.getCell(onlineRow, 1)
+    labelCell.value = label
+    labelCell.alignment = { wrapText: true, vertical: 'top' }
+    const linkCell = online.getCell(onlineRow + 1, 1)
+    linkCell.value = { text: `${text} → ${url}`, hyperlink: url }
+    linkCell.font = { color: { argb: 'FF1565C0' }, underline: true }
+    onlineRow += 3
+  }
+  const onlineNote = online.getCell(onlineRow, 1)
+  onlineNote.value = 'Онлайн-версия выгружается обратно в Excel тем же составом колонок — файл остаётся вашим.'
+  onlineNote.alignment = { wrapText: true, vertical: 'top' }
   return wb
 }
 

@@ -323,7 +323,7 @@ export function TplPage({ page, related }: { page: TplPageData; related: TplPage
                 </span>
               </label>
               <div className="sm:col-span-2 flex flex-wrap items-center gap-4">
-                <button type="submit" className="btn-primary px-6 py-4 text-base">
+                <button type="submit" data-tpl-own="" className="btn-primary px-6 py-4 text-base">
                   Сделать копию шаблона
                   <ArrowRight size={20} aria-hidden="true" />
                 </button>
