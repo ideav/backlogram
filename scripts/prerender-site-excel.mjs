@@ -333,7 +333,8 @@ function landingScript(slug) {
  *     «Открыть онлайн» (обе кнопки: первый экран и блок боли);
  *   • `tpl_own` — клик по «Сделать копию шаблона» (#1270, оплачиваемая цель
  *     Директа, средняя ступень): та же проверка на человека, что у
- *     `tpl_download`; сработавшая форма поверх шлёт `lead`;
+ *     `tpl_download`, валидная форма и непустой контакт, один раз за сессию
+ *     на шаблон. В заявку из демо записываем from=demo471. Сохранение даёт `lead`;
  *   • UTM и yclid из адреса дописываются к ссылкам на онлайн-версию и
  *     главную — как у посадочных; клик по главной шлёт `landing_cta`;
  *   • форма `kind=copy` отправляется fetch'ем; цель `lead` — только если сервер
@@ -349,7 +350,25 @@ function tplScript(slug, promise) {
     ? `g('lead',{source:${JSON.stringify(`tpl-copy-${slug}`)},page:${s},dwell_ms:Date.now()-t})`
     : ''
   const okMsg = JSON.stringify(`Принято. ${promise} — придёт сообщение на указанный контакт.`)
-  return `<script>(function(){var t=Date.now();${g};var q=new URLSearchParams(location.search),k=[];q.forEach(function(v,n){if(/^utm_|^yclid$/.test(n))k.push([n,v])});document.querySelectorAll('a[data-tpl-demo],a[data-cta]').forEach(function(a){var u=new URL(a.getAttribute('href'),location.href);k.forEach(function(x){u.searchParams.set(x[0],x[1])});a.href=u.href});document.querySelectorAll('a[data-tpl-demo]').forEach(function(a){a.addEventListener('click',function(){g('tpl_demo_open',{page:${s}})})});var hg=false;['pointerdown','pointermove','touchstart','keydown','wheel','scroll'].forEach(function(e){addEventListener(e,function(v){if(v.isTrusted)hg=true},{passive:true})});var dk='tpl_dl_'+${s},dd=false;try{dd=sessionStorage.getItem(dk)==='1'}catch(e){}document.querySelectorAll('a[data-tpl-download]').forEach(function(a){a.addEventListener('click',function(){var n=document.querySelector('[data-tpl-next]');if(n)n.hidden=false;var w=Date.now()-t;if(!hg||w<2500||navigator.webdriver){g('tpl_download_blocked',{page:${s},dwell_ms:w});return}if(dd)return;dd=true;try{sessionStorage.setItem(dk,'1')}catch(e){}g('tpl_download',{page:${s},dwell_ms:w})})});document.querySelectorAll('a[data-cta]').forEach(function(a){a.addEventListener('click',function(){g('landing_cta',{page:${s}})})});${view};var f=document.querySelector('form[data-tpl-form]');if(!f)return;var uf=f.querySelector('input[name=utm]');if(uf)uf.value=k.map(function(x){return x[0]+'='+x[1]}).join(' ');var ow=f.querySelector('button[data-tpl-own]');if(ow)ow.addEventListener('click',function(){var w=Date.now()-t;if(!hg||w<2500||navigator.webdriver)return;g('tpl_own',{page:${s},dwell_ms:w})});f.addEventListener('submit',function(e){e.preventDefault();var m=f.querySelector('[data-tpl-msg]');var b=f.querySelector('button[type=submit]');if(b)b.disabled=true;fetch(f.action,{method:'POST',body:new FormData(f)}).then(function(r){return r.json()}).then(function(j){if(j&&j.ok){if(j.saved){${lead}};f.reset();if(m){m.textContent=${okMsg};m.hidden=false;m.className='text-sm font-medium text-emerald-800'}}else{if(m){m.textContent=(j&&j.error)||'Не отправилось — напишите в телеграм @Integrammbot.';m.hidden=false;m.className='text-sm font-medium text-red-700'}if(b)b.disabled=false}}).catch(function(){f.submit()})})})()</script>`
+  return `<script>(function(){var t=Date.now();${g};var q=new URLSearchParams(location.search),k=[];q.forEach(function(v,n){if(/^utm_|^yclid$/.test(n))k.push([n,v])});document.querySelectorAll('a[data-tpl-demo],a[data-cta]').forEach(function(a){var u=new URL(a.getAttribute('href'),location.href);k.forEach(function(x){u.searchParams.set(x[0],x[1])});a.href=u.href});document.querySelectorAll('a[data-tpl-demo]').forEach(function(a){a.addEventListener('click',function(){g('tpl_demo_open',{page:${s}})})});var hg=false;['pointerdown','pointermove','touchstart','keydown','wheel','scroll'].forEach(function(e){addEventListener(e,function(v){if(v.isTrusted)hg=true},{passive:true})});var dk='tpl_dl_'+${s},dd=false;try{dd=sessionStorage.getItem(dk)==='1'}catch(e){}document.querySelectorAll('a[data-tpl-download]').forEach(function(a){a.addEventListener('click',function(){var n=document.querySelector('[data-tpl-next]');if(n)n.hidden=false;var w=Date.now()-t;if(!hg||w<2500||navigator.webdriver){g('tpl_download_blocked',{page:${s},dwell_ms:w});return}if(dd)return;dd=true;try{sessionStorage.setItem(dk,'1')}catch(e){}g('tpl_download',{page:${s},dwell_ms:w})})});document.querySelectorAll('a[data-cta]').forEach(function(a){a.addEventListener('click',function(){g('landing_cta',{page:${s}})})});${view};var f=document.querySelector('form[data-tpl-form]');if(!f)return;var uf=f.querySelector('input[name=utm]');
+  if(uf){
+    var tags=k.map(function(x){return x[0]+'='+x[1]});
+    if(q.get('from')==='demo471')tags.push('from=demo471');
+    uf.value=tags.join(' ');
+  }
+  var ow=f.querySelector('button[data-tpl-own]');
+  var ownKey='tpl_own_'+${s},ownSent=false;
+  try{ownSent=sessionStorage.getItem(ownKey)==='1'}catch(e){}
+  if(ow)ow.addEventListener('click',function(){
+    var w=Date.now()-t;
+    if(ownSent||!hg||w<2500||navigator.webdriver||!f.checkValidity())return;
+    var contact=f.querySelector('input[name=contact]');
+    if(!contact||!contact.value.trim())return;
+    ownSent=true;
+    try{sessionStorage.setItem(ownKey,'1')}catch(e){}
+    g('tpl_own',{page:${s},dwell_ms:w});
+  });
+  f.addEventListener('submit',function(e){e.preventDefault();var m=f.querySelector('[data-tpl-msg]');var b=f.querySelector('button[type=submit]');if(b)b.disabled=true;fetch(f.action,{method:'POST',body:new FormData(f)}).then(function(r){return r.json()}).then(function(j){if(j&&j.ok){if(j.saved){${lead}};f.reset();if(m){m.textContent=${okMsg};m.hidden=false;m.className='text-sm font-medium text-emerald-800'}}else{if(m){m.textContent=(j&&j.error)||'Не отправилось — напишите в телеграм @Integrammbot.';m.hidden=false;m.className='text-sm font-medium text-red-700'}if(b)b.disabled=false}}).catch(function(){f.submit()})})})()</script>`
 }
 
 /**
