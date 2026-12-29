@@ -25,7 +25,7 @@ export const BLOG_POSTS = [
     date: '2026-12-25',
     dateLabel: '25 декабря 2026',
     category: 'Обучение',
-    image: 'https://ideav.ru/blog/abstract/blog-material-1.svg',
+    image: 'https://ideav.ru/blog/uploads/og/zachem-uchit-klerka-vaybkodingu.jpg',
   },
   {
     slug: 'tehplan-kvartiry',
