@@ -35,6 +35,16 @@ function render({ shops, port }) {
     card.querySelector('.expires').textContent = 'Подписка до ' + date(shop.until)
     card.querySelector('small').textContent = 'Сбоев за сеанс ' + shop.failures +
       (shop.started ? ' · PID ' + shop.pid + ' · Запущен ' + date(shop.started) : '')
+    const billing = shop.billing
+    card.querySelector('.billing').textContent = [
+      billing?.enabled ? (billing.test?'Биллинг · тест':'Биллинг подключён') : 'Онлайн-оплата выключена',
+      billing?.auto?'Автопродление включено':'',
+      billing?.needsConfig?'Проверьте настройки платежей':'',
+      billing?.state==='review'?'Сверьте платёж':billing?.pending?'Ожидаем подтверждения оплаты':''
+    ].filter(Boolean).join(' · ')
+    card.querySelector('.manage').onclick = () => window.open(link.href+'hosting-billing','_blank','noopener,noreferrer')
+    card.querySelector('input[name=days]').disabled = !!billing?.pending
+    card.querySelector('form button').hidden = !!billing?.pending
     const toggle = card.querySelector('[type=button]')
     toggle.textContent = shop.paused ? 'Возобновить' : 'Приостановить'
     toggle.onclick = () => update({ action:shop.paused ? 'resume' : 'pause', id:shop.id })

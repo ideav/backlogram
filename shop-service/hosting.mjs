@@ -1,3 +1,5 @@
+import { attachXsd } from './xsd-host.mjs'
+import { createBilling } from './billing.mjs'
 import { createServer, request } from 'node:http'
 import { fork } from 'node:child_process'
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
@@ -37,19 +39,26 @@ function forward(req, res, worker, host) {
   req.pipe(upstream)
 }
 
-export async function startHosting({ directory, token, panelPort=0, shopPort=0, now=Date.now }) {
+export async function startHosting({ directory, token, panelPort=0, shopPort=0, now=Date.now, expose=false, billingEnv, billingFetch }) {
   if (!/^[!-~]{24,256}$/.test(token ?? '')) throw new Error('Задайте случайный HOSTING_TOKEN длиной 24–256 символов.')
   const expected = Buffer.from('Bearer ' + token)
   const base = resolve(directory)
   mkdirSync(base, { recursive:true, mode:0o700 })
   const db = new DatabaseSync(join(base, 'registry.sqlite'))
-  db.exec(`PRAGMA locking_mode=EXCLUSIVE;
+  let billing
+  try {
+    db.exec(`PRAGMA locking_mode=EXCLUSIVE;
     BEGIN EXCLUSIVE;
     CREATE TABLE IF NOT EXISTS shops (
       id TEXT PRIMARY KEY, host TEXT UNIQUE NOT NULL, name TEXT NOT NULL, template TEXT NOT NULL,
       until INTEGER NOT NULL, paused INTEGER DEFAULT 0, initialized INTEGER DEFAULT 0
     ) STRICT;
     COMMIT`)
+    billing = createBilling({db,now,directory:base,env:billingEnv,transport:billingFetch})
+  } catch (error) {
+    db.close()
+    throw error
+  }
   const workers = new Map()
   const all = () => db.prepare('SELECT * FROM shops ORDER BY host').all()
   function reconcile() {
@@ -71,10 +80,12 @@ export async function startHosting({ directory, token, panelPort=0, shopPort=0, 
         execArgv:['--permission','--allow-fs-read=' + cwd, '--allow-fs-write=' + cwd,
           ...readable.map(path => '--allow-fs-read=' + join(root, path))]
       })
+      attachXsd(child,cwd)
       worker.child = child
       worker.gate = secret()
       worker.heartbeat = Date.now()
-      child.on('message', ({ port }) => {
+      child.on('message', ({ port, heartbeat }) => {
+        if (!port && !heartbeat) return
         worker.heartbeat = Date.now()
         if (!port || child.killed) return
         db.prepare('UPDATE shops SET initialized=1 WHERE id=?').run(id)
@@ -114,7 +125,7 @@ export async function startHosting({ directory, token, panelPort=0, shopPort=0, 
     }
     const shop = db.prepare('SELECT * FROM shops WHERE id=?').get(String(data.id))
     if (!shop) return
-    if (action === 'renew' && shop.until === data.until) {
+    if (action === 'renew' && shop.until === data.until && !billing.pending(shop.id)) {
       db.prepare('UPDATE shops SET until=? WHERE id=?').run(Math.max(shop.until, now()) + days * day, shop.id)
     } else if (action === 'pause' || action === 'resume') {
       db.prepare('UPDATE shops SET paused=? WHERE id=?').run(Number(action === 'pause'), shop.id)
@@ -123,9 +134,14 @@ export async function startHosting({ directory, token, panelPort=0, shopPort=0, 
   }
 
   const storefront = createServer((req, res) => {
+    if (req.method === 'GET' && req.url === '/.well-known/hosting-health') {
+      db.prepare('SELECT count(*) FROM shops').get()
+      return res.writeHead(204,{'cache-control':'no-store'}).end()
+    }
     const host = req.headers.host?.toLowerCase().replace(/:\d{1,5}$/, '')
     const shop = host && db.prepare('SELECT * FROM shops WHERE host=?').get(host)
     if (!shop || !req.url.startsWith('/')) return res.writeHead(421).end()
+    if (billing.serve(req,res,shop)) return
     const worker = workers.get(shop.id)
     if (!active(shop, now()) || !worker?.port) return res.writeHead(503, { 'cache-control':'no-store' }).end()
     forward(req, res, worker, host)
@@ -151,7 +167,7 @@ export async function startHosting({ directory, token, panelPort=0, shopPort=0, 
         const w = workers.get(shop.id)
         const state = shop.paused ? 'paused' : shop.until <= now() ? 'expired' :
           w.port ? 'online' : w.retry > Date.now() ? 'failed' : 'starting'
-        return { ...shop, state, pid:w.child?.pid, failures:w.failures, started:w.port ? w.started : null }
+        return { ...shop, billing:billing.status(shop.id), state, pid:w.child?.pid, failures:w.failures, started:w.port ? w.started : null }
       }) }))
     }
     if (req.method !== 'POST' || req.headers['content-type'] !== 'application/json') return res.writeHead(405).end()
@@ -184,14 +200,16 @@ export async function startHosting({ directory, token, panelPort=0, shopPort=0, 
         child.kill()
       })
     }))
+    await billing.close()
     db.close()
   }
   let timer
   try {
-    await once(storefront.listen(shopPort, local), 'listening')
+    await once(storefront.listen(shopPort, expose ? '0.0.0.0' : local), 'listening')
     await once(panel.listen(panelPort, local), 'listening')
     reconcile()
     timer = setInterval(reconcile, 500)
+    billing.start()
     return { panelPort:panel.address().port, shopPort:storefront.address().port, close }
   } catch (error) {
     await close()
@@ -199,11 +217,16 @@ export async function startHosting({ directory, token, panelPort=0, shopPort=0, 
   }
 }
 
-if (import.meta.main) {
-  const service = await startHosting({
+export function hostingOptions() {
+  return {
     token:process.env.HOSTING_TOKEN, directory:process.env.HOSTING_DIR || join(root,'data','hosting'),
+    expose:process.env.HOSTING_EXPOSE === '1',
     panelPort:Number(process.env.HOSTING_PANEL_PORT || 3080), shopPort:Number(process.env.HOSTING_SHOP_PORT || 3081)
-  })
+  }
+}
+
+if (import.meta.main) {
+  const service = await startHosting(hostingOptions())
   console.log('Панель http://127.0.0.1:' + service.panelPort + '/ · Витрины 127.0.0.1:' + service.shopPort)
   process.once('SIGINT', service.close)
   process.once('SIGTERM', service.close)

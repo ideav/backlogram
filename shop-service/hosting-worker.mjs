@@ -1,19 +1,26 @@
 import { createShop } from './server.mjs'
 import { existsSync, readFileSync, renameSync, rmSync } from 'node:fs'
+import { DatabaseSync } from 'node:sqlite'
 import { once } from 'node:events'
 
 // The supervisor owns the only public listener. Orphaned stores must stop.
 process.on('disconnect', () => process.exit(0))
 process.once('message', async ({ name, template, gate, initialized }) => {
+  // A dying supervisor's child may still be finishing a request. The new
+  // supervisor retries later instead of running a second writer or seeding.
+  const lease = new DatabaseSync('worker.lock.sqlite')
+  lease.exec('BEGIN EXCLUSIVE')
+  process.once('exit', () => lease.close())
   const { token, staff, settings } = JSON.parse(readFileSync('keys.json', 'utf8'))
   const allowed = new Set([
-    'SHOP_CATALOG_URL','SHOP_CATALOG_KEY','SHOP_1C_TOKEN','SHOP_1C_PRICE_TYPE','SHOP_1C_WAREHOUSE','SHOP_CRM_TOKEN','SHOP_RATES',
+    'SHOP_1C_XSD','SHOP_1C_VERSION','SHOP_CATALOG_URL','SHOP_CATALOG_KEY','SHOP_1C_TOKEN','SHOP_1C_PRICE_TYPE','SHOP_1C_WAREHOUSE','SHOP_CRM_TOKEN','SHOP_RATES',
     'SHOP_BITRIX24_WEBHOOK','SHOP_BITRIX24_SOURCE','SHOP_COMPOSITE','SHOP_MANAGER_EMAIL',
     'SHOP_OIDC_ISSUER','SHOP_OIDC_CLIENT_ID','SHOP_OIDC_CLIENT_SECRET',
     'YOOKASSA_SHOP_ID','YOOKASSA_SECRET_KEY','YOOKASSA_VAT_CODE','YOOKASSA_TEST',
     'SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASSWORD','SMTP_FROM'
   ])
   for (const [key, value] of Object.entries(settings)) {
+    if (key === 'SHOP_1C_XSD' && value !== 'schemas') throw new Error('Invalid schema directory')
     if (!allowed.has(key) || typeof value !== 'string') throw new Error('Invalid shop settings')
     process.env[key] = value
   }

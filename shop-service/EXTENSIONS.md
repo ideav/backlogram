@@ -39,7 +39,7 @@
 * Остальные действия требуют id и актуальное revision. При конфликте версий ответ 409, перечитайте каталог. Для install и update укажите version. Для configure передайте settings из label и limit. Действия enable, disable, rollback, uninstall и forget не требуют других полей.
 * Публичный `GET /api/shop` отдаёт встроенные идентификаторы в extensions и только kind, label и limit активных установок в widgets.
 
-Сценарии выбора и установки сторонних решений, обновления и удаления сверены с [описанием установки](https://dev.1c-bitrix.ru/learning/course/?COURSE_ID=32&LESSON_ID=3182) и [разделом установленных решений](https://www.dev.1c-bitrix.ru/user_help/marketplace/sysupdate_log.php?print=Y). Здесь используется собственный локальный формат. Подключения к чужому маркетплейсу, исполнения PHP-модулей, и продажи лицензий нет.
+Сценарии выбора и установки сторонних решений, обновления и удаления сверены с [описанием установки](https://dev.1c-bitrix.ru/learning/course/?COURSE_ID=32&LESSON_ID=3182) и [разделом установленных решений](https://www.dev.1c-bitrix.ru/user_help/marketplace/sysupdate_log.php?print=Y). Здесь используется собственный локальный формат. Для интеграции установленных PHP-модулей служит отдельный [мост Marketplace](MARKETPLACE.md). Лицензии и загрузку коммерческих решений обслуживает их поставщик.
 
 ## Общий каталог издателя
 

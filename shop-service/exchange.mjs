@@ -1,5 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { ensure, ExchangeError, limit, filename, jpeg, unpack, completeZip } from './cml-zip.mjs'
+import { validator } from './xsd-host.mjs'
 import { decodeXml, parseXml, initializeCatalog, catalog, statuses } from './cml.mjs'
 
 const declaration = '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -55,28 +56,32 @@ function property(key, value) {
   return `<ЗначениеРеквизита><Наименование>${key}</Наименование><Значение>${xml(value)}</Значение></ЗначениеРеквизита>`
 }
 
-function documentXml(o, external, v3) {
+function documentXml(o, external, version) {
+  const v3 = version === '3.1'
+  const standard = version === '2.10'
+  const customer = '<Роль>Покупатель</Роль>'
   const lines = [...o.items]
   if (o.delivery) lines.push({ name: 'Доставка заказа', price: o.delivery, quantity: 1 })
   return `<Документ>
 <Ид>${o.id}</Ид>${v3 ? '<ИдСайта>' + o.id + '</ИдСайта>' : ''}<Номер>${o.id}</Номер><Дата>${o.createdAt.slice(0, 10)}</Дата>
 <ХозОперация>Заказ товара</ХозОперация><Роль>Продавец</Роль><Валюта>RUB</Валюта><Курс>1</Курс>
 <Сумма>${money(o.total)}</Сумма>
-<Контрагенты><Контрагент><Ид>buyer-${o.id}</Ид><Наименование>${xml(o.name)}</Наименование><Роль>Покупатель</Роль>
+<Контрагенты><Контрагент><Ид>buyer-${o.id}</Ид><Наименование>${xml(o.name)}</Наименование>${standard ? '' : customer}
 <ПолноеНаименование>${xml(o.name)}</ПолноеНаименование>
 ${o.address ? `<АдресРегистрации><Представление>${xml(o.address)}</Представление></АдресРегистрации>` : ''}
 <Контакты><Контакт><Тип>Телефон рабочий</Тип><Значение>${xml(o.phone)}</Значение></Контакт></Контакты>
-</Контрагент></Контрагенты><Время>${o.createdAt.slice(11, 19)}</Время>
+${standard ? customer : ''}</Контрагент></Контрагенты><Время>${o.createdAt.slice(11, 19)}</Время>
 ${o.discount ? `<Скидки><Скидка><Наименование>Скидка</Наименование><Сумма>${money(o.discount)}</Сумма><УчтеноВСумме>true</УчтеноВСумме></Скидка></Скидки>` : ''}
 <Товары>${lines.map(line => {
     const type = line.id ? 'Товар' : 'Услуга'
     const item = line.id && external.get(line.id)
     const id = line.id ? item?.code ?? 'shop-' + line.id : 'ORDER_DELIVERY'
+    const fields = `<ЗначенияРеквизитов>${property('ВидНоменклатуры', type)}${property('ТипНоменклатуры', type)}</ЗначенияРеквизитов>`
     return `<Товар><Ид>${xml(id)}</Ид>${item?.article ? '<Артикул>' + xml(item.article) + '</Артикул>' : ''}<Наименование>${xml(line.name)}</Наименование>
-<БазоваяЕдиница Код="796" НаименованиеПолное="Штука" МеждународноеСокращение="PCE">шт</БазоваяЕдиница>
+<БазоваяЕдиница Код="796" НаименованиеПолное="Штука" МеждународноеСокращение="PCE">шт</БазоваяЕдиница>${standard ? fields : ''}
 <ЦенаЗаЕдиницу>${money(line.price)}</ЦенаЗаЕдиницу><Количество>${line.quantity}</Количество>
 <Сумма>${money(line.price * line.quantity)}</Сумма>
-<ЗначенияРеквизитов>${property('ВидНоменклатуры', type)}${property('ТипНоменклатуры', type)}</ЗначенияРеквизитов></Товар>`
+${standard ? '' : fields}</Товар>`
   }).join('')}</Товары>
 <ЗначенияРеквизитов>${property('Статус заказа', o.status)}${property('Заказ оплачен', o.paid)}
 ${property('Отменен', o.status === 'cancelled')}${property('Способ доставки', o.method)}</ЗначенияРеквизитов>
@@ -84,7 +89,10 @@ ${property('Отменен', o.status === 'cancelled')}${property('Способ 
 }
 
 // Acknowledge only the exact snapshots sent by this session, even if an order changed in flight.
-function orders(db, session, crm, commerce, v3 = false) {
+async function orders(db, session, crm, commerce, version, validate) {
+  if (session) session.pending = undefined
+  ensure(crm || ['2.03','2.10','3.1'].includes(version), 'Выберите версию 2.03, 2.10 или 3.1.')
+  const v3 = version === '3.1'
   const external = db.prepare(`SELECT c.code, d.parent, COALESCE(d.article,base.article) AS article, a.specs
     FROM cml_products c LEFT JOIN cml_details d USING(code) LEFT JOIN cml_details base ON base.code=d.parent
     LEFT JOIN attributes a ON a.product=c.product WHERE c.product=?`)
@@ -105,7 +113,7 @@ function orders(db, session, crm, commerce, v3 = false) {
       data.push(order)
       continue
     }
-    const body = documentXml(order, external, v3)
+    const body = documentXml(order, external, version)
     const document = v3 ? '<Контейнер>' + body + '</Контейнер>' : body
     const signature = digest(document)
     if (session && hash === signature) continue
@@ -113,9 +121,12 @@ function orders(db, session, crm, commerce, v3 = false) {
     snapshots.set(row.id, signature)
   }
   if (crm) return JSON.stringify({ currency: 'RUB', amounts: 'kopecks', orders: data })
-  if (session) session.pending = snapshots
-  return declaration + `<КоммерческаяИнформация ВерсияСхемы="${v3 ? '3.1' : '2.03'}" ДатаФормирования="${new Date().toISOString().slice(0, 19)}">
+  const ns = version === '2.03' ? '' : ' xmlns="urn:1C.ru:commerceml_' + version[0] + '"'
+  const dataXml = declaration + `<КоммерческаяИнформация${ns} ВерсияСхемы="${version}" ДатаФормирования="${new Date().toISOString().slice(0, 19)}">
 ${data.join('\n')}</КоммерческаяИнформация>`
+  await validate([{data:dataXml}])
+  if (session) session.pending = snapshots
+  return dataXml
 }
 
 function authorized(req, expected) {
@@ -288,6 +299,8 @@ export function createExchange({ db, name, token, transaction, updateOrder, exch
   initializeCatalog(db)
   const priceType = process.env.SHOP_1C_PRICE_TYPE
   const warehouse = process.env.SHOP_1C_WAREHOUSE
+  const validate = validator(process.env.SHOP_1C_XSD)
+  const version = process.env.SHOP_1C_VERSION ?? (process.env.SHOP_1C_XSD != null ? '2.10' : '2.03')
   const sessions = new Map()
   const b24 = bitrix(db, commerce, transaction, updateOrder)
 
@@ -321,7 +334,7 @@ export function createExchange({ db, name, token, transaction, updateOrder, exch
       }
       if (mode === 'query' && type === 'sale') {
         res.setHeader('Content-Type', 'application/xml; charset=utf-8')
-        return orders(db, session, false, commerce, params.get('version') === '3.1')
+        return await orders(db, session, false, commerce, params.get('version') ?? version, validate)
       }
       if (mode === 'success' && type === 'sale') {
         ensure(session.pending)
@@ -388,6 +401,7 @@ export function createExchange({ db, name, token, transaction, updateOrder, exch
       // A ZIP may list prices or balances before the catalog.
       const priority = path => ['import','offers','prices','rests'].findIndex(key => path.split('/').at(-1).toLowerCase().startsWith(key))
       if (type === 'catalog') docs.sort((a, b) => priority(a.path) - priority(b.path))
+      await validate(docs)
       const { SaxesParser } = await import('saxes')
       ensure(sessions.get(id) === session && session.until > Date.now())
       const settings = { priceType, warehouse, uploaded: new Set(), bytesLeft: 64 * limit }
@@ -444,9 +458,18 @@ export function createExchange({ db, name, token, transaction, updateOrder, exch
         res.statusCode = 401
         res.end(JSON.stringify({ error: 'Нужен ключ владельца.' }))
       } else {
+        let content
+        try {
+          content = await orders(db, null, crm, commerce, searchParams.get('version') ?? version, validate)
+        } catch (error) {
+          if (!(error instanceof ExchangeError)) throw error
+          res.statusCode = 422
+          res.end(JSON.stringify({error:error.message}))
+          return true
+        }
         res.setHeader('Content-Type', (crm ? 'application/json' : 'application/xml') + '; charset=utf-8')
         res.setHeader('Content-Disposition', 'attachment; filename="' + pathname.slice(5) + '"')
-        res.end(orders(db, null, crm, commerce, searchParams.get('version') === '3.1'))
+        res.end(content)
       }
     } else return false
     return true

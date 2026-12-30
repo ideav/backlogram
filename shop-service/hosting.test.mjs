@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { request } from 'node:http'
-import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync,copyFileSync,mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -84,6 +84,12 @@ test('hosting #1278 · provisioning, isolation, recovery, suspension and renewal
   const filename = join(directory,b.id,'keys.json')
   const keys = JSON.parse(readFileSync(filename,'utf8'))
   keys.settings = {SHOP_COMPOSITE:'0',SHOP_1C_PRICE_TYPE:'retail',SHOP_1C_WAREHOUSE:'central'}
+  if (process.env.TEST_CML_210_DIR) {
+    const schemas = join(directory,b.id,'schemas')
+    mkdirSync(schemas)
+    copyFileSync(join(process.env.TEST_CML_210_DIR,'2.10.xsd'),join(schemas,'2.10.xsd'))
+    keys.settings.SHOP_1C_XSD = 'schemas'
+  }
   writeFileSync(filename,JSON.stringify(keys))
   service = await start()
   assert.equal((await visit(two)).code,503)
@@ -93,4 +99,11 @@ test('hosting #1278 · provisioning, isolation, recovery, suspension and renewal
   assert.equal(JSON.parse((await visit(one,'/api/cache',a.key)).body).enabled,true)
   assert.equal(JSON.parse((await visit(two,'/api/cache',b.key)).body).enabled,false)
   assert.equal((await visit(two,'/api/orders',b.key)).code,200)
+  if (process.env.TEST_CML_210_DIR) {
+    const xml = await visit(two,'/api/orders.xml',b.key)
+    assert.equal(xml.code,200,xml.body)
+    assert.match(xml.body,/ВерсияСхемы="2.10"/)
+    assert.equal((await visit(two,'/api/orders.xml?version=3.1',b.key)).code,422)
+    assert.equal((await visit(one,'/api/orders.xml?version=3.1',a.key)).code,200)
+  }
 })

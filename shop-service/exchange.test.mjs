@@ -1,9 +1,14 @@
 import { crc32, deflateRawSync } from 'node:zlib'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { once } from 'node:events'
 import { randomUUID } from 'node:crypto'
 import { SaxesParser } from 'saxes'
+import { fork } from 'node:child_process'
+import { attachXsd } from './xsd-host.mjs'
 import { createShop } from './server.mjs'
 
 const token = 'owner-synthetic-test-key-1278'
@@ -425,3 +430,99 @@ for (const scenario of ['удалён вариант', 'восстановлен
     })
   }
 }
+
+test('CommerceML #1278 — проверка локальных XSD, частичный архив, блокировка внешних ссылок',async t=>{
+  const root = mkdtempSync(join(tmpdir(),'shop-xsd-'))
+  t.after(()=>rmSync(root,{recursive:true,force:true}))
+  const folder = join(root,'schemas')
+  mkdirSync(folder)
+  const {load,products,session,request} = await fixture(t,{SHOP_1C_XSD:folder,SHOP_1C_VERSION:'2.03'})
+  const sale = await session('sale')
+  assert.match(await sale('query'), /^failure\n.*XSD/)
+  assert.match(await sale('success'), /^failure/)
+  assert.equal((await request('/api/orders.xml',{headers:owner})).status,422)
+  assert.equal((await request('/api/crm.json',{headers:owner})).status,200)
+  const wrapper = file=>`<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+    <xs:include schemaLocation="${file}"/></xs:schema>`
+  const definition = `<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+    <xs:element name="КоммерческаяИнформация">
+      <xs:complexType><xs:sequence>
+        <xs:element name="Классификатор" minOccurs="0"/>
+        <xs:choice minOccurs="0">
+          <xs:element name="Каталог"/>
+          <xs:element name="ПакетПредложений"/>
+        </xs:choice>
+      </xs:sequence>
+      <xs:attribute name="ВерсияСхемы" use="required" fixed="2.03"/>
+      <xs:attribute name="ДатаФормирования" type="xs:dateTime"/></xs:complexType>
+    </xs:element></xs:schema>`
+  const schema = join(folder,'2.03.xsd')
+  writeFileSync(join(root,'outside.xsd'),definition)
+  writeFileSync(join(folder,'types.xsd'),definition)
+  for (const source of ['../outside.xsd','https://example.invalid/types.xsd']) {
+    writeFileSync(schema,wrapper(source))
+    assert.match(await load('import.xml',catalog), /^failure\n.*XSD/)
+  }
+  writeFileSync(schema,wrapper('types.xsd'))
+  // A permission-restricted worker delegates only validation to the supervisor.
+  const script = join(root,'worker.mjs')
+  writeFileSync(script,`import {validator} from '${new URL('./xsd-host.mjs',import.meta.url).href}'
+    await validator('schemas')([{data:${JSON.stringify(catalog)}}])
+    process.disconnect()`)
+  const worker = fork(script,[],{cwd:root,windowsHide:true,
+    execArgv:['--permission','--allow-fs-read='+root,'--allow-fs-read='+import.meta.dirname]})
+  attachXsd(worker,root)
+  const [code] = await once(worker,'exit')
+  assert.equal(code,0)
+  assert.match(await sale('query'), /ВерсияСхемы="2.03"/)
+  assert.match(await sale('query&version=3.1'), /^failure\n.*XSD/)
+  assert.match(await sale('success'), /^failure/)
+  const three = definition.replace('<xs:schema ', '<xs:schema targetNamespace="urn:1C.ru:commerceml_3" elementFormDefault="qualified" ')
+    .replace('2.03','3.1').replace('Классификатор','Контейнер')
+  writeFileSync(join(folder,'3.1.xsd'),three)
+  assert.match(await sale('query&version=3.1'), /xmlns="urn:1C.ru:commerceml_3"/)
+  assert.match(await load('import.xml',catalog.replace('2.03','3.1')), /XSD/)
+  const wrong = priceList.replace('<ПакетПредложений>', '<Неизвестно/><ПакетПредложений>')
+  assert.match(await load('import.zip',zip([['import.xml',catalog],['offers.xml',wrong]])), /XSD.*№2/)
+  assert.match(await load('offers.xml',priceList), /^failure/)
+  assert.deepEqual(await products(),[])
+  assert.match(await load('import.xml','<!DOCTYPE r>'+catalog), /^failure\n.*XSD/)
+  assert.match(await load('import.xml',catalog.replace('2.03','../other')), /^failure\n.*XSD/)
+  assert.equal(await load('import.xml',cp1251(catalog)),'success')
+  assert.equal(await load('offers.xml',priceList),'success')
+  assert.equal((await products())[0].stock,5)
+})
+
+test('CommerceML #1278 — официальный XSD 2.10, каталог, цены, документы и подтверждение',
+  {skip:!process.env.TEST_CML_210_DIR && 'Укажите TEST_CML_210_DIR с официальной схемой 2.10.xsd'},async t=>{
+  const {load,products,session,request} = await fixture(t,{SHOP_1C_XSD:process.env.TEST_CML_210_DIR})
+  const xml210 = body=>`<КоммерческаяИнформация xmlns="urn:1C.ru:commerceml_2" ВерсияСхемы="2.10"
+    ДатаФормирования="2026-12-30T11:22:33">${body}</КоммерческаяИнформация>`
+  const seller = '<Владелец><ПолноеНаименование>Тест</ПолноеНаименование></Владелец>'
+  const item = '<Ид>code-a</Ид><Наименование>Лампа</Наименование><БазоваяЕдиница Код="796">шт</БазоваяЕдиница>'
+  const goods = xml210(`<Каталог><Ид>main</Ид><Наименование>Товары</Наименование>${seller}
+    <Товары><Товар>${item}</Товар></Товары></Каталог>`)
+  const offers = xml210(`<ПакетПредложений><Наименование>Все</Наименование><ИдКаталога>main</ИдКаталога>${seller}
+    <ТипыЦен><ТипЦены><Ид>retail</Ид><Валюта>RUB</Валюта></ТипЦены></ТипыЦен>
+    <Предложения><Предложение>${item}<Цены><Цена><ИдТипаЦены>retail</ИдТипаЦены>
+    <ЦенаЗаЕдиницу>15.90</ЦенаЗаЕдиницу></Цена></Цены><Количество>7</Количество>
+    </Предложение></Предложения></ПакетПредложений>`)
+  assert.match(await load('import.xml',goods.replace(seller,'')),/XSD/)
+  assert.equal(await load('import.zip',zip([['import.xml',goods],['offers.xml',offers]])),'success')
+  assert.equal((await products())[0].price,1590)
+  const order = {requestId:randomUUID(),name:'Покупатель',phone:'70000000000',method:'delivery',address:'Адрес',
+    items:[{id:1,price:1590,quantity:3}]}
+  const response = await request('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(order)})
+  assert.equal(response.status,200,await response.text())
+  const sale = await session('sale')
+  const snapshot = await sale('query')
+  assert.match(snapshot,/ВерсияСхемы="2.10"/)
+  assert.match(snapshot,/<АдресРегистрации>.*Адрес.*<\/АдресРегистрации>/)
+  assert.equal(await sale('success'),'success')
+  assert.doesNotMatch(await sale('query'),/failure|<Документ>/)
+  const changed = snapshot.replace('>new<','>processing<')
+  assert.match(await sale('file&filename=sale.xml',changed.replace('>RUB<','>ABCDEF<')), /XSD/)
+  assert.doesNotMatch(await sale('query'),/failure|<Документ>/)
+  assert.equal(await sale('file&filename=sale.xml',changed),'success')
+  assert.match(await sale('query'),/>processing</)
+})
