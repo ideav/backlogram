@@ -193,10 +193,16 @@ export function catalog(db, root, files, base, settings) {
     // A price-only update must preserve previously imported dimensions.
     if (root.version !== '3.1') return
     const names=['Ширина','Длина','Высота']
-    if (!names.every(name=>one(row,name))) return
-    const measures=names.map(name=>field(row,name,64))
-    ensure(measures.every(value=>/^\+?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value)),'Проверьте габариты товара.')
-    storeSize.run(code,JSON.stringify([field(row,'КодГруппыТоваров',512,false),...measures]))
+    // Legacy feeds can contain free-form sizes. A strict feed has already
+    // passed XSD validation. Never replace a previous size with invalid data.
+    const sizes=names.map(name=>list(row,name))
+    if (sizes.some(nodes=>nodes.length!==1 || nodes[0].children.length)) return
+    const measures=sizes.map(([node])=>node.text.trim().replace(',','.'))
+    if (!measures.every(value=>value.length<=64 && /^\+?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value))) return
+    const groups=list(row,'КодГруппыТоваров')
+    if (groups.length>1 || groups[0]?.children.length) return
+    const group=groups[0]?.text.trim() ?? ''
+    if (group.length<=512) storeSize.run(code,JSON.stringify([group,...measures]))
   }
   const children = db.prepare('SELECT code FROM cml_details WHERE parent=?')
   for (const row of products) {

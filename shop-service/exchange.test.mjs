@@ -305,6 +305,11 @@ const album = catalog.replace('</Товар>', '<Картинка>img/мёд.jpg
 
 test('CommerceML 3 #1278 — ZIP, Windows-1251, варианты, галерея, склады, Маркет и заказ', async t => {
   const { load, products, request, send, session } = await fixture(t)
+  for (const width of ['1,5','нет данных','']) {
+    const sizes = '<Ширина>'+width+'</Ширина><Длина>2</Длина><Высота>3</Высота>'
+    const legacy = catalog.replace('2.03','3.1').replace('</Товар>',sizes+'</Товар>')
+    assert.equal(await load('import.xml',legacy),'success')
+  }
   const bytes = zip([
     ['prices.xml', prices], ['rests.xml', rests], ['offers.xml', variant],
     ['import.xml', cp1251(album)], ['img/мёд.jpg', cover], ['img/2.jpg', cover],
