@@ -17,8 +17,15 @@ function render(s) {
     s.auto?'Автопродление на 5 875 ₽ · '+date(s.next):s.consent?'Ожидаем привязки способа оплаты':'Автопродление выключено',
     s.pending?'Текущий платёж обрабатывается. Отключение влияет на будущие списания.':'']
   el('status').textContent = notes.filter(Boolean).join('. ')
+  if(sessionStorage.getItem('lkShop')){
+    el('status').textContent='Один домен входит в стоимость магазина. Доплаты нет.'
+    el('reveal').hidden=true
+    el('reveal').previousElementSibling.hidden=true
+    el('login').hidden=true
+    document.querySelector('h1').textContent='Свой домен'
+  }
   el('stop').hidden = !s.consent
-  el('order').hidden = !s.enabled || s.pending || s.consent || s.paused
+  el('order').hidden = !!sessionStorage.getItem('lkShop') || !s.enabled || s.pending || s.consent || s.paused
   el('receipt').hidden = !s.receipt
   el('order').elements.email.required = s.receipt
   el('lookup').hidden = s.state!=='review' || !s.enabled

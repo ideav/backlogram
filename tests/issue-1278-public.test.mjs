@@ -31,6 +31,7 @@ test('#1278 доступ к витрине и кабинету без писем
   const hero=html.slice(html.indexOf('<main>'),html.indexOf('<section id="features"'))
   assert.ok(hero.includes('href="https://demo-shop.domains.ideav.ru/start">Попробовать бесплатно'))
   assert.ok(hero.includes('href="https://demo-shop.domains.ideav.ru/admin">Открыть админку'))
+  assert.ok(hero.includes('href="https://ideav.ru/my/?shop=1">Купить'))
   assert.match(html,/Демо на час/)
   assert.doesNotMatch(html,/mailto:|showCart\(|type="checkbox"|Обсудить запуск/)
 })

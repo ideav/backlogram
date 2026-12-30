@@ -1,3 +1,4 @@
+import { createLK } from './lk.mjs'
 import { createTrials } from './trials.mjs'
 import { createDomains } from './domains.mjs'
 import { attachXsd } from './xsd-host.mjs'
@@ -41,13 +42,14 @@ function forward(req, res, worker, host) {
   req.pipe(upstream)
 }
 
-export async function startHosting({ directory, token, panelPort=0, shopPort=0, now=Date.now, expose=false, billingEnv, billingFetch, domainResolver, openRegistry = path => new DatabaseSync(path) }) {
+export async function startHosting({ directory, token, panelPort=0, shopPort=0, now=Date.now, expose=false, billingEnv, billingFetch, lkConfig, domainResolver, openRegistry = path => new DatabaseSync(path) }) {
   if (!/^[!-~]{24,256}$/.test(token ?? '')) throw new Error('Задайте случайный HOSTING_TOKEN длиной 24–256 символов.')
   const expected = Buffer.from('Bearer ' + token)
   const base = resolve(directory)
   mkdirSync(base, { recursive:true, mode:0o700 })
   const db = openRegistry(join(base, 'registry.sqlite'))
-  let billing, domains, trials
+  const workers = new Map()
+  let billing, domains, trials, lk
   try {
     db.exec(`PRAGMA locking_mode=EXCLUSIVE;
     BEGIN EXCLUSIVE;
@@ -57,13 +59,13 @@ export async function startHosting({ directory, token, panelPort=0, shopPort=0, 
     ) STRICT;
     COMMIT`)
     billing = createBilling({db,now,directory:base,env:billingEnv,transport:billingFetch})
-    domains=createDomains({db,now,directory:base,env:billingEnv,resolveTxt:domainResolver})
+    lk=createLK({db,base,now,config:lkConfig,change,workers,reconcile})
+    domains=createDomains({db,now,directory:base,env:billingEnv,resolveTxt:domainResolver,lk})
     trials=createTrials({db,now,env:billingEnv,change,reconcile})
   } catch (error) {
     db.close()
     throw error
   }
-  const workers = new Map()
   const all = () => db.prepare('SELECT * FROM shops ORDER BY host').all()
   function reconcile() {
     for (const shop of all()) {
@@ -146,6 +148,7 @@ export async function startHosting({ directory, token, panelPort=0, shopPort=0, 
     if (trials(req,res,host)) return
     const shop = host && (db.prepare('SELECT * FROM shops WHERE host=?').get(host) ?? domains.lookup(host))
     if (!shop || !req.url.startsWith('/')) return res.writeHead(421).end()
+    if (lk?.serve(req,res,shop,host)) return
     if (host !== shop.host && (req.url.startsWith('/hosting-billing') || req.url.startsWith('/oidc/'))) return res.writeHead(403).end()
     if (domains.serve(req,res,shop)) return
     if (billing.serve(req,res,shop)) return
@@ -164,6 +167,10 @@ export async function startHosting({ directory, token, panelPort=0, shopPort=0, 
     if (req.method === 'GET' && assets.has(req.url)) {
       const type = req.url === '/' ? 'text/html' : req.url.endsWith('.css') ? 'text/css' : 'text/javascript'
       return res.writeHead(200, { 'Content-Type':type + '; charset=utf-8' }).end(assets.get(req.url))
+    }
+    if (lk && ['/prepare','/activate','/enter'].includes(req.url)) {
+      try { await lk.control(req,res) } catch { res.writeHead(503).end() }
+      return
     }
     if (req.method==='GET' && req.url.startsWith('/domain-allowed?')) {
       const host = new URLSearchParams(req.url.slice(16)).get('domain')
@@ -220,7 +227,11 @@ export async function startHosting({ directory, token, panelPort=0, shopPort=0, 
     await once(storefront.listen(shopPort, expose ? '0.0.0.0' : local), 'listening')
     await once(panel.listen(panelPort, local), 'listening')
     reconcile()
-    timer = setInterval(reconcile, 500)
+    lk?.sync()
+    timer = setInterval(()=>{
+      reconcile()
+      try { lk?.sync() } catch { console.error('Не удалось обновить маршруты магазинов') }
+    }, 500)
     billing.start()
     return { panelPort:panel.address().port, shopPort:storefront.address().port, close }
   } catch (error) {
@@ -231,6 +242,10 @@ export async function startHosting({ directory, token, panelPort=0, shopPort=0, 
 
 export function hostingOptions() {
   return {
+    lkConfig:process.env.SHOP_LK_KEY_FILE ? {
+      key:readFileSync(process.env.SHOP_LK_KEY_FILE,'utf8').trim(),capacity:Number(process.env.SHOP_LK_CAPACITY||4),
+      routes:process.env.SHOP_LK_ROUTES,registry:process.env.SHOP_LK_REGISTRY
+    } : undefined,
     token:process.env.HOSTING_TOKEN, directory:process.env.HOSTING_DIR || join(root,'data','hosting'),
     expose:process.env.HOSTING_EXPOSE === '1',
     panelPort:Number(process.env.HOSTING_PANEL_PORT || 3080), shopPort:Number(process.env.HOSTING_SHOP_PORT || 3081)
