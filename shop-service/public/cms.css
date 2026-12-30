@@ -1,0 +1,31 @@
+.cms, .cms-blocks, .cms-block, .cms details[open] { display: grid; gap: 16px; min-width: 0; grid-template-columns: minmax(0,1fr) }
+.cms-forest { --accent: #17614c; --edge: #b6d8cd; color: #143f33 }
+.cms-forest article { background: #f4fbf8 }
+.cms-ink { --accent: #583e7d; --edge: #ded6e9; color: #27193d }
+.cms-ink article { font-family: Georgia, serif; background: #fbf8ff; font-size: 1.15rem }
+.cms article img { display: block; max-width: 100%; max-height: 540px; object-fit: contain }
+.cms article .button { align-self: flex-start }
+.cms article p { line-height: 1.7 }
+.cms article h1 + * { margin-top: 0 }
+.cms-article { width: min(100%, 780px); margin: auto }
+.cms-cover h1 { border-radius: 12px; padding: clamp(24px,5vw,68px); background: var(--accent); color: white }
+.cms blockquote, .cms-block[data-type=blockquote] .cms-body { font-style: italic; margin: 0; padding: 16px; border-left: 4px solid var(--accent) }
+.cms details { border-top: 1px solid var(--edge); padding-block: 14px }
+.cms summary { font-weight: 650; cursor: pointer; color: var(--accent) }
+.cms-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,275px),1fr)); gap: 14px }
+.cms-check { display: flex; gap: 8px; align-items: center }
+.cms-check input { width: 18px; height: 18px; accent-color: var(--accent) }
+.cms label { min-width: 0 }
+.cms-tree ul { list-style: none; padding: 0; margin: 0 }
+.cms-tree ul ul { padding-left: min(3vw,24px); border-left: 2px solid var(--edge) }
+.cms-tree li { margin-block: 12px }
+.cms-block { padding: 14px; border: 1px solid var(--edge); border-radius: 12px; background: #f5f8fc }
+.cms-block button, .cms-tree .line button { padding: 6px 10px; font-size: .9rem }
+.cms-body { white-space: pre-wrap; min-height: 72px; padding: 14px; background: white; border-radius: 8px; border: 1px solid #bbcce0 }
+.cms-block[data-type=h2] .cms-body { font-size: 1.3rem; font-weight: bold }
+.cms-block[data-type=h3] .cms-body { font-size: 1.1rem; font-weight: bold }
+.cms-preview { border-top: 1px solid var(--edge); padding-top: 16px }
+@media (max-width: 640px) {
+  .cms-tree ul ul { padding-left: 6px }
+  .cms .actions { gap: 6px }
+}

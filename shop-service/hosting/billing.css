@@ -1,0 +1,16 @@
+body { font:16px/1.5 system-ui,sans-serif; color:#172947; margin:0; background:#f3f6fb }
+main { width:min(680px,90vw); margin:5vh auto; overflow-wrap:anywhere }
+header { display:flex; justify-content:space-between; align-items:center; gap:14px }
+h1 { font-size:clamp(1.4rem,4vw,2rem) }
+section,#login { background:white; padding:20px; border-radius:16px }
+label { display:grid; gap:8px; margin:16px 0 }
+input { border:1px solid #bbc7dd; border-radius:7px; font:inherit; min-width:0; padding:10px }
+.consent { grid-template-columns:24px 1fr; align-items:start; font-size:.94rem }
+.consent input { width:19px; height:19px }
+button,a { background:#2253bd; color:white; border:0; border-radius:7px; padding:10px 14px; cursor:pointer; font:inherit; text-decoration:none; display:inline-block; margin:5px 0 }
+#stop,#exit,#refresh { background:#e6edff; color:#1b4396 }
+#error,#domainError { color:#a13c16 }
+summary { cursor:pointer; color:#1b4396 }
+code { display:block; background:#f3f6fb; padding:8px; user-select:all }
+#challenge { border-left:3px solid #2253bd; padding-left:14px }
+[hidden] { display:none!important }

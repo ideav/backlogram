@@ -93,6 +93,7 @@ const bodyHtml = `
     <p class="us-prerender__eyebrow">Услуги · цены · заказ онлайн</p>
     <h1>${escape(SERVICES_META.h1)}</h1>
     <p class="us-prerender__lead">${escape(SERVICES_META.lead)}</p>
+    <a href="/internet-magazin.html">Интернет-магазин для малого бизнеса</a>
   </header>
   ${servicesHtml}
   ${corporateHtml}

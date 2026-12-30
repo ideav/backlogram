@@ -62,6 +62,9 @@ export default function Services() {
             <p className="text-slate-500 dark:text-slate-400 max-w-3xl mx-auto">
               {SERVICES_META.lead}
             </p>
+            <a href="/internet-magazin.html" className="inline-block mt-4 text-blue-600 dark:text-blue-400 underline">
+              Интернет-магазин для малого бизнеса
+            </a>
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
