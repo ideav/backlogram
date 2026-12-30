@@ -70,7 +70,7 @@ export const BLOG_POSTS = [
   {
     slug: 'zachem-uchit-klerka-vaybkodingu',
     url: 'https://ideav.ru/blog/posts/zachem-uchit-klerka-vaybkodingu/',
-    title: 'Зачем учить клерка вайбкодингу за 75 000 рублей?',
+    title: 'Нужен ли офисному сотруднику курс вайбкодинга за 75 000 рублей?',
     description: 'Что сможет сделать сотрудник после курса, если на работе у него нет доступа к нейросетям? И как автоматизировать рутину, если он не собирается писать код?',
     date: '2026-12-25',
     dateLabel: '25 декабря 2026',
