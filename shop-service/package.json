@@ -9,6 +9,7 @@
     "csv-parse": "^7.0.3",
     "nodemailer": "11.4.1",
     "openid-client": "6.9.1",
-    "saxes": "6.0.0"
+    "saxes": "6.0.0",
+    "sharp": "0.35.6"
   }
 }

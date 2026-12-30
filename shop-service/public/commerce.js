@@ -115,7 +115,7 @@ const Commerce = (() => {
       ${button('print', 'Распечатать или сохранить в PDF')}</div></details>`
   }
   function info(q, order) {
-    return breakdown(q) + `<div class="bar"><strong>${labels[q.payment]}</strong>
+    return breakdown(q) + `<div class="bar"><strong>${q.payment === 'imported' ? 'Расчёты в исходном магазине' : labels[q.payment]}</strong>
       ${q.testMode ? '<span class="tag">Тестовый режим</span>' : ''}</div>
       ${q.company ? `<p>${html(q.company)} · ИНН ${html(q.inn)}</p>` : ''}
       ${invoice(q, order)}

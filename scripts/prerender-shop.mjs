@@ -9,7 +9,7 @@ const body = `<article style="max-width:48rem;margin:auto;padding:6rem 1rem">
 <h1>${esc(shop.heading)}</h1><p>${esc(shop.lead)}</p>
 ${shop.plans.map(([name, detail], i) =>
   `<h2>${esc(name)} — ${i ? 'по смете' : esc(shop.price)}</h2><p>${esc(detail)}</p>`).join('')}
-<p>${esc(shop.limits)}</p><p><a href="/internet-magazin/perenos.html">Как перенести товары и страницы из 1С-Битрикс</a></p><h2>Обсудить запуск</h2><p>${esc(shop.prompt)}</p></article>`
+<p>${esc(shop.limits)}</p><p><a href="/internet-magazin/perenos.html">Как перенести магазин из 1С-Битрикс</a></p><h2>Обсудить запуск</h2><p>${esc(shop.prompt)}</p></article>`
 const html = template
   .replace(/<title>.*?<\/title>/, () => `<title>${esc(shop.title)}</title>`)
   .replace(/<meta name="description"[^>]*>/, () => `<meta name="description" content="${esc(shop.lead)}" />`)

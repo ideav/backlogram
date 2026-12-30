@@ -65,12 +65,14 @@ ${property('Отменен', o.status === 'cancelled')}${property('Способ 
 
 // Acknowledge only the exact snapshots sent by this session, even if an order changed in flight.
 function orders(db, session, crm, commerce) {
+  const migrated = session && db.prepare('SELECT 1 FROM migrated_orders WHERE sale=?')
   const external = db.prepare('SELECT code FROM cml_products WHERE product=?')
   const snapshots = new Map()
   const data = []
   for (const row of db.prepare(`SELECT o.id, name, phone, address, method, items, total, createdAt, status, paid,
     a.hash FROM orders o LEFT JOIN cml_ack a ON a.id=o.id ORDER BY o.id`).iterate()) {
     const { hash, ...order } = row
+    if (migrated && migrated.get(order.id)) continue
     order.items = JSON.parse(row.items)
     const detail = commerce?.detail(order.id)
     order.delivery = detail?.shipping ?? 0
@@ -218,6 +220,8 @@ function statuses(db, root, updateOrder) {
   for (const doc of documents) {
     const id = field(doc, 'Ид')
     ensure(/^[1-9]\d{0,14}$/.test(id))
+    ensure(!db.prepare('SELECT 1 FROM migrated_orders WHERE sale=?').get(Number(id)),
+      'Статусы перенесённых заказов ведите в магазине.')
     const props = new Map()
     for (const fieldNode of list(one(doc, 'ЗначенияРеквизитов'), 'ЗначениеРеквизита')) {
       const key = field(fieldNode, 'Наименование')

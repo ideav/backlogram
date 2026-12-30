@@ -1,0 +1,226 @@
+<?php
+// CLI only. Keep this script, configuration and output outside the document root.
+declare(strict_types=1);
+use Bitrix\Sale\Order;
+use Bitrix\Main\Loader;
+
+if (PHP_SAPI !== 'cli') exit;
+if ($argc !== 4) exit("php export.php /path/to/site /private/config.json /private/new-folder\n");
+umask(0077);
+$root = realpath($argv[1]);
+$config = json_decode(file_get_contents($argv[2]), true, 64, JSON_THROW_ON_ERROR);
+$parent = realpath(dirname($argv[3]));
+if (!$root || !$parent || str_starts_with($parent.'/', $root.'/') ||
+    !is_file($root.'/bitrix/modules/main/include/prolog_before.php')) throw new Exception('Проверьте каталоги');
+$dest = $parent.'/'.basename($argv[3]);
+if (!mkdir($dest, 0700)) throw new Exception('Нужен новый каталог');
+$site = $config['site'];
+if (!preg_match('/^[a-zA-Z0-9_-]+$/D', $site)) throw new Exception('Укажите site');
+$_SERVER['DOCUMENT_ROOT'] = $root;
+$_SERVER['HTTP_HOST'] = $config['host'];
+define('SITE_ID', $site);
+define('NO_KEEP_STATISTIC', true);
+define('NO_AGENT_CHECK', true);
+define('DisableEventsCheck', true);
+require $root.'/bitrix/modules/main/include/prolog_before.php';
+foreach (['iblock','catalog','sale'] as $module)
+    if (!Loader::includeModule($module)) throw new Exception($module);
+
+function ixJson($data) {
+    return json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+}
+function ixPart($data) {
+    global $dest;
+    static $n = 0;
+    $json = ixJson(['format'=>'integram-shop-1'] + $data);
+    $file = sprintf('%s/%06d.json', $dest, ++$n);
+    if (strlen($json) > 18000000 || file_put_contents($file, $json) !== strlen($json))
+        throw new Exception("Слишком большой пакет или ошибка записи $n");
+    echo "OK $n\n";
+}
+function ixCsv($fields) {
+    $fp = fopen('php://temp','w+');
+    fputcsv($fp, $fields, ';', '"', '');
+    rewind($fp);
+    $s = stream_get_contents($fp);
+    fclose($fp);
+    return $s;
+}
+function ixPlain($s) {
+    return trim(html_entity_decode(strip_tags((string)$s), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+}
+function ixInt($n) {
+    if (!is_numeric($n) || (float)$n != (int)$n || $n < 0) throw new Exception('Нужно целое количество без минуса');
+    return (int)$n;
+}
+function ixMoney($n) {
+    if (!is_numeric($n) || abs(100*$n-round(100*$n)) > 0.00001 || $n < 0) throw new Exception('Проверьте копейки');
+    return (int)round(100*$n);
+}
+function ixImage($path, $dir) {
+    $file = realpath($path);
+    if (!$file || !is_file($file) || !str_starts_with($file, $dir.'/') || filesize($file)>8000000)
+        throw new Exception('Проверьте расположение и размер фото');
+    $type = getimagesize($file)['mime'] ?? '';
+    if (!in_array($type, ['image/jpeg','image/png','image/webp'], true)) throw new Exception('Нужен JPEG, PNG или WebP');
+    return [$type,base64_encode(file_get_contents($file))];
+}
+function ixCode($row) {
+    return trim((string)($row['XML_ID'] ?? '')) ?: 'bx-'.$row['ID'];
+}
+
+// CSV headers and photos are kept in the same transaction per part.
+$codes = $used = [];
+foreach (['catalog','pages'] as $kind) {
+    $goods = $kind === 'catalog';
+    $header = $goods ? "IE_XML_ID;IE_NAME;IC_GROUP0;IE_DETAIL_TEXT;CV_PRICE_1;CV_CURRENCY_1;CP_QUANTITY\n"
+                     : "IE_CODE;IE_NAME;IE_DETAIL_TEXT\n";
+    $csv = $header;
+    $photos = [];
+    $count = $size = 0;
+    foreach ($config[$kind] ?? [] as $block) {
+        $rows = CIBlockElement::GetList(['ID'=>'ASC'], ['IBLOCK_ID'=>(int)$block,'ACTIVE'=>'Y'], false, false,
+            ['ID','IBLOCK_ID','IBLOCK_SECTION_ID','CODE','NAME','XML_ID','DETAIL_TEXT','PREVIEW_TEXT','DETAIL_PICTURE','PREVIEW_PICTURE']);
+        while ($row = $rows->Fetch()) {
+            $id = (int)$row['ID'];
+            $desc = ixPlain($row['DETAIL_TEXT'] ?: $row['PREVIEW_TEXT']);
+            $images = [];
+            if ($goods) {
+                $code = $codes[$id] = ixCode($row);
+                $price = CPrice::GetBasePrice($id);
+                $stock = CCatalogProduct::GetByID($id);
+                if (!$price || !$stock) throw new Exception("Нет цены или остатка товара $id");
+                $section = $row['IBLOCK_SECTION_ID'] ? CIBlockSection::GetByID($row['IBLOCK_SECTION_ID'])->Fetch() : [];
+                $line = ixCsv([$code,$row['NAME'],$section['NAME'] ?? '',$desc,
+                    number_format(ixMoney($price['PRICE'])/100,2,'.',''),$price['CURRENCY'],ixInt($stock['QUANTITY'])]);
+                $ids = [$row['DETAIL_PICTURE'] ?: $row['PREVIEW_PICTURE']];
+                $more = CIBlockElement::GetProperty($block,$id,['sort'=>'asc'],['CODE'=>$config['gallery'] ?? 'MORE_PHOTO','PROPERTY_TYPE'=>'F']);
+                while ($p = $more->Fetch()) if ($p['VALUE']) $ids[] = $p['VALUE'];
+                foreach (array_unique(array_filter($ids)) as $pic) {
+                    $src = CFile::GetPath($pic);
+                    if (!$src || !str_starts_with($src,'/')) throw new Exception("Нужно локальное фото товара $id");
+                    $images[] = ixImage($root.$src,$root)[1];
+                }
+                if (count($images)>6) throw new Exception("У товара $id больше шести фото");
+            } else {
+                $code = $row['CODE'] ?: 'page-'.$id;
+                $line = ixCsv([$code,$row['NAME'],$desc]);
+            }
+            if (isset($used[$kind][$code])) throw new Exception("Повторный код элемента $id");
+            $used[$kind][$code] = true;
+            $bytes = strlen(ixJson($images)) + strlen(ixJson($line));
+            if ($count && ($count >= 500 || $size+$bytes > 16500000 || strlen($csv.$line)>1900000)) {
+                ixPart([$kind=>$csv,'photos'=>$photos]);
+                $csv = $header;
+                $photos = [];
+                $count = $size = 0;
+            }
+            $size += $bytes;
+            $count++;
+            $csv .= $line;
+            if ($images) $photos[] = ['code'=>$code,'images'=>$images];
+        }
+    }
+    if ($count) ixPart([$kind=>$csv,'photos'=>$photos]);
+}
+
+// Only customers of this site plus an explicitly selected customer group.
+$users = $sales = [];
+if (!is_array($config['guestUserIds'] ?? null)) throw new Exception('Укажите guestUserIds для общих учётных записей');
+$guests = array_fill_keys($config['guestUserIds'], true);
+$guests[0] = true;
+$guests[(int)COption::GetOptionString('sale','anonymous_user_id','0')] = true;
+$ids = Order::getList(['filter'=>['=LID'=>$site],'select'=>['ID','USER_ID'],'order'=>['ID'=>'ASC']]);
+while ($r = $ids->fetch()) {
+    $sales[] = $r['ID'];
+    if (!empty($r['USER_ID']) && !isset($guests[$r['USER_ID']])) $users[$r['USER_ID']] = true;
+}
+if (!empty($config['customerGroup'])) {
+    $group = CGroup::GetGroupUser((int)$config['customerGroup']);
+    foreach ($group as $id) if (!isset($guests[$id])) $users[$id] = true;
+}
+$buyers = [];
+foreach (array_keys($users) as $id) {
+    $u = CUser::GetByID($id)->Fetch();
+    if (!$u) throw new Exception("Не найден покупатель $id");
+    if (($u['EXTERNAL_AUTH_ID'] ?? '') === 'saleanonymous' || strtolower((string)($u['LOGIN'] ?? '')) === 'anonymous') {
+        $guests[$id] = true;
+        continue;
+    }
+    $buyers[] = ['id'=>$id,'name'=>trim($u['NAME'].' '.$u['LAST_NAME']),'email'=>(string)$u['EMAIL'],
+        'phone'=>(string)($u['PERSONAL_MOBILE'] ?: $u['PERSONAL_PHONE'])];
+    if (count($buyers) === 500) { ixPart(['buyers'=>$buyers]); $buyers = []; }
+}
+if ($buyers) ixPart(['buyers'=>$buyers]);
+$orders = [];
+$size = 0;
+foreach ($sales as $id) {
+    $sale = Order::load($id);
+    if (!$sale || !in_array($sale->getCurrency(),['RUB','RUR'],true)) throw new Exception("Проверьте заказ $id и валюту");
+    $paid = $sale->isPaid();
+    if (!$paid && $sale->getSumPaid()>0) throw new Exception("Частичная оплата заказа $id");
+    $status = $sale->isCanceled() ? 'cancelled' : ($config['statuses'][$sale->getField('STATUS_ID')] ?? null);
+    if (!$status) throw new Exception("Сопоставьте статус заказа $id");
+    $props = [];
+    foreach ($sale->getPropertyCollection() as $prop) $props[$prop->getField('CODE')] = $prop->getValue();
+    $shipped = [];
+    foreach ($sale->getShipmentCollection() as $shipment) {
+        if ($shipment->isSystem() || !$shipment->isShipped()) continue;
+        foreach ($shipment->getShipmentItemCollection() as $part) {
+            $key = $part->getBasketItem()->getId();
+            $shipped[$key] = ($shipped[$key] ?? 0) + ixInt($part->getQuantity());
+        }
+    }
+    $items = [];
+    foreach ($sale->getBasket() as $line) {
+        $pid = $line->getProductId();
+        $items[] = ['code'=>$codes[$pid] ?? '','name'=>$line->getField('NAME'),
+            'price'=>ixMoney($line->getPrice()),'quantity'=>ixInt($line->getQuantity()),'shipped'=>$shipped[$line->getId()] ?? 0];
+    }
+    $uid = (int)$sale->getUserId();
+    $order = ['id'=>$id,'buyer'=>isset($guests[$uid]) ? null : $uid,'createdAt'=>$sale->getDateInsert()->format(DATE_ATOM),
+        'status'=>$status,'paid'=>$paid,'items'=>$items,'total'=>ixMoney($sale->getPrice()),'delivery'=>ixMoney($sale->getDeliveryPrice())];
+    foreach (['name'=>'FIO','phone'=>'PHONE','email'=>'EMAIL','address'=>'ADDRESS'] as $key=>$default)
+        $order[$key] = $props[$config['properties'][$key] ?? $default] ?? '';
+    $bytes = strlen(ixJson($order));
+    if ($orders && ($size+$bytes>16000000 || count($orders)>=500)) {
+        ixPart(['orders'=>$orders]); $orders = []; $size = 0;
+    }
+    $orders[] = $order;
+    $size += $bytes;
+}
+if ($orders) ixPart(['orders'=>$orders]);
+
+// Extract literal theme values only. Never execute template PHP or ship its source.
+$templates = [];
+$links = CSite::GetTemplateList($site);
+while ($link = $links->Fetch()) {
+    $key = $link['TEMPLATE'];
+    if (isset($templates[$key])) continue;
+    if (!preg_match('/^[a-zA-Z0-9_.-]+$/D',$key) || in_array($key,['.','..'],true)) throw new Exception('Проверьте код шаблона');
+    $dir = is_dir("$root/local/templates/$key") ? "$root/local/templates/$key" : "$root/bitrix/templates/$key";
+    $template = ['id'=>$key,'name'=>$key,'active'=>!$templates];
+    $css = '';
+    foreach (['styles.css','template_styles.css'] as $file) if (is_file("$dir/$file")) $css .= file_get_contents("$dir/$file");
+    foreach (['accent'=>'(?:--(?:primary|accent)(?:-color)?|accent-color)','background'=>'background(?:-color)?','text'=>'(?<![-\w])color'] as $field=>$pattern)
+        if (preg_match('/'.$pattern.'\s*:\s*(#[\da-f]{3}(?:[\da-f]{3})?)\b/i',$css,$m)) $template[$field] = $m[1];
+    if (preg_match('/font-family:\s*["\x27]?([\w -]+)/i',$css,$m)) $template['font'] = trim($m[1]);
+    if (preg_match('/grid-template-columns:\s*repeat\(\s*([1-5])\s*,/i',$css,$m)) $template['columns'] = (int)$m[1];
+    foreach (['header','footer'] as $section) {
+        $path = "$dir/$section.php";
+        if (is_file($path) && preg_match('~<'.$section.'\b[^>]*>([^<]+)</'.$section.'>~iu',file_get_contents($path),$m))
+            $template[$section] = ixPlain($m[1]);
+    }
+    $options = $config['templates'][$key] ?? [];
+    $logo = $options['logoFile'] ?? null;
+    if (!$logo) foreach (['images/logo.png','images/logo.jpg','images/logo.webp','logo.png'] as $file)
+        if (is_file("$dir/$file")) { $logo = $file; break; }
+    if ($logo) {
+        [$mime,$image] = ixImage("$dir/$logo",realpath($dir));
+        $template['logo'] = "data:$mime;base64,$image";
+    }
+    unset($options['logoFile']);
+    $templates[$key] = array_replace($template,$options);
+}
+if ($templates) ixPart(['templates'=>array_values($templates)]);
+echo "DONE\n";

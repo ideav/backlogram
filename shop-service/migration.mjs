@@ -53,27 +53,32 @@ function records(csv, check) {
   return { products, items }
 }
 
-export function migrate(db, data, { check, transaction, editCatalog }) {
+export function loadCsv(db, data, { check, editCatalog }) {
   const { products, items } = records(data.csv, check)
+  const existing = db.prepare(products ? 'SELECT 1 FROM cml_products WHERE code=?' : 'SELECT 1 FROM pages WHERE slug=?')
+  const link = db.prepare('INSERT INTO cml_products(code,name,description,category,product,lastStock,lastPrice) VALUES(?,?,?,?,?,?,?)')
+  const addDraft = products ? null : draftWriter(db)
+  for (const [i, item] of items.entries()) {
+    const { key, name, description, category, stock, price } = item
+    item.skip = Boolean(existing.get(key))
+    if (item.skip) continue
+    if (products) {
+      const result = editCatalog(db, 'products', 0, item)
+      link.run(key, name, description, category, result.lastInsertRowid, stock, price)
+    } else {
+      addDraft(name, key, description,
+        (ok, message, status) => check(ok, 'Запись ' + (i + 1) + '. ' + message, status))
+    }
+  }
+  return { products, items }
+}
+
+export function migrate(db, data, { check, transaction, editCatalog }) {
   check(['preview','apply'].includes(data.action), 'Выберите проверку или перенос.')
   return transaction(db, () => {
     // Exercise the same CMS validation, stock triggers and uniqueness constraints in both modes.
     db.exec('SAVEPOINT migration')
-    const existing = db.prepare(products ? 'SELECT 1 FROM cml_products WHERE code=?' : 'SELECT 1 FROM pages WHERE slug=?')
-    const link = db.prepare('INSERT INTO cml_products(code,name,description,category,product,lastStock,lastPrice) VALUES(?,?,?,?,?,?,?)')
-    const addDraft = products ? null : draftWriter(db)
-    for (const [i, item] of items.entries()) {
-      const { key, name, description, category, stock, price } = item
-      item.skip = Boolean(existing.get(key))
-      if (item.skip) continue
-      if (products) {
-        const result = editCatalog(db, 'products', 0, item)
-        link.run(key, name, description, category, result.lastInsertRowid, stock, price)
-      } else {
-        addDraft(name, key, description,
-          (ok, message, status) => check(ok, 'Запись ' + (i + 1) + '. ' + message, status))
-      }
-    }
+    const { products, items } = loadCsv(db, data, { check, editCatalog })
     const digest = createHash('sha256').update(JSON.stringify(items)).digest('hex')
     if (data.action === 'preview') db.exec('ROLLBACK TO migration')
     else check(data.digest === digest, 'Файл или каталог изменился. Проверьте CSV ещё раз.', 409)
