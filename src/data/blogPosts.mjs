@@ -20,7 +20,7 @@ export const BLOG_POSTS = [
   {
     slug: 'kak-sokratit-rashody-na-bitrix24',
     url: 'https://ideav.ru/blog/posts/kak-sokratit-rashody-na-bitrix24/',
-    title: 'Как сократить расходы на Битрикс24 и собрать CRM под свои процессы',
+    title: 'Как сократить расходы на Битрикс24',
     description: 'Как проверить подписки и доработки перед продлением Битрикс24, сравнить расходы за год и испытать нужный сценарий в демо Интеграма.',
     date: '2026-12-30',
     dateLabel: '30 декабря 2026',
