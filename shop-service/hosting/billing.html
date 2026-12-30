@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="/hosting-billing.css"><script type="module" src="/hosting-billing.js"></script>
 </head><body><main>
 <header><h1>Подписка магазина</h1><button id="exit" hidden>Выйти</button></header>
+<a href="/#orders">Кабинет владельца</a>
 <p id="error" role="alert"></p>
 <form id="login">
   <label>Ключ владельца магазина<input type="password" required autocomplete="off" name="key"></label>
@@ -12,6 +13,10 @@
 </form>
 <section id="plan" hidden>
   <h2 id="host"></h2>
+  <p>Сохраните адрес этой страницы и ключ в менеджере паролей. Они понадобятся для входа с другого устройства или после закрытия вкладки.</p>
+  <details id="reveal"><summary>Показать ключ владельца</summary>
+    <code id="access"></code>
+  </details>
   <p id="term"></p><p id="status" role="status"></p>
   <button id="stop">Отключить автоплатежи</button>
   <a id="pay" rel="noopener noreferrer" target="_blank" hidden>Перейти к оплате в ЮKassa</a>
@@ -28,6 +33,22 @@
     <label>Идентификатор платежа из ЮKassa для сверки<input name="reference" required maxlength="100"></label>
     <button>Сверить платёж</button>
   </form>
+  <h2>Свой домен</h2>
+  <p id="domainStatus" role="status">После оплаты здесь можно подключить свой домен.</p>
+  <button id="disconnect" hidden>Отключить домен</button>
+  <form id="attach" hidden>
+    <label>Адрес магазина<input name="domain" required maxlength="243" placeholder="shop.example.ru" autocapitalize="none"></label>
+    <button>Получить запись TXT</button>
+  </form>
+  <div id="challenge" hidden>
+    <p>Добавьте запись TXT в DNS своего домена. Если провайдер дописывает домен автоматически, укажите только часть имени перед ним.</p>
+    <p>Имя <code id="txtName"></code></p>
+    <p>Значение <code id="txtToken"></code></p>
+    <p id="expires"></p>
+    <button id="verify">Проверить TXT и подключить</button>
+  </div>
+  <p id="routing"></p>
+  <p id="domainError" role="alert"></p>
   <h2>Последние платежи</h2>
   <ul id="history"></ul>
   <button id="refresh">Обновить</button>

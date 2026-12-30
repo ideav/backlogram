@@ -12,6 +12,20 @@ const html = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<
 const route = () => location.hash.slice(1) || location.pathname.slice(1) || 'catalog'
 const find = (list, id) => list.find(row => String(row.id) === String(id))
 let shop, password, receipt
+const ownerTools = document.querySelector('#owner-tools')
+function forgetOwner() {
+  try { sessionStorage.removeItem('shopOwner') } catch {}
+  ownerTools.hidden = true
+  document.querySelector('#store-key').textContent = ''
+}
+try {
+  password = sessionStorage.getItem('shopOwner')
+  if (password) {
+    ownerTools.hidden = false
+    document.querySelector('#store-address').textContent = location.origin + '/#orders'
+    document.querySelector('#store-key').textContent = password
+  }
+} catch {}
 let orders = []
 let cart = []
 let busy = false
@@ -58,6 +72,7 @@ async function api(path, method = 'GET', body) {
   if (response.status === 401) {
     stopWatching()
     password = ''
+    forgetOwner()
     orders = []
     modal.close()
     login()
@@ -203,7 +218,7 @@ function checkout() {
 
 function login() {
   main.innerHTML = `<form id="login" class="narrow"><h1>Кабинет владельца</h1>
-    <label>Пароль<input type="password" name="password" autocomplete="current-password" required></label>
+    <label>Ключ владельца или пароль сотрудника<input type="password" name="password" autocomplete="current-password" required></label>
     <button>Войти</button></form>`
 }
 
@@ -357,6 +372,7 @@ async function render() {
   if (CMS.matches(tab)) return CMS.view({main,api,run,tab})
   if (Object.hasOwn(tabs, tab)) {
     if (!password) return login()
+    if (!role) role = (await api('role')).role
     if (tab === 'orders' && allowedTabs().includes(tab)) orders = await api('orders')
     await admin(tab)
   } else if (tab === 'cart') {
@@ -452,6 +468,12 @@ document.addEventListener('submit', event => {
     } else if (form.id === 'login') {
       password = data.password
       role = (await api('role')).role
+      if (role === 'owner' && await fetch('/hosting-billing', {redirect:'error'}).then(r => r.ok).catch(() => false)) {
+        try { sessionStorage.setItem('shopOwner', password) } catch {}
+        ownerTools.hidden = false
+        document.querySelector('#store-address').textContent = location.origin + '/#orders'
+        document.querySelector('#store-key').textContent = password
+      }
       await render()
     } else if (form.id === 'checkout') {
       const payload = { ...data, items: cart }
@@ -532,6 +554,7 @@ document.addEventListener('click', event => {
       stopWatching()
       role = undefined
       password = ''
+      forgetOwner()
       orders = []
       login()
     } else if (action.delete) {

@@ -41,6 +41,8 @@ async function refresh(data) {
       headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(data)})
     if (!result.ok) throw new Error(result.status===401?'Проверьте ключ владельца.':'Проверьте данные и обновите страницу подписки.')
     render(await result.json())
+    if (sessionStorage.getItem('shopOwner')!==key) sessionStorage.setItem('shopOwner',key)
+    updateDomain()
     if (data?.action==='pay') {
       el('order').reset()
       label()
@@ -71,5 +73,49 @@ el('lookup').onsubmit = event=>{
 }
 el('stop').onclick = ()=>refresh({action:'stop'})
 el('refresh').onclick = ()=>refresh()
-el('exit').onclick = ()=>location.reload()
+el('exit').onclick = ()=>{
+  sessionStorage.removeItem('shopOwner')
+  location.reload()
+}
+el('reveal').ontoggle = ()=>{ el('access').textContent = el('reveal').open ? key : '' }
+let domainState, changing
+async function updateDomain(data) {
+  if (changing) return
+  changing = true
+  el('domainError').textContent = ''
+  el('verify').disabled = true
+  try {
+    const response = await fetch('/hosting-billing/domain',{method:data?'POST':'GET',redirect:'error',
+      headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(data)})
+    const result = await response.json()
+    if (!response.ok) throw new Error(result.error || 'Обновите страницу и повторите вход.')
+    domainState = result
+    const {domain,enabled,challenge,ip} = result
+    el('domainStatus').textContent = domain ? domain + (enabled?' · Подключён':' · Доступ приостановлен') :
+      enabled?'Основной адрес магазина продолжит работать.':'Домен доступен после оплаты действующей подписки.'
+    el('disconnect').hidden = !domain
+    el('attach').hidden = !enabled
+    el('challenge').hidden = !enabled || !challenge
+    if (challenge) {
+      el('txtName').textContent = challenge.name
+      el('txtToken').textContent = challenge.token
+      el('expires').textContent = 'Подтвердите до '+date(challenge.expires)+'.'+(domain?' Новый адрес заменит '+domain+'.':'')
+    }
+    el('routing').textContent = domain && enabled ? 'Теперь добавьте для '+domain+' запись CNAME на '+current.host+'. '+
+      (ip?'Для корня домена используйте вместо неё запись A со значением '+ip+'. ':'Для корня домена нужен провайдер DNS с поддержкой ALIAS. ')+
+      'После обновления DNS откройте https://'+domain+' и проверьте витрину.' : ''
+  } catch (error) { el('domainError').textContent = error.message }
+  finally { changing=false; el('verify').disabled=false }
+}
+el('attach').onsubmit = event=>{
+  event.preventDefault()
+  updateDomain({action:'start',domain:event.target.elements.domain.value.trim()})
+}
+el('verify').onclick = ()=>updateDomain({action:'verify',domain:domainState.challenge.domain})
+el('disconnect').onclick = ()=>{
+  if (confirm('Отключить '+domainState.domain+'? Удалите также его DNS-записи.'))
+    updateDomain({action:'remove',domain:domainState.domain})
+}
+const saved = sessionStorage.getItem('shopOwner')
+if (saved) { key=saved; refresh() }
 setInterval(()=>{ if (current?.pending && current.state!=='review') refresh() },5000)

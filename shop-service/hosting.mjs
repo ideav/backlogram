@@ -1,3 +1,5 @@
+import { createTrials } from './trials.mjs'
+import { createDomains } from './domains.mjs'
 import { attachXsd } from './xsd-host.mjs'
 import { createBilling } from './billing.mjs'
 import { createServer, request } from 'node:http'
@@ -39,13 +41,13 @@ function forward(req, res, worker, host) {
   req.pipe(upstream)
 }
 
-export async function startHosting({ directory, token, panelPort=0, shopPort=0, now=Date.now, expose=false, billingEnv, billingFetch, openRegistry = path => new DatabaseSync(path) }) {
+export async function startHosting({ directory, token, panelPort=0, shopPort=0, now=Date.now, expose=false, billingEnv, billingFetch, domainResolver, openRegistry = path => new DatabaseSync(path) }) {
   if (!/^[!-~]{24,256}$/.test(token ?? '')) throw new Error('Задайте случайный HOSTING_TOKEN длиной 24–256 символов.')
   const expected = Buffer.from('Bearer ' + token)
   const base = resolve(directory)
   mkdirSync(base, { recursive:true, mode:0o700 })
   const db = openRegistry(join(base, 'registry.sqlite'))
-  let billing
+  let billing, domains, trials
   try {
     db.exec(`PRAGMA locking_mode=EXCLUSIVE;
     BEGIN EXCLUSIVE;
@@ -55,6 +57,8 @@ export async function startHosting({ directory, token, panelPort=0, shopPort=0, 
     ) STRICT;
     COMMIT`)
     billing = createBilling({db,now,directory:base,env:billingEnv,transport:billingFetch})
+    domains=createDomains({db,now,directory:base,env:billingEnv,resolveTxt:domainResolver})
+    trials=createTrials({db,now,env:billingEnv,change,reconcile})
   } catch (error) {
     db.close()
     throw error
@@ -113,7 +117,7 @@ export async function startHosting({ directory, token, panelPort=0, shopPort=0, 
       const host = String(data.host).toLowerCase()
       if (host.length > 253 || !domain.test(host) || !['empty','light'].includes(template) ||
         typeof name !== 'string' || !name.trim() || name.length > 80) return
-      if (db.prepare('SELECT 1 FROM shops WHERE host=?').get(host)) return
+      if (domains.reserved(host) || db.prepare('SELECT 1 FROM shops WHERE host=?').get(host)) return
       const id = randomUUID()
       const key = secret()
       const dir = join(base, id)
@@ -139,12 +143,15 @@ export async function startHosting({ directory, token, panelPort=0, shopPort=0, 
       return res.writeHead(204,{'cache-control':'no-store'}).end()
     }
     const host = req.headers.host?.toLowerCase().replace(/:\d{1,5}$/, '')
-    const shop = host && db.prepare('SELECT * FROM shops WHERE host=?').get(host)
+    if (trials(req,res,host)) return
+    const shop = host && (db.prepare('SELECT * FROM shops WHERE host=?').get(host) ?? domains.lookup(host))
     if (!shop || !req.url.startsWith('/')) return res.writeHead(421).end()
+    if (host !== shop.host && (req.url.startsWith('/hosting-billing') || req.url.startsWith('/oidc/'))) return res.writeHead(403).end()
+    if (domains.serve(req,res,shop)) return
     if (billing.serve(req,res,shop)) return
     const worker = workers.get(shop.id)
     if (!active(shop, now()) || !worker?.port) return res.writeHead(503, { 'cache-control':'no-store' }).end()
-    forward(req, res, worker, host)
+    forward(req, res, worker, shop.host)
   })
 
   const panel = createServer(async (req, res) => {
@@ -157,6 +164,11 @@ export async function startHosting({ directory, token, panelPort=0, shopPort=0, 
     if (req.method === 'GET' && assets.has(req.url)) {
       const type = req.url === '/' ? 'text/html' : req.url.endsWith('.css') ? 'text/css' : 'text/javascript'
       return res.writeHead(200, { 'Content-Type':type + '; charset=utf-8' }).end(assets.get(req.url))
+    }
+    if (req.method==='GET' && req.url.startsWith('/domain-allowed?')) {
+      const host = new URLSearchParams(req.url.slice(16)).get('domain')
+      const shop = host && (db.prepare('SELECT * FROM shops WHERE host=?').get(host) ?? domains.lookup(host))
+      return res.writeHead((trials.pending?.(host) || (shop && active(shop,now()))) ? 204 : 403).end()
     }
     const auth = Buffer.from(req.headers.authorization || '')
     if (auth.length !== expected.length || !timingSafeEqual(auth, expected)) return res.writeHead(401).end()

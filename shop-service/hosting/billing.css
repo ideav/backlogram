@@ -9,5 +9,8 @@ input { border:1px solid #bbc7dd; border-radius:7px; font:inherit; min-width:0; 
 .consent input { width:19px; height:19px }
 button,a { background:#2253bd; color:white; border:0; border-radius:7px; padding:10px 14px; cursor:pointer; font:inherit; text-decoration:none; display:inline-block; margin:5px 0 }
 #stop,#exit,#refresh { background:#e6edff; color:#1b4396 }
-#error { color:#a13c16 }
+#error,#domainError { color:#a13c16 }
+summary { cursor:pointer; color:#1b4396 }
+code { display:block; background:#f3f6fb; padding:8px; user-select:all }
+#challenge { border-left:3px solid #2253bd; padding-left:14px }
 [hidden] { display:none!important }

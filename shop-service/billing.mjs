@@ -34,7 +34,18 @@ export function createBilling({ db, now=Date.now, directory, env=process.env, tr
       accepted INTEGER, stopped INTEGER, applied INTEGER, fiscal TEXT
     ) STRICT;
     CREATE UNIQUE INDEX IF NOT EXISTS billing_open ON billing_payments(shop) WHERE applied IS NULL;
-    CREATE INDEX IF NOT EXISTS billing_history ON billing_payments(shop,started DESC)
+    CREATE INDEX IF NOT EXISTS billing_history ON billing_payments(shop,started DESC);
+    CREATE TABLE IF NOT EXISTS trials (shop TEXT PRIMARY KEY, created INTEGER NOT NULL) STRICT;
+    -- Calculate paid access independently from administrative or test extensions.
+    -- Each live charge covers one year from the later of payment or prior expiry.
+    -- For each possible starting point count that payment and all later ones.
+    CREATE VIEW IF NOT EXISTS billing_live_terms AS
+      SELECT shop, max(base + years * ${period}) AS live_until FROM (
+        SELECT p.shop, max(p.applied,coalesce(t.created + 30 * ${day},0)) AS base,
+          row_number() OVER (PARTITION BY p.shop ORDER BY p.applied DESC,p.rowid DESC) AS years
+        FROM billing_payments p LEFT JOIN trials t ON t.shop=p.shop
+        WHERE p.account GLOB 'live:*' AND p.state='succeeded' AND p.applied IS NOT NULL
+      ) GROUP BY shop
   `)
   function atomic(fn) {
     db.exec('BEGIN IMMEDIATE')

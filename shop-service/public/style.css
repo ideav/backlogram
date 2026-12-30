@@ -93,3 +93,8 @@ dialog::backdrop { background: #091c36a8 }
   button, .button { padding-inline: 12px }
   .grow { flex-basis: 100% }
 }
+
+#owner-tools { background:#eaf3ff; padding:12px 0; color:#12335a }
+#owner-tools summary { cursor:pointer }
+#owner-tools details { overflow-wrap:anywhere; min-width:0 }
+#owner-tools .bar { flex-wrap:wrap; gap:12px }
