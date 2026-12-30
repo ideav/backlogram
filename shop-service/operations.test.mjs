@@ -1,7 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
+import { DatabaseSync } from 'node:sqlite'
+import { operations } from './operations.mjs'
 import { createShop } from './server.mjs'
 
 async function fixture(t) {
@@ -176,4 +181,51 @@ test('Повторная загрузка ресурсов и карта сай�
   const sitemap = await (await fetch(url+'/sitemap.xml')).text()
   assert.ok(sitemap.includes('<loc>https://shop.invalid/</loc>'))
   assert.doesNotMatch(sitemap,/orders|account|127\.0\.0\.1/)
+})
+
+test('SQLite ограничивает входы при смене соединения и параллельных запросах', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'shop-login-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const file = join(dir, 'shop.sqlite')
+  const init = new DatabaseSync(file)
+  init.exec('CREATE TABLE products(id INTEGER PRIMARY KEY, stock INTEGER)')
+  init.close()
+  const options = {
+    requestScoped: true,
+    body: () => ({ login: 'tester', password: randomUUID() }),
+    check(ok, message, status) {
+      if (!ok) throw Object.assign(new Error(message), { status })
+    },
+    transaction(db, fn) {
+      db.exec('BEGIN IMMEDIATE')
+      try { const result = fn(); db.exec('COMMIT'); return result }
+      catch (err) { db.exec('ROLLBACK'); throw err }
+    },
+  }
+  async function login(remoteAddress) {
+    const db = new DatabaseSync(file)
+    try {
+      await operations(db, options).account({ method: 'POST', socket: { remoteAddress } }, 'login')
+    } finally {
+      db.close()
+    }
+  }
+  const ip = '192.0.2.1'
+  await Promise.all(Array.from({ length: 5 }, (_, i) => assert.rejects(login(ip), { status: i === 4 ? 429 : 403 })))
+  const db = new DatabaseSync(file)
+  try {
+    const entry = db.prepare('SELECT * FROM login_attempts').get()
+    assert.notEqual(entry.source, ip)
+    assert.equal(entry.attempts, 4)
+    assert.equal(db.prepare('SELECT count(*) n FROM login_slots').get().n, 0)
+    db.exec('UPDATE login_attempts SET attempts=29')
+    await assert.rejects(login(ip), { status: 403 })
+    await assert.rejects(login(ip), { status: 429 })
+    await assert.rejects(login('192.0.2.2'), { status: 403 })
+    db.exec('UPDATE login_attempts SET expires=0')
+    await assert.rejects(login(ip), { status: 403 })
+    assert.equal(db.prepare('SELECT sum(attempts) n FROM login_attempts').get().n, 1)
+  } finally {
+    db.close()
+  }
 })

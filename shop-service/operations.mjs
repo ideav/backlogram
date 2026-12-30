@@ -5,8 +5,17 @@ const derive = promisify(scrypt)
 const digest = value => createHash('sha256').update(value).digest('hex')
 const stamp = () => new Date().toISOString()
 
-export function operations(db, { check, body, transaction, updateOrder }) {
+export function operations(db, { check, body, transaction, updateOrder, requestScoped = false }) {
+  const backfill = !requestScoped || !db.prepare("SELECT 1 FROM sqlite_schema WHERE type='trigger' AND name='stock_added'").get()
+  const storage = requestScoped ? 'main' : 'temp'
   db.exec(`
+    CREATE TABLE IF NOT EXISTS ${storage}.login_attempts(
+      source TEXT PRIMARY KEY, attempts INTEGER NOT NULL, expires INTEGER NOT NULL
+    ) STRICT;
+    CREATE INDEX IF NOT EXISTS ${storage}.login_expiry ON login_attempts(expires);
+    CREATE TABLE IF NOT EXISTS ${storage}.login_slots(
+      token TEXT PRIMARY KEY, expires INTEGER NOT NULL
+    ) STRICT;
     CREATE TABLE IF NOT EXISTS buyers(
       id INTEGER PRIMARY KEY, login TEXT UNIQUE NOT NULL, salt TEXT NOT NULL, verifier BLOB NOT NULL
     ) STRICT;
@@ -30,9 +39,9 @@ export function operations(db, { check, body, transaction, updateOrder }) {
     CREATE TABLE IF NOT EXISTS photos(
       id INTEGER PRIMARY KEY AUTOINCREMENT, product INTEGER NOT NULL REFERENCES products(id), jpeg BLOB NOT NULL
     ) STRICT;
-    INSERT INTO movements(product,delta,balance,created,kind)
+    ${backfill ? `INSERT INTO movements(product,delta,balance,created,kind)
       SELECT id,stock,stock,datetime('now'),'Начальный остаток' FROM products p
-      WHERE NOT EXISTS (SELECT 1 FROM movements WHERE product=p.id);
+      WHERE NOT EXISTS (SELECT 1 FROM movements WHERE product=p.id);` : ""}
     CREATE TRIGGER IF NOT EXISTS stock_added AFTER INSERT ON products BEGIN
       INSERT INTO movements(product,delta,balance,created,kind)
       VALUES (new.id,new.stock,new.stock,datetime('now'),'Начальный остаток');
@@ -86,24 +95,40 @@ export function operations(db, { check, body, transaction, updateOrder }) {
     }
   }
 
-  // Bound concurrent password derivations and throttle failed calls per connection source.
-  const attempts = new Map()
-  let active = 0
+  // Reserve before awaiting scrypt. Expiry frees slots left by interrupted workers.
+  function reserveLogin(source, now) {
+    const message = 'Попробуйте войти через минуту.'
+    const token = randomBytes(16).toString('hex')
+    transaction(db, () => {
+      db.prepare('DELETE FROM login_slots WHERE expires<=?').run(now)
+      db.prepare('DELETE FROM login_attempts WHERE expires<=?').run(now)
+      check(db.prepare('SELECT count(*) n FROM login_slots').get().n < 4, message, 429)
+      const entry = db.prepare('SELECT attempts FROM login_attempts WHERE source=?').get(source)
+      if (entry) {
+        check(entry.attempts < 30, message, 429)
+        db.prepare('UPDATE login_attempts SET attempts=attempts+1 WHERE source=?').run(source)
+      } else {
+        check(db.prepare('SELECT count(*) n FROM login_attempts').get().n < 20000, message, 429)
+        db.prepare('INSERT INTO login_attempts VALUES (?,1,?)').run(source, now + 60000)
+      }
+      db.prepare('INSERT INTO login_slots VALUES (?,?)').run(token, now + 60000)
+    })
+    return token
+  }
   async function authenticate(req, data, register) {
     const login = text(data.login, 64).toLowerCase()
     check(/^[a-zа-яё0-9._-]{3,64}$/u.test(login) && typeof data.password === 'string' &&
       data.password.length >= 12 && data.password.length <= 128, 'Логин от 3 букв или цифр, пароль от 12 символов.')
     const now = Date.now()
-    for (const [key, value] of attempts) if (value.until < now) attempts.delete(key)
-    const ip = req.socket.remoteAddress
-    const entry = attempts.get(ip) ?? { count: 0, until: now + 60000 }
-    attempts.set(ip, entry)
-    check(active < 4 && ++entry.count <= 30, 'Попробуйте войти через минуту.', 429)
     const row = db.prepare('SELECT * FROM buyers WHERE login=?').get(login)
     const salt = row?.salt ?? randomBytes(16).toString('hex')
-    active++
+    const slot = reserveLogin(digest(req.socket.remoteAddress ?? ''), now)
     let key
-    try { key = await derive(data.password, salt, 64) } finally { active-- }
+    try {
+      key = await derive(data.password, salt, 64)
+    } finally {
+      db.prepare('DELETE FROM login_slots WHERE token=?').run(slot)
+    }
     return transaction(db, () => {
       let buyer = row?.id
       if (register) {

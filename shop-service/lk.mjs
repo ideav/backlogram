@@ -1,17 +1,17 @@
-import { randomBytes, timingSafeEqual } from 'node:crypto'
-import { accessSync,constants,readFileSync, readdirSync, writeFileSync, unlinkSync } from 'node:fs'
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
+import { accessSync,existsSync,constants,readFileSync, readdirSync, writeFileSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
-import { setTimeout as delay } from 'node:timers/promises'
+import { prepareShop } from './on-demand.mjs'
 
 const secret=()=>randomBytes(32).toString('base64url')
 const year=365*86400000
 const validId=/^(?:[a-f0-9]{32}|[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/
 const suffix='.domains.ideav.ru'
 
-export function createLK({db,base,now,config,change,workers,reconcile}){
+export function createLK({db,base,now,config,change}){
   if (!config) return
   if (!/^[!-~]{32,128}$/.test(config.key||'')) throw Error('Некорректный ключ ЛК')
-  if(!config.routes||!config.registry||!Number.isInteger(config.capacity)||config.capacity<1) throw Error('Проверьте настройки ЛК')
+  if(!config.routes||!config.registry) throw Error('Проверьте настройки ЛК')
   function preflight(){
     accessSync(config.routes,constants.W_OK|constants.R_OK|constants.X_OK)
     if(!JSON.parse(readFileSync(config.registry,'utf8'))) throw Error('Не читается реестр доменов')
@@ -22,10 +22,21 @@ export function createLK({db,base,now,config,change,workers,reconcile}){
     purchase TEXT PRIMARY KEY, owner INTEGER NOT NULL, shop TEXT UNIQUE NOT NULL REFERENCES shops(id),
     created INTEGER NOT NULL, paid INTEGER NOT NULL DEFAULT 0
   ) STRICT`)
-  const get=db.prepare('SELECT l.*,s.host,s.name,s.paused,s.until FROM lk_orders l JOIN shops s ON s.id=l.shop WHERE purchase=?')
+  const get=db.prepare('SELECT l.*,s.host,s.name,s.paused,s.initialized,s.until FROM lk_orders l JOIN shops s ON s.id=l.shop WHERE purchase=?')
   const byShop=db.prepare('SELECT paid FROM lk_orders WHERE shop=?')
   const paid=id=>byShop.get(id)?.paid>now()
-  const tickets=new Map(), sessions=new Map()
+  const managed=id=>!!byShop.get(id)
+  // The old in-memory credentials expired at restart. Preserve that boundary.
+  db.exec(`CREATE TABLE IF NOT EXISTS lk_access (
+    hash TEXT PRIMARY KEY, shop TEXT NOT NULL, kind TEXT NOT NULL, expires INTEGER NOT NULL
+  ) STRICT;
+  CREATE INDEX IF NOT EXISTS lk_access_expiry ON lk_access(expires);
+  DELETE FROM lk_access;`)
+  const hash=value=>createHash('sha256').update(value).digest('hex')
+  const issue=db.prepare('INSERT INTO lk_access VALUES(?,?,?,?)')
+  const redeem=db.prepare("DELETE FROM lk_access WHERE hash=? AND shop=? AND kind='ticket' AND expires>?")
+  const session=db.prepare("SELECT 1 FROM lk_access WHERE hash=? AND shop=? AND kind='session' AND expires>?")
+  const purge=db.prepare('DELETE FROM lk_access WHERE expires<=?')
   function external(host){
     if(!config.registry) return false
     try { return Object.hasOwn(JSON.parse(readFileSync(config.registry,'utf8')),host) }
@@ -33,13 +44,15 @@ export function createLK({db,base,now,config,change,workers,reconcile}){
   }
   // Only validated, paid names become edge routes. No PHP parameters enter configuration.
   function sync(){
-    for(const map of [tickets,sessions]) for(const [key,item] of map) if(item.expires<=now()) map.delete(key)
+    purge.run(now())
     const active=new Set()
+    let reserved
+    try { reserved=JSON.parse(readFileSync(config.registry,'utf8')) } catch { /* fail closed for aliases */ }
     for(const {host,alias} of db.prepare(`SELECT s.host,d.host AS alias FROM lk_orders l
       JOIN shops s ON s.id=l.shop LEFT JOIN shop_domains d ON d.shop=l.shop
       WHERE l.paid>? AND s.until>? AND s.paused=0`).all(now(),now())){
       active.add(host+'.route')
-      if(alias && !external(alias)) active.add(alias+'.route')
+      if(alias && reserved && !Object.hasOwn(reserved,alias)) active.add(alias+'.route')
     }
     const current=new Set(readdirSync(config.routes).filter(s=>/^[a-z0-9.-]+\.route$/.test(s)))
     for(const file of current) if(!active.has(file)) unlinkSync(join(config.routes,file))
@@ -62,8 +75,6 @@ export function createLK({db,base,now,config,change,workers,reconcile}){
       if(typeof name!=='string'||!name.trim()||[...name].length>80||/[\x00-\x1f]/.test(name))return reply(400)
       if(row && row.name!==name.trim())return reply(409)
       if(!row){
-        // Fail before debiting if the node has no capacity for another process.
-        if(db.prepare('SELECT count(*) n FROM shops WHERE until>?').get(now()).n>=config.capacity)return reply(503)
         const host='shop-'+randomBytes(10).toString('hex')+suffix
         db.exec('BEGIN IMMEDIATE')
         try{
@@ -76,14 +87,13 @@ export function createLK({db,base,now,config,change,workers,reconcile}){
         row=get.get(id)
       }
       if(!row.paid && row.until<=now()+30000) {
-        if(db.prepare('SELECT count(*) n FROM shops WHERE until>?').get(now()).n>=config.capacity)return reply(503)
         db.prepare('UPDATE shops SET until=? WHERE id=?').run(now()+300000,row.shop)
       }
-      reconcile()
-      for(let i=0;i<80&&!workers.get(row.shop)?.port;i++)await delay(100)
-      if(!workers.get(row.shop)?.port)return reply(503)
+      prepareShop(base,db.prepare('SELECT * FROM shops WHERE id=?').get(row.shop))
+      db.prepare('UPDATE shops SET initialized=1 WHERE id=?').run(row.shop)
     }else if(!row)return reply(404)
     else if(req.url==='/activate'){
+      if(!row.initialized || !existsSync(join(base,row.shop,'shop.sqlite')))return reply(503)
       const end=until*1000
       if(!Number.isSafeInteger(until)||end<=now()||end>now()+year+300000||(row.paid&&row.paid!==end))return reply(409)
       db.exec('BEGIN IMMEDIATE')
@@ -92,12 +102,11 @@ export function createLK({db,base,now,config,change,workers,reconcile}){
         db.prepare('UPDATE shops SET until=? WHERE id=?').run(end,row.shop)
         db.exec('COMMIT')
       } catch(error){db.exec('ROLLBACK');throw error}
-      reconcile()
       sync()
     }else if(req.url==='/enter'){
       if(!paid(row.shop)||row.until<=now())return reply(403)
       const ticket=secret()
-      tickets.set(ticket,{shop:row.shop,expires:now()+120000})
+      issue.run(hash(ticket),row.shop,'ticket',now()+120000)
       return reply(200,{host:row.host,ticket})
     }else return reply(404)
     return reply(200,{host:row.host})
@@ -107,11 +116,9 @@ export function createLK({db,base,now,config,change,workers,reconcile}){
     let body=''
     for await(const part of req){body+=part;if(body.length>128)return res.writeHead(413).end()}
     const ticket=new URLSearchParams(body).get('ticket')
-    const item=tickets.get(ticket)
-    if(!item || item.shop!==shop.id || item.expires<=now() || !paid(shop.id))return res.writeHead(403).end()
-    tickets.delete(ticket)
+    if(!ticket || !paid(shop.id) || !redeem.run(hash(ticket),shop.id,now()).changes)return res.writeHead(403).end()
     const token=secret(), nonce=secret()
-    sessions.set(token,{shop:shop.id,expires:now()+8*3600000})
+    issue.run(hash(token),shop.id,'session',now()+8*3600000)
     res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','referrer-policy':'no-referrer',
       'content-security-policy':"default-src 'none'; script-src 'nonce-"+nonce+"'; frame-ancestors 'none'; base-uri 'none'"})
       .end(`<!doctype html><html lang="ru"><meta charset="utf-8"><title>Кабинет владельца</title>
@@ -136,13 +143,12 @@ export function createLK({db,base,now,config,change,workers,reconcile}){
     }
     if(req.url==='/hosting-billing/api'&&req.method!=='GET'){res.writeHead(403).end();return true}
     if(req.headers.authorization?.startsWith('Bearer ')){
-      const session=sessions.get(req.headers.authorization.slice(7))
-      if(session && session.shop===shop.id && session.expires>now() && host===shop.host){
+      if(host===shop.host && session.get(hash(req.headers.authorization.slice(7)),shop.id,now())){
         const token=JSON.parse(readFileSync(join(base,shop.id,'keys.json'),'utf8')).token
         req.headers.authorization='Bearer '+token
       }else delete req.headers.authorization
     }
     return false
   }
-  return {sync,control,serve,paid,external}
+  return {sync,control,serve,paid,external,managed}
 }

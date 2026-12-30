@@ -1,28 +1,38 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { EventEmitter, once } from 'node:events'
 import { createMetrics } from './metrics.mjs'
 import { createShop } from './server.mjs'
 
-function fixture(t) {
-  const db = new DatabaseSync(':memory:')
+function fixture(t, database = ':memory:') {
+  let db, metrics
   t.after(() => db.close())
   let time = 0
   let variant = 0
-  const metrics = createMetrics(db, {
+  const options = {
+    requestScoped: database !== ':memory:',
     now: () => time, clock: () => time, flip: () => variant++ % 2, body: req => req.data,
     transaction(db, fn) {
       db.exec('BEGIN IMMEDIATE')
-      try { fn(); db.exec('COMMIT') } catch (err) { db.exec('ROLLBACK'); throw err }
+      try { const result = fn(); db.exec('COMMIT'); return result } catch (err) { db.exec('ROLLBACK'); throw err }
     },
     check(condition, message, status = 400) {
       if (!condition) throw Object.assign(new Error(message), { status })
     },
-  })
+  }
+  function reopen() {
+    db?.close()
+    db = new DatabaseSync(database)
+    metrics = createMetrics(db, options)
+  }
+  reopen()
   const view = key => metrics.exposure({ method: 'POST', data: { key } })
   const report = data => metrics.admin({ method: data ? 'POST' : 'GET', data })
-  return { db, metrics, view, report, advance: ms => { time += ms } }
+  return { get db() { return db }, get metrics() { return metrics }, reopen, view, report, advance: ms => { time += ms } }
 }
 
 test('Вариант закрепляется за показом, смена периода и тайм-аут исключают старые показы', async t => {
@@ -110,4 +120,36 @@ test('HTTP #1278 — отчёт только владельцу, повтор з
   for (const secret of [order.name, order.phone, order.requestId, first.key]) {
     assert.equal(JSON.stringify(report).includes(secret), false)
   }
+})
+
+test('SQLite между запросами сохраняет показ, конверсию и минутные счётчики', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'shop-metrics-'))
+  const f = fixture(t, join(dir, 'shop.sqlite'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const first = await f.view()
+  const res = new EventEmitter()
+  f.metrics.observe({ url: '/api/shop?q=private' }, res)
+  res.writableFinished = true
+  res.emit('finish')
+  f.reopen()
+  res.emit('close')
+  assert.deepEqual(await f.view(first.key), first)
+  assert.notEqual(f.db.prepare('SELECT digest FROM catalog_views').get().digest, first.key)
+  f.db.exec('BEGIN IMMEDIATE')
+  f.metrics.convert(first.key)
+  f.db.exec('ROLLBACK')
+  f.reopen()
+  assert.equal((await f.report()).runs[0].salesA, 0)
+  f.metrics.convert(first.key)
+  f.reopen()
+  f.metrics.convert(first.key)
+  const { runs, latency } = await f.report()
+  assert.deepEqual([runs[0].viewsA, runs[0].salesA, latency[0].count], [1, 1, 1])
+  const late = new EventEmitter()
+  f.metrics.observe({ url: '/' }, late)
+  f.reopen()
+  late.emit('close')
+  f.advance(30 * 60000)
+  assert.deepEqual((await f.report()).latency, [])
+  assert.equal(f.db.prepare('SELECT count(*) n FROM catalog_views').get().n, 0)
 })

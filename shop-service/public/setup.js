@@ -62,6 +62,7 @@ function watchOrders() {
         alert.hidden = false
       }
       revision = result.revision
+      if (result.pollAfter) await new Promise(done => setTimeout(done,result.pollAfter))
     }
   })().catch(() => {}).finally(() => { if (watching === controller) watching = undefined })
 }

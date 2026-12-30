@@ -1,3 +1,4 @@
+import { serveAsset, servePaid } from './on-demand.mjs'
 import { createLK } from './lk.mjs'
 import { createTrials } from './trials.mjs'
 import { createDomains } from './domains.mjs'
@@ -58,8 +59,10 @@ export async function startHosting({ directory, token, panelPort=0, shopPort=0, 
       until INTEGER NOT NULL, paused INTEGER DEFAULT 0, initialized INTEGER DEFAULT 0
     ) STRICT;
     COMMIT`)
+    if (!lkConfig && db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='lk_orders'").get()
+        && db.prepare('SELECT 1 FROM lk_orders LIMIT 1').get()) throw Error('Требуется SHOP_LK_KEY_FILE')
     billing = createBilling({db,now,directory:base,env:billingEnv,transport:billingFetch})
-    lk=createLK({db,base,now,config:lkConfig,change,workers,reconcile})
+    lk=createLK({db,base,now,config:lkConfig,change})
     domains=createDomains({db,now,directory:base,env:billingEnv,resolveTxt:domainResolver,lk})
     trials=createTrials({db,now,env:billingEnv,change,reconcile})
   } catch (error) {
@@ -68,7 +71,8 @@ export async function startHosting({ directory, token, panelPort=0, shopPort=0, 
   }
   const all = () => db.prepare('SELECT * FROM shops ORDER BY host').all()
   function reconcile() {
-    for (const shop of all()) {
+    const standalone=lk ? db.prepare('SELECT * FROM shops WHERE NOT EXISTS (SELECT 1 FROM lk_orders WHERE shop=shops.id)').all() : all()
+    for (const shop of standalone) {
       const { id, host } = shop
       if (!workers.has(id)) workers.set(id, { failures:0, retry:0 })
       const worker = workers.get(id)
@@ -148,10 +152,19 @@ export async function startHosting({ directory, token, panelPort=0, shopPort=0, 
     if (trials(req,res,host)) return
     const shop = host && (db.prepare('SELECT * FROM shops WHERE host=?').get(host) ?? domains.lookup(host))
     if (!shop || !req.url.startsWith('/')) return res.writeHead(421).end()
-    if (lk?.serve(req,res,shop,host)) return
+    try {
+      if (lk?.serve(req,res,shop,host)) return
+    } catch { return res.writeHead(503).end() }
     if (host !== shop.host && (req.url.startsWith('/hosting-billing') || req.url.startsWith('/oidc/'))) return res.writeHead(403).end()
     if (domains.serve(req,res,shop)) return
     if (billing.serve(req,res,shop)) return
+    if(lk?.managed(shop.id)){
+      if(serveAsset(req,res)) return
+      try {
+        servePaid(base,shop,req,res).catch(()=>res.headersSent ? res.destroy() : res.writeHead(503).end())
+      } catch { res.writeHead(503).end() }
+      return
+    }
     const worker = workers.get(shop.id)
     if (!active(shop, now()) || !worker?.port) return res.writeHead(503, { 'cache-control':'no-store' }).end()
     forward(req, res, worker, shop.host)
@@ -183,9 +196,9 @@ export async function startHosting({ directory, token, panelPort=0, shopPort=0, 
     res.setHeader('Content-Type','application/json')
     if (req.method === 'GET') {
       return res.end(JSON.stringify({ port:storefront.address().port, shops:all().map(shop => {
-        const w = workers.get(shop.id)
+        const w = workers.get(shop.id) ?? {failures:0}
         const state = shop.paused ? 'paused' : shop.until <= now() ? 'expired' :
-          w.port ? 'online' : w.retry > Date.now() ? 'failed' : 'starting'
+          lk?.managed(shop.id) ? (lk.paid(shop.id) ? 'online' : 'starting') : w.port ? 'online' : w.retry > Date.now() ? 'failed' : 'starting'
         return { ...shop, billing:billing.status(shop.id), state, pid:w.child?.pid, failures:w.failures, started:w.port ? w.started : null }
       }) }))
     }
@@ -208,6 +221,7 @@ export async function startHosting({ directory, token, panelPort=0, shopPort=0, 
 
   async function close() {
     clearInterval(timer)
+    clearInterval(routeTimer)
     await Promise.all([panel, storefront].map(server => new Promise(resolve => {
       server.close(resolve)
       server.closeAllConnections()
@@ -222,16 +236,16 @@ export async function startHosting({ directory, token, panelPort=0, shopPort=0, 
     await billing.close()
     db.close()
   }
-  let timer
+  let timer, routeTimer
   try {
     await once(storefront.listen(shopPort, expose ? '0.0.0.0' : local), 'listening')
     await once(panel.listen(panelPort, local), 'listening')
     reconcile()
     lk?.sync()
-    timer = setInterval(()=>{
-      reconcile()
+    timer = setInterval(()=>{if(workers.size)reconcile()},500)
+    if(lk)routeTimer = setInterval(()=>{
       try { lk?.sync() } catch { console.error('Не удалось обновить маршруты магазинов') }
-    }, 500)
+    }, 60000)
     billing.start()
     return { panelPort:panel.address().port, shopPort:storefront.address().port, close }
   } catch (error) {
@@ -243,7 +257,7 @@ export async function startHosting({ directory, token, panelPort=0, shopPort=0, 
 export function hostingOptions() {
   return {
     lkConfig:process.env.SHOP_LK_KEY_FILE ? {
-      key:readFileSync(process.env.SHOP_LK_KEY_FILE,'utf8').trim(),capacity:Number(process.env.SHOP_LK_CAPACITY||4),
+      key:readFileSync(process.env.SHOP_LK_KEY_FILE,'utf8').trim(),
       routes:process.env.SHOP_LK_ROUTES,registry:process.env.SHOP_LK_REGISTRY
     } : undefined,
     token:process.env.HOSTING_TOKEN, directory:process.env.HOSTING_DIR || join(root,'data','hosting'),
