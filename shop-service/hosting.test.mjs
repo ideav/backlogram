@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import { request } from 'node:http'
 import { mkdirSync,copyFileSync,mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -67,6 +68,11 @@ test('hosting #1278 · provisioning, isolation, recovery, suspension and renewal
   assert.equal((await visit(one,'/api/orders',a.key)).code,200)
   assert.ok([401,403].includes((await visit(two,'/api/orders',a.key)).code))
   assert.equal((await visit(one,'/api/pages',a.key,{slug:'new', title:'Тест', text:'Описание'})).code,200)
+  if (process.env.TEST_CML_31_BASIC_DIR) {
+    const order=await visit(one,'/api/orders','',{requestId:randomUUID(),name:'Заказчик',phone:'70000000000',
+      method:'pickup',items:[{id:1,quantity:1,price:120000}]})
+    assert.equal(order.code,200,order.body)
+  }
   process.kill(first.pid)
   await online(first.pid)
   assert.equal(JSON.parse((await visit(one)).body).pages.length,2)
@@ -81,6 +87,15 @@ test('hosting #1278 · provisioning, isolation, recovery, suspension and renewal
   assert.equal((await panel(renew)).status,409)
   assert.equal((await shops())[0].until,time + 86400000)
   await service.close()
+  if (process.env.TEST_CML_31_BASIC_DIR) {
+    const path=join(directory,a.id,'keys.json')
+    const firstKeys=JSON.parse(readFileSync(path,'utf8'))
+    const schemas=join(directory,a.id,'schemas')
+    mkdirSync(schemas)
+    copyFileSync(join(process.env.TEST_CML_31_BASIC_DIR,'3.1.xsd'),join(schemas,'3.1.xsd'))
+    firstKeys.settings={SHOP_1C_XSD:'schemas',SHOP_1C_VERSION:'3.1'}
+    writeFileSync(path,JSON.stringify(firstKeys))
+  }
   const filename = join(directory,b.id,'keys.json')
   const keys = JSON.parse(readFileSync(filename,'utf8'))
   keys.settings = {SHOP_COMPOSITE:'0',SHOP_1C_PRICE_TYPE:'retail',SHOP_1C_WAREHOUSE:'central'}
@@ -105,5 +120,13 @@ test('hosting #1278 · provisioning, isolation, recovery, suspension and renewal
     assert.match(xml.body,/ВерсияСхемы="2.10"/)
     assert.equal((await visit(two,'/api/orders.xml?version=3.1',b.key)).code,422)
     assert.equal((await visit(one,'/api/orders.xml?version=3.1',a.key)).code,200)
+  }
+  if (process.env.TEST_CML_31_BASIC_DIR) {
+    const xml=await visit(one,'/api/orders.xml',a.key)
+    assert.equal(xml.code,200,xml.body)
+    assert.match(xml.body,/ВерсияСхемы="3.1"/)
+    assert.match(xml.body,/Заказчик/)
+    assert.doesNotMatch(xml.body,/<Ширина>/)
+    assert.equal((await visit(one,'/api/orders.xml?version=2.10',a.key)).code,422)
   }
 })

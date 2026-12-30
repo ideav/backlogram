@@ -1,7 +1,7 @@
 import { crc32, deflateRawSync } from 'node:zlib'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { readFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { once } from 'node:events'
@@ -525,4 +525,70 @@ test('CommerceML #1278 — официальный XSD 2.10, каталог, це
   assert.doesNotMatch(await sale('query'),/failure|<Документ>/)
   assert.equal(await sale('file&filename=sale.xml',changed),'success')
   assert.match(await sale('query'),/>processing</)
+})
+
+for (const env of ['TEST_CML_31_DIR','TEST_CML_31_BASIC_DIR']) test('CommerceML #1278 — макет 3.1, каталог и заказ '+env,
+  {skip:!process.env[env] && 'Укажите '+env+' с макетом 3.1.xsd'},async t=>{
+  const folder = mkdtempSync(join(tmpdir(),'xsd-31-'))
+  t.after(()=>rmSync(folder,{recursive:true,force:true}))
+  const source = readFileSync(join(process.env[env],'3.1.xsd'),'utf8').replace(/^\uFEFF/,'')
+  writeFileSync(join(folder,'3.1.xsd'),'\uFEFF'+source.replace(/\r?\n/g,'\n'))
+  const {load,products,session,request} = await fixture(t,{SHOP_1C_XSD:folder,SHOP_1C_VERSION:'3.1'})
+  const envelope = body=>`<КоммерческаяИнформация xmlns="urn:1C.ru:commerceml_3" ВерсияСхемы="3.1"
+    ДатаФормирования="2026-12-30T11:22:33">${body}</КоммерческаяИнформация>`
+  const owner = '<Владелец><Наименование>Тест</Наименование></Владелец>'
+  const units = '<БазоваяЕдиница>796</БазоваяЕдиница>'
+  const size = env==='TEST_CML_31_BASIC_DIR' ? '' : '<КодГруппыТоваров>A&amp;B</КодГруппыТоваров><Ширина>1.125</Ширина><Длина>2</Длина><Высота>3</Высота>'
+  const goods = envelope(`<Каталог><Ид>main</Ид><Наименование>Каталог</Наименование>${owner}
+    <Товары><Товар><Ид>code-a</Ид><Наименование>Лампа</Наименование>${units}${size}</Товар></Товары></Каталог>`)
+  const offers = envelope(`<ПакетПредложений><Наименование>Все</Наименование><ИдКаталога>main</ИдКаталога>${owner}
+    <Предложения><Предложение><Ид>code-a</Ид><Цены><Цена><ИдТипаЦены>retail</ИдТипаЦены>
+    <ИдЕдиницыИзмерения>796</ИдЕдиницыИзмерения><ЦенаЗаЕдиницу>15.90</ЦенаЗаЕдиницу><Валюта>RUB</Валюта></Цена></Цены>
+    <Остатки><Остаток><Склад><Ид>main</Ид><Наименование>Основной</Наименование></Склад><Количество>7</Количество></Остаток></Остатки>
+    ${size}</Предложение></Предложения></ПакетПредложений>`)
+  assert.match(await load('import.xml',goods.replace(units,'')), /XSD/)
+  assert.equal(await load('import.zip',zip([['import.xml',goods],['offers.xml',offers]])),'success')
+  const [item] = await products()
+  assert.equal(item.price,1590)
+  assert.equal(item.stock,7)
+  const config = {version:1,cash:true,card:false,invoice:false,online:false,
+    tariffs:[{name:'Курьер',fee:100,freeFrom:0}],
+    discounts:[{code:'',percent:10,fixed:0,limit:0,until:'',minimum:0}]}
+  const saved = await request('/api/manage-commerce/settings',{method:'PUT',headers:{Authorization:'Bearer '+token,
+    'Content-Type':'application/json'},body:JSON.stringify(config)})
+  assert.equal(saved.status,200,await saved.text())
+  const order = {requestId:randomUUID(),name:'Покупатель',phone:'70000000000',method:'delivery',address:'Лесная 42',
+    payment:'cash',commerceVersion:2,expectedTotal:4393,
+    items:[{id:1,price:1590,quantity:3}]}
+  const response = await request('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(order)})
+  assert.equal(response.status,200,await response.text())
+  const sale = await session('sale')
+  const snapshot = await sale('query')
+  assert.match(snapshot,/ВерсияСхемы="3.1"/)
+  assert.match(snapshot,/<Количество>3<\/Количество><Цена>15.90<\/Цена>/)
+  assert.match(snapshot,/70000000000/)
+  assert.match(snapshot,/Лесная 42/)
+  if (size) assert.ok(snapshot.includes(size))
+  else assert.doesNotMatch(snapshot,/<Ширина>/)
+  assert.match(snapshot,/<Сумма>43\.93<\/Сумма>/)
+  assert.match(snapshot,/<Скидки>.*<Сумма>4\.77<\/Сумма>/)
+  assert.match(snapshot,/ORDER_DELIVERY/)
+  assert.equal(await sale('success'),'success')
+  assert.doesNotMatch(await sale('query'),/failure|<Документ>/)
+  const changed = snapshot.replace('>new<','>processing<')
+  assert.match(await sale('file&filename=sale.xml',changed.replace('<Номер1С/>','')), /XSD/)
+  assert.doesNotMatch(await sale('query'),/failure|<Документ>/)
+  assert.equal(await sale('file&filename=sale.xml',changed),'success')
+  assert.match(await sale('query'),/>processing</)
+})
+
+test('CommerceML #1278 — склад в атрибуте остатка, неоднозначное количество отклоняется',async t=>{
+  const {load,products} = await fixture(t,{SHOP_1C_WAREHOUSE:'main'})
+  assert.equal(await load('import.xml',catalog),'success')
+  assert.equal(await load('prices.xml',prices),'success')
+  const body = packet('<Остатки><Остаток ИдСклада="main"><Количество>7</Количество></Остаток></Остатки>')
+  assert.equal(await load('rests.xml',body),'success')
+  assert.equal((await products())[0].stock,7)
+  assert.match(await load('rests.xml',body.replace('ИдСклада','КоличествоНаСкладе="4" ИдСклада')),/^failure/)
+  assert.equal((await products())[0].stock,7)
 })

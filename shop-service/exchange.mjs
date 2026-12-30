@@ -1,6 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { ensure, ExchangeError, limit, filename, jpeg, unpack, completeZip } from './cml-zip.mjs'
-import { validator } from './xsd-host.mjs'
+import { validator, dimensions31 } from './xsd-host.mjs'
 import { decodeXml, parseXml, initializeCatalog, catalog, statuses } from './cml.mjs'
 
 const declaration = '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -56,6 +56,34 @@ function property(key, value) {
   return `<ЗначениеРеквизита><Наименование>${key}</Наименование><Значение>${xml(value)}</Значение></ЗначениеРеквизита>`
 }
 
+// The 1C exchange plan's XSD is stricter than the historical XML feed.
+// Контрагент is a single xs:choice, so contacts go into document properties.
+function planDocument(o, external, dimensions) {
+  const date = o.createdAt.slice(0,10)
+  const lines = [...o.items]
+  if (o.delivery) lines.push({ name:'Доставка заказа', price:o.delivery, quantity:1 })
+  return `<Документ>
+<Ид>${o.id}</Ид><Номер>${o.id}</Номер><Номер1С/><Дата>${date}</Дата><Дата1С>${date}</Дата1С>
+<Время>${o.createdAt.slice(11,19)}</Время><ХозОперация>Заказ товара</ХозОперация>
+<Контрагенты><Контрагент><Наименование>${xml(o.name)}</Наименование></Контрагент></Контрагенты>
+<Валюта>RUB</Валюта><Курс>1</Курс><Сумма>${money(o.total)}</Сумма><Основание/><Роль>Продавец</Роль>
+${o.discount ? `<Скидки><Скидка><Наименование>Скидка</Наименование><Сумма>${money(o.discount)}</Сумма><УчтеноВСумме>true</УчтеноВСумме></Скидка></Скидки>` : ''}
+<ЗначенияРеквизитов>${property('Статус заказа',o.status)}${property('Заказ оплачен',o.paid)}
+${property('Отменен',o.status==='cancelled')}${property('Способ доставки',o.method)}
+${property('Телефон',o.phone)}${o.address ? property('Адрес доставки',o.address) : ''}</ЗначенияРеквизитов>
+<Товары>${lines.map(line=>{
+    const type = line.id ? 'Товар' : 'Услуга'
+    const item = line.id && external.get(line.id)
+    const [group,width,length,height] = item?.measures ? JSON.parse(item.measures) : ['',0,0,0]
+    const code = line.id ? item?.code ?? 'shop-'+line.id : 'ORDER_DELIVERY'
+    return `<Товар><Ид>${xml(code)}</Ид>${item?.article ? '<Артикул>'+xml(item.article)+'</Артикул>' : ''}
+<Наименование>${xml(line.name)}</Наименование><БазоваяЕдиница>796</БазоваяЕдиница>
+<ЗначенияРеквизитов>${property('ВидНоменклатуры',type)}${property('ТипНоменклатуры',type)}</ЗначенияРеквизитов>
+${dimensions ? `<КодГруппыТоваров>${xml(group)}</КодГруппыТоваров><Ширина>${xml(width)}</Ширина><Длина>${xml(length)}</Длина><Высота>${xml(height)}</Высота>` : ''}
+<Количество>${line.quantity}</Количество><Цена>${money(line.price)}</Цена><Сумма>${money(line.price*line.quantity)}</Сумма></Товар>`
+  }).join('')}</Товары></Документ>`
+}
+
 function documentXml(o, external, version) {
   const v3 = version === '3.1'
   const standard = version === '2.10'
@@ -89,12 +117,16 @@ ${property('Отменен', o.status === 'cancelled')}${property('Способ 
 }
 
 // Acknowledge only the exact snapshots sent by this session, even if an order changed in flight.
-async function orders(db, session, crm, commerce, version, validate) {
+async function orders(db, session, crm, commerce, version, validate, directory) {
   if (session) session.pending = undefined
   ensure(crm || ['2.03','2.10','3.1'].includes(version), 'Выберите версию 2.03, 2.10 или 3.1.')
   const v3 = version === '3.1'
+  const strict = !crm && v3 && directory != null
+  const dimensions = strict && dimensions31(directory)
   const external = db.prepare(`SELECT c.code, d.parent, COALESCE(d.article,base.article) AS article, a.specs
+    ${dimensions ? ',COALESCE(variantSize.values_json,modelSize.values_json) AS measures' : ''}
     FROM cml_products c LEFT JOIN cml_details d USING(code) LEFT JOIN cml_details base ON base.code=d.parent
+    ${dimensions ? 'LEFT JOIN cml_dimensions variantSize ON variantSize.code=c.code LEFT JOIN cml_dimensions modelSize ON modelSize.code=d.parent' : ''}
     LEFT JOIN attributes a ON a.product=c.product WHERE c.product=?`)
   const snapshots = new Map()
   const data = []
@@ -113,7 +145,7 @@ async function orders(db, session, crm, commerce, version, validate) {
       data.push(order)
       continue
     }
-    const body = documentXml(order, external, version)
+    const body = strict ? planDocument(order,external,dimensions) : documentXml(order, external, version)
     const document = v3 ? '<Контейнер>' + body + '</Контейнер>' : body
     const signature = digest(document)
     if (session && hash === signature) continue
@@ -299,7 +331,8 @@ export function createExchange({ db, name, token, transaction, updateOrder, exch
   initializeCatalog(db)
   const priceType = process.env.SHOP_1C_PRICE_TYPE
   const warehouse = process.env.SHOP_1C_WAREHOUSE
-  const validate = validator(process.env.SHOP_1C_XSD)
+  const directory = process.env.SHOP_1C_XSD
+  const validate = validator(directory)
   const version = process.env.SHOP_1C_VERSION ?? (process.env.SHOP_1C_XSD != null ? '2.10' : '2.03')
   const sessions = new Map()
   const b24 = bitrix(db, commerce, transaction, updateOrder)
@@ -334,7 +367,7 @@ export function createExchange({ db, name, token, transaction, updateOrder, exch
       }
       if (mode === 'query' && type === 'sale') {
         res.setHeader('Content-Type', 'application/xml; charset=utf-8')
-        return await orders(db, session, false, commerce, params.get('version') ?? version, validate)
+        return await orders(db, session, false, commerce, params.get('version') ?? version, validate, directory)
       }
       if (mode === 'success' && type === 'sale') {
         ensure(session.pending)
@@ -460,7 +493,7 @@ export function createExchange({ db, name, token, transaction, updateOrder, exch
       } else {
         let content
         try {
-          content = await orders(db, null, crm, commerce, searchParams.get('version') ?? version, validate)
+          content = await orders(db, null, crm, commerce, searchParams.get('version') ?? version, validate, directory)
         } catch (error) {
           if (!(error instanceof ExchangeError)) throw error
           res.statusCode = 422

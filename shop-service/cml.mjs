@@ -19,7 +19,10 @@ export function parseXml(SaxesParser, text) {
     const node = { key: tag.local, text: '', children: [], status: tag.attributes.Статус?.value,
       count: tag.attributes.КоличествоНаСкладе?.value, warehouse: tag.attributes.ИдСклада?.value }
     if (stack.length) stack.at(-1).children.push(node)
-    else root = node
+    else {
+      root = node
+      root.version = tag.attributes.ВерсияСхемы?.value
+    }
     stack.push(node)
   })
   function addText(text) {
@@ -63,6 +66,9 @@ export function initializeCatalog(db) {
       code TEXT PRIMARY KEY REFERENCES cml_products(code),
       parent TEXT REFERENCES cml_products(code), article TEXT, specs TEXT, images TEXT
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS cml_dimensions(
+      code TEXT PRIMARY KEY REFERENCES cml_products(code), values_json TEXT NOT NULL
+    ) STRICT;
     CREATE INDEX IF NOT EXISTS cml_parent ON cml_details(parent);
     CREATE TABLE IF NOT EXISTS cml_images(path TEXT PRIMARY KEY, jpeg BLOB NOT NULL) STRICT;
   `)
@@ -89,15 +95,23 @@ function readPrice(db, offer, priceType) {
 
 function readStock(offer, warehouse) {
   const counts = new Map()
-  function add(node) {
+  function add(node, parentQuantity) {
     const id = node.warehouse || optional(node, 'ИдСклада') || field(node, 'Ид')
     ensure(!counts.has(id))
-    counts.set(id, number(node.count ?? field(node, 'Количество'), 0, 1_000_000))
+    counts.set(id, number(parentQuantity ?? node.count ?? field(node, 'Количество'), 0, 1_000_000))
   }
   for (const store of list(offer, 'Склад')) add(store)
   for (const balance of list(one(offer, 'Остатки'), 'Остаток')) {
     const stores = list(balance, 'Склад')
-    if (stores.length) for (const store of stores) add(store)
+    const amount = optional(balance, 'Количество')
+    ensure(balance.count == null || (amount == null && !stores.length))
+    if (amount != null && stores.length) {
+      ensure(stores.length === 1 && !one(stores[0],'Количество') && stores[0].count == null)
+      add(stores[0],amount)
+    } else if (amount != null && !balance.warehouse && !one(balance,'ИдСклада') && !one(balance,'Ид')) {
+      ensure(!warehouse && !counts.size && list(one(offer,'Остатки'),'Остаток').length === 1)
+      counts.set('',number(amount,0,1_000_000))
+    } else if (stores.length) for (const store of stores) add(store)
     else add(balance)
   }
   if (warehouse) {
@@ -173,6 +187,17 @@ export function catalog(db, root, files, base, settings) {
     db.prepare('UPDATE products SET active=0, version=version+1 WHERE active=1 AND id=?').run(lookup.get(code)?.product ?? null)
     db.prepare('UPDATE cml_products SET removed=1 WHERE code=?').run(code)
   }
+  const storeSize = db.prepare(`INSERT INTO cml_dimensions(code,values_json) VALUES(?,?)
+    ON CONFLICT(code) DO UPDATE SET values_json=excluded.values_json`)
+  function dimensions(code,row) {
+    // A price-only update must preserve previously imported dimensions.
+    if (root.version !== '3.1') return
+    const names=['Ширина','Длина','Высота']
+    if (!names.every(name=>one(row,name))) return
+    const measures=names.map(name=>field(row,name,64))
+    ensure(measures.every(value=>/^\+?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value)),'Проверьте габариты товара.')
+    storeSize.run(code,JSON.stringify([field(row,'КодГруппыТоваров',512,false),...measures]))
+  }
   const children = db.prepare('SELECT code FROM cml_details WHERE parent=?')
   for (const row of products) {
     const code = field(row, 'Ид')
@@ -190,6 +215,7 @@ export function catalog(db, root, files, base, settings) {
     const name = field(row, 'Наименование', 120)
     const description = optional(row, 'Описание', 4000) ?? old?.description ?? ''
     save.run(code, name, description, category)
+    dimensions(code,row)
     details.run(code, null, optional(row, 'Артикул'), characteristics(row), pictures(db, row, files, base, settings.uploaded))
     changed.add(code)
     for (const variant of variants) {
@@ -222,6 +248,7 @@ export function catalog(db, root, files, base, settings) {
       item = lookup.get(code)
     }
     ensure(item.removed !== 1, 'Сначала восстановите карточку товара.')
+    dimensions(code,row)
     details.run(code, parent?.code ?? null, optional(row, 'Артикул'), specs, pictures(db, row, files, base, settings.uploaded))
     const price = readPrice(db, row, settings.priceType)
     const stock = readStock(row, settings.warehouse)

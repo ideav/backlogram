@@ -1,6 +1,36 @@
 import { spawn } from 'node:child_process'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
+import { createRequire } from 'node:module'
+import { realpathSync, readFileSync } from 'node:fs'
 import { ensure } from './cml-zip.mjs'
+
+// Both known exchange plans use 3.1, but only one declares product dimensions.
+// Inspect structural fields, never the original file's whitespace, prefix or BOM.
+export function dimensions31(directory) {
+  try {
+    const root = realpathSync(directory)
+    const file = realpathSync(join(root,'3.1.xsd'))
+    ensure(dirname(file) === root)
+    const { SaxesParser } = createRequire(import.meta.url)('saxes')
+    const parser = new SaxesParser({xmlns:true})
+    const namespace = 'http://www.w3.org/2001/XMLSchema'
+    const fields = new Set()
+    const stack = []
+    parser.on('doctype',()=>ensure(false))
+    parser.on('opentag',tag=>{
+      const kind = tag.uri === namespace && tag.local
+      const name = tag.attributes.name?.value
+      if (kind==='element' && stack.length===3 && stack[0]==='schema' &&
+          stack[1]==='complexType:Товар' && stack[2]==='sequence') fields.add(name)
+      stack.push(kind==='complexType' ? kind+':'+name : kind)
+    })
+    parser.on('closetag',()=>stack.pop())
+    parser.write(readFileSync(file,'utf8')).close()
+    return ['КодГруппыТоваров','Ширина','Длина','Высота'].every(key=>fields.has(key))
+  } catch {
+    ensure(false,'Проверьте файл XSD версии 3.1 и зависимости обмена.')
+  }
+}
 
 let running = 0
 const max = 16 * 1024 * 1024 + 64 * 4

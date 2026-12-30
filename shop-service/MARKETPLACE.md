@@ -64,3 +64,29 @@ php marketplace.php core /srv/test-site vendor.module /srv/private/state export 
 Команда `node --test marketplace.test.mjs` проверяет собственный модуль, изоляцию, ошибку адаптера, повторную доставку, заказ и обновление пакета в локальном магазине. В Windows для PHP в WSL задайте `$env:SHOP_TEST_WSL_PHP='1'`. Без установленного PHP тест пропускается. Ветка core проверяется на тестовом загрузчике без коммерческого ядра. Для принятия конкретного модуля повторите сценарий в его лицензированном тестовом окружении.
 
 Контракт сверен с описаниями [структуры модуля](https://dev.1c-bitrix.ru/learning/course/index.php?COURSE_ID=101&LESSON_ID=3216), [CModule](https://dev.1c-bitrix.ru/api_help/main/reference/cmodule/index.php) и [Bitrix Framework](https://dev.1c-bitrix.ru/learning/course/?COURSE_ID=43&TYPE=Y).
+
+## Два публичных модуля Marketplace
+
+Проверяли конкретные обработчики из исходников авторов с тестовой регистрацией в режиме local. Каталожная карточка подтверждает название и назначение модуля. Хеши относятся к файлам GitHub. Идентичность конкретной сборке, полученной через лицензионный кабинет, не проверялась.
+
+| Карточка | Проверенная версия и исходный код | Проверяемое поведение |
+|---|---|---|
+| [Редактор для контент-менеджеров](https://marketplace.1c-bitrix.ru/solutions/sprint.editor/) | sprint.editor 5.2.1 · [c45976d](https://github.com/andreyryabin/sprint.editor/tree/c45976d6bd588192e3e17ff27828a77d41db379a) | AdminEditor::getSearchIndex собирает заголовок и список, исключает скрытый текст. OnBeforeShowComponentBlocks удаляет скрытый блок. Загружается русское название |
+| [Интеграция с Tilda](https://marketplace.1c-bitrix.ru/solutions/uplab.tilda/) | uplab.tilda 3.3.4 · [0dc0288](https://github.com/uplab-dev/uplab.tilda/tree/0dc0288365ab64b10c57c2898c297f42cdf1e8e9) | Helper::removeCommentedCode очищает размеченный фрагмент HTML. Helper::checkEventBeforeContentReplace применяет два обработчика в порядке SORT с изменениями по ссылке. Сохраняется UTF-8 и загружаются русские сообщения |
+
+Для этих сценариев мост объявляет BX_UTF, поддерживает [загрузку языковых файлов](https://dev.1c-bitrix.ru/api_d7/bitrix/main/localization/loc/loadlanguagefile.php), глобальные сообщения и две формы [GetModuleEvents](https://dev.1c-bitrix.ru/api_help/main/functions/module/getmoduleevents.php) с ExecuteModuleEventEx. Совместимость ограничена рассмотренными методами. Установщики, административный интерфейс, графические файлы, внешние вызовы Tilda и взаимодействие с реальным ядром в эту проверку не входят.
+
+### Повтор проверки
+
+Получите исходники в отдельную папку вне проекта. Указанные команды выполняются из каталога shop-service, если ../../php5 расположен вне клона. Для другого расположения используйте абсолютный путь. Доступ к GitHub нужен только для подготовки файлов.
+
+```text
+git -c core.autocrlf=false clone --no-checkout https://github.com/andreyryabin/sprint.editor.git ../../php5/sprint.editor
+git -C ../../php5/sprint.editor -c core.autocrlf=false checkout --detach c45976d6bd588192e3e17ff27828a77d41db379a
+git -c core.autocrlf=false clone --no-checkout https://github.com/uplab-dev/uplab.tilda.git ../../php5/uplab.tilda
+git -C ../../php5/uplab.tilda -c core.autocrlf=false checkout --detach 0dc0288365ab64b10c57c2898c297f42cdf1e8e9
+```
+
+В Linux выполните `SHOP_TEST_MODULES=../../php5 node --test marketplace-vendors.test.mjs`. Для Windows с WSL задайте в PowerShell `$env:SHOP_TEST_MODULES=(Resolve-Path ../../php5).Path` и запустите `node --test marketplace-vendors.test.mjs`. Если переменная не задана, эти два теста пропускаются.
+
+Требуются /usr/bin/php, /usr/bin/unshare и разрешённые пользовательские и сетевые пространства имён Linux. Тест сверяет SHA-256 каждого используемого файла перед копированием во временную папку. В неё не попадают установщики и зависимости Composer. Проверка каждого модуля выполняется отдельно в PHP CLI с пустым окружением, без php.ini, в изолированном сетевом пространстве и с доступом PHP к файлам только временной папки. При невозможности включить изоляцию тест завершается ошибкой. Перед добавлением другой версии проверьте её исходный код и состав файлов заново.

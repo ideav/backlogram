@@ -3,6 +3,9 @@
 namespace {
     if (PHP_SAPI !== 'cli' || !defined('SHOP_LOCAL_MODULE')) exit(1);
 
+    // The standalone runtime exchanges UTF-8 JSON even on Windows.
+    if (!defined('BX_UTF')) define('BX_UTF',true);
+
     final class ShopRuntime {
         public static array $data = [];
         public static string $dir;
@@ -51,6 +54,25 @@ namespace {
     function AddEventHandler($from, $event, $handler, $sort = 100) {
         ShopRuntime::$handlers[$from][$event][] = [$sort, $handler];
         return array_key_last(ShopRuntime::$handlers[$from][$event]);
+    }
+    function GetModuleEvents($from, $event, $asArray=false) {
+        $callbacks = ShopRuntime::$handlers[$from][$event] ?? [];
+        foreach (ShopRuntime::$data['handlers'][$from][$event] ?? [] as $method=>$sort)
+            $callbacks[] = [$sort,$method];
+        usort($callbacks, static fn($a,$b)=>$a[0]<=>$b[0]);
+        $rows = array_map(static fn($entry)=>[
+            'FROM_MODULE_ID'=>$from,'MESSAGE_ID'=>$event,'SORT'=>$entry[0],'CALLBACK'=>$entry[1]
+        ],$callbacks);
+        if ($asArray) return $rows;
+        return new class($rows) {
+            private int $index = 0;
+            public function __construct(private array $rows) {}
+            public function Fetch() { return $this->rows[$this->index++] ?? false; }
+        };
+    }
+    function ExecuteModuleEventEx($event, $params=[]) {
+        // Keep references supplied by legacy event callers.
+        return call_user_func_array($event['CALLBACK'],$params);
     }
     class COption {
         public static function GetOptionString($id,$key,$default='') {
@@ -111,12 +133,8 @@ namespace Bitrix\Main {
         public function getResults() { return $this->results; }
         public function addResult(EventResult $result) { $this->results[] = $result; }
         public function send() {
-            $callbacks = \ShopRuntime::$handlers[$this->from][$this->name] ?? [];
-            foreach (\ShopRuntime::$data['handlers'][$this->from][$this->name] ?? [] as $method=>$sort)
-                $callbacks[] = [$sort,$method];
-            usort($callbacks, static fn($a,$b)=>$a[0]<=>$b[0]);
-            foreach ($callbacks as [, $callback]) {
-                $result = $callback($this);
+            foreach (\GetModuleEvents($this->from,$this->name,true) as $handler) {
+                $result = \ExecuteModuleEventEx($handler,[$this]);
                 if ($result instanceof EventResult) $this->addResult($result);
             }
         }
@@ -146,16 +164,25 @@ namespace Bitrix\Main\Localization {
     class Loc {
         private static array $messages = [];
         public static function loadMessages($file) {
-            $relative = substr(realpath($file),strlen(\ShopRuntime::$dir));
+            self::loadLanguageFile($file);
+        }
+        public static function loadLanguageFile($file, $language=null) {
+            if ($language !== null && $language !== LANGUAGE_ID) return [];
+            $source = realpath($file);
+            if (!$source || !str_starts_with($source,\ShopRuntime::$dir.DIRECTORY_SEPARATOR)) return [];
+            $relative = substr($source,strlen(\ShopRuntime::$dir));
             $lang = \ShopRuntime::$dir.'/lang/'.LANGUAGE_ID.$relative;
             if (is_file($lang)) {
                 $MESS = [];
                 include $lang;
                 self::$messages = $MESS + self::$messages;
+                return $MESS;
             }
+            return [];
         }
         public static function getMessage($key, $params=[]) {
-            return isset(self::$messages[$key]) ? strtr(self::$messages[$key],$params ?: []) : null;
+            $message = self::$messages[$key] ?? $GLOBALS['MESS'][$key] ?? null;
+            return $message === null ? null : strtr($message,$params ?: []);
         }
     }
 }

@@ -39,12 +39,12 @@ function forward(req, res, worker, host) {
   req.pipe(upstream)
 }
 
-export async function startHosting({ directory, token, panelPort=0, shopPort=0, now=Date.now, expose=false, billingEnv, billingFetch }) {
+export async function startHosting({ directory, token, panelPort=0, shopPort=0, now=Date.now, expose=false, billingEnv, billingFetch, openRegistry = path => new DatabaseSync(path) }) {
   if (!/^[!-~]{24,256}$/.test(token ?? '')) throw new Error('Задайте случайный HOSTING_TOKEN длиной 24–256 символов.')
   const expected = Buffer.from('Bearer ' + token)
   const base = resolve(directory)
   mkdirSync(base, { recursive:true, mode:0o700 })
-  const db = new DatabaseSync(join(base, 'registry.sqlite'))
+  const db = openRegistry(join(base, 'registry.sqlite'))
   let billing
   try {
     db.exec(`PRAGMA locking_mode=EXCLUSIVE;
