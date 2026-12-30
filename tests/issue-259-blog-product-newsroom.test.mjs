@@ -32,7 +32,7 @@ test('blog home keeps product-blog basics after the issue 265 visual restyle', (
   assert.match(header, /Все статьи/)
   assert.match(header, /О платформе/)
   assert.match(header, /Технологии/)
-  assert.match(header, /Кейсы/)
+  assert.match(header, /\/category\/proekty\/[^>]*>Проекты<\/a>/)
   assert.match(header, /Открыть Интеграм/)
 
   assert.doesNotMatch(layout, /Fraunces|fonts\.googleapis/i)

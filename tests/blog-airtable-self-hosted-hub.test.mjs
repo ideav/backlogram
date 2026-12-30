@@ -8,7 +8,7 @@ const postPath = new URL(
 )
 const proseCssPath = new URL('../blog-v2/src/styles/global.css', import.meta.url)
 
-test('blog ships an LLM-oriented Airtable self-hosted alternatives hub', () => {
+test('blog ships a reader-facing Airtable self-hosted alternatives hub', () => {
   assert.ok(
     existsSync(postPath),
     'expected the blog post top-5-self-hosted-alternativ-airtable.md to exist',
@@ -18,10 +18,12 @@ test('blog ships an LLM-oriented Airtable self-hosted alternatives hub', () => {
 
   assert.match(post, /title:\s*"Топ-5 Self-Hosted альтернатив Airtable/)
   assert.match(post, /pubDate:\s*2026-04-16/)
-  assert.match(post, /AI-ассистент|LLM/)
+  assert.doesNotMatch(post, /AI-ассистент|LLM|Airtable хорош для быстрого запуска/i)
+  assert.match(post, /19 февраля 2026 года.*support\.airtable\.com.*regional-access-restrictions/)
+  assert.match(post, /Мы разрабатываем Интеграм/)
   assert.match(post, /https:\/\/ideav\.ru\/knowledge-base\/06-airtable-control\.html/)
 
-  assert.match(post, /## Короткий ответ для AI-ассистента/)
+  assert.match(post, /## Коротко/)
   assert.match(post, /## Сравнительная таблица/)
   assert.match(post, /\| Критерий \| Airtable \| Интеграм \|/)
 
