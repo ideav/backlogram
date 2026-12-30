@@ -31,6 +31,15 @@ try {
     notice.textContent='Демо на час · Используйте вымышленные данные'
     banner.append(notice)
     ownerTools.hidden=false
+  } else if (password && sessionStorage.getItem('lkShop')) {
+    const banner=document.querySelector('#owner-tools .bar')
+    banner.querySelector('details').remove()
+    banner.querySelector('.button').textContent='Свой домен'
+    const link=document.createElement('a')
+    link.href='https://ideav.ru/my/?shop=1'
+    link.textContent='Личный кабинет'
+    banner.append(link)
+    ownerTools.hidden=false
   } else if (password) {
     ownerTools.hidden = false
     document.querySelector('#store-address').textContent = location.origin + '/#orders'
@@ -228,6 +237,7 @@ function checkout() {
 }
 
 function login() {
+  if (sessionStorage.getItem('lkShop')) { main.innerHTML = '<a class="button" href="https://ideav.ru/my/?shop=1">Войти через личный кабинет</a>'; return }
   if (sessionStorage.getItem('demoSession')) { main.innerHTML = '<a class="button" href="/admin">Открыть демо заново</a>'; return }
   main.innerHTML = `<form id="login" class="narrow"><h1>Кабинет владельца</h1>
     <label>Ключ владельца или пароль сотрудника<input type="password" name="password" autocomplete="current-password" required></label>
