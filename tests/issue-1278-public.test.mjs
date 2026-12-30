@@ -26,14 +26,11 @@ test('#1278 перенос охватывает настройку 1С и отк
   assert.match(html,/Если нужно вернуться/)
   assert.doesNotMatch(html,/Bearer |127\.0\.0\.1|localhost|SHOP_1C_TOKEN=|\/rest\/\d+\//)
 })
-test('#1278 посетитель может открыть свой магазин или перейти к покупке без письма',()=>{
+test('#1278 доступ к витрине и кабинету без писем',()=>{
   const html=read(landing)
   const hero=html.slice(html.indexOf('<main>'),html.indexOf('<section id="features"'))
-  assert.match(hero,/href="\/shop-start">Попробовать бесплатно</)
-  assert.match(hero,/href="\/shop-start\?buy=1">Купить</)
-  assert.match(hero,/30 дней бесплатно/)
-  assert.match(html.slice(html.indexOf('id="price"')), /href="\/shop-start\?buy=1">Купить /)
-  assert.match(html,/кабинетом владельца/)
-  assert.match(html,/DNS запись TXT/)
+  assert.ok(hero.includes('href="https://demo-shop.domains.ideav.ru/start">Попробовать бесплатно'))
+  assert.ok(hero.includes('href="https://demo-shop.domains.ideav.ru/admin">Открыть админку'))
+  assert.match(html,/Демо на час/)
   assert.doesNotMatch(html,/mailto:|showCart\(|type="checkbox"|Обсудить запуск/)
 })

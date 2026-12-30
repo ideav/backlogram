@@ -180,7 +180,7 @@ function editCatalog(db, type, id, data) {
     .run(name, description, price, stock, category, photo ?? null)
 }
 
-export function createShop({ cacheEnabled = process.env.SHOP_COMPOSITE !== '0', token, staff = {}, name = 'Магазин', database = ':memory:' }) {
+export function createShop({ demoLimit=false, cacheEnabled = process.env.SHOP_COMPOSITE !== '0', token, staff = {}, name = 'Магазин', database = ':memory:' }) {
   if (!/^[!-~]{24,256}$/.test(token ?? '')) throw new Error('Задайте SHOP_TOKEN (24–256 печатных ASCII-символов без пробелов).')
   const rates = JSON.parse(process.env.SHOP_RATES || '{}')
   if (!rates || Array.isArray(rates) || typeof rates !== 'object' ||
@@ -211,6 +211,7 @@ export function createShop({ cacheEnabled = process.env.SHOP_COMPOSITE !== '0', 
     ) STRICT;
   `)
 
+  if (demoLimit && database === ':memory:') db.exec('PRAGMA max_page_count=1024')
   const settings = setup(db,{body,check})
   const metrics = createMetrics(db,{check,body,transaction})
   initCms(db, name)

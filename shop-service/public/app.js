@@ -16,11 +16,22 @@ const ownerTools = document.querySelector('#owner-tools')
 function forgetOwner() {
   try { sessionStorage.removeItem('shopOwner') } catch {}
   ownerTools.hidden = true
-  document.querySelector('#store-key').textContent = ''
+  const savedKey=document.querySelector('#store-key')
+  if (savedKey) savedKey.textContent = ''
 }
 try {
   password = sessionStorage.getItem('shopOwner')
-  if (password) {
+  if (password && sessionStorage.getItem('demoSession')===password) {
+    const banner=document.querySelector('#owner-tools .bar')
+    banner.querySelector('details').remove()
+    const restart=banner.querySelector('.button')
+    restart.href='/start'
+    restart.textContent='Войти в демо заново'
+    const notice=document.createElement('span')
+    notice.textContent='Демо на час · Используйте вымышленные данные'
+    banner.append(notice)
+    ownerTools.hidden=false
+  } else if (password) {
     ownerTools.hidden = false
     document.querySelector('#store-address').textContent = location.origin + '/#orders'
     document.querySelector('#store-key').textContent = password
@@ -217,6 +228,7 @@ function checkout() {
 }
 
 function login() {
+  if (sessionStorage.getItem('demoSession')) { main.innerHTML = '<a class="button" href="/admin">Открыть демо заново</a>'; return }
   main.innerHTML = `<form id="login" class="narrow"><h1>Кабинет владельца</h1>
     <label>Ключ владельца или пароль сотрудника<input type="password" name="password" autocomplete="current-password" required></label>
     <button>Войти</button></form>`

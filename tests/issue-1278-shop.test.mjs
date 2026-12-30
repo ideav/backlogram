@@ -10,7 +10,7 @@ test('#1278 магазин доступен со страницы услуг, к
   for (const file of ['src/pages/Services.tsx', 'scripts/prerender-uslugi.mjs', 'public/sitemap.xml']) {
     assert.ok(readFileSync(new URL('../' + file, import.meta.url), 'utf8').includes(path.slice(1)))
   }
-  assert.match(readFileSync(new URL('../public/internet-magazin.html', import.meta.url),'utf8'),/shop-start/)
+  assert.match(readFileSync(new URL('../public/internet-magazin.html', import.meta.url),'utf8'),/demo-shop/)
   assert.equal(shop.price, '5 875 ₽ в год')
   assert.match(shop.limits, /ЮKassa.*1С.*проверка/)
 })
