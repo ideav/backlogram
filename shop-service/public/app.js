@@ -137,9 +137,21 @@ function updateCount() {
   try { localStorage.setItem('cart', JSON.stringify(cart)) } catch { /* Private browsing */ }
 }
 
-async function refresh() {
-  shop = await api('shop')
+async function refresh(initialShop) {
+  shop = initialShop ?? await api('shop')
   applyTheme(shop.theme)
+  if (initialShop?.theme) {
+    // The demo shell has no server-rendered theme. Avoid revealing the default
+    // layout while the custom stylesheet and logo are still in flight.
+    const assets = document.querySelectorAll('link[data-shop-theme], img[data-shop-theme]')
+    await Promise.all(Array.from(assets, asset => new Promise(resolve => {
+      if (asset.sheet || asset.complete) return resolve()
+      const timeout = setTimeout(resolve, 3000)
+      const done = () => { clearTimeout(timeout); resolve() }
+      asset.addEventListener('load', done, {once:true})
+      asset.addEventListener('error', done, {once:true})
+    })))
+  }
   document.title = shop.name
   document.querySelector('#contact').textContent = [shop.config.phone,shop.config.address,shop.config.hours].filter(Boolean).join(' · ')
   document.querySelector('#name').textContent = shop.name
@@ -427,12 +439,12 @@ async function render() {
 }
 
 let firstPage = true
-function navigate() {
-  run(async () => {
+function navigate(initialShop) {
+  return run(async () => {
     modal.close()
     if (!firstPage || location.hash) main.innerHTML = '<p>Загружаем…</p>'
     firstPage = false
-    await refresh()
+    await refresh(initialShop)
     if (route() === 'cart' && pendingOrder?.requestId) {
       receipt = await api('receipt', 'POST', { requestId: pendingOrder.requestId })
       if (receipt) return finishOrder()
@@ -609,5 +621,9 @@ try {
     Number.isInteger(item.quantity) && item.quantity > 0 && item.quantity <= 1000)) cart = saved
 } catch { /* No stored cart */ }
 updateCount()
-window.addEventListener('hashchange', navigate)
-navigate()
+window.addEventListener('hashchange', () => navigate())
+const startup = navigate(document.currentScript?.demoShop)
+if (document.currentScript?.demoShop) {
+  delete document.currentScript.demoShop
+  startup.finally(() => document.querySelector('#demo-loading')?.remove())
+}
