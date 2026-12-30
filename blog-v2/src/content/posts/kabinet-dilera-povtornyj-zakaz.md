@@ -4,6 +4,7 @@ description: "Как дать дилеру возможность повтори
 pubDate: '2026-12-21'
 category: Обучение
 author: Команда Интеграм
+image: /uploads/kabinet-dilera-povtornyj-zakaz.webp
 cta:
   title: "Разграничьте доступ дилеров"
   text: "Сверьте настройки прав перед проверкой кабинета с двумя тестовыми договорами."

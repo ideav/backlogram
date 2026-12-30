@@ -4,6 +4,7 @@ description: "Расчёт нижней границы цены партии с 
 pubDate: '2026-12-26'
 category: Обучение
 author: Команда Интеграм
+image: /uploads/skidka-na-proizvodstvennyj-zakaz.webp
 cta:
   title: "Подготовьте данные для расчёта"
   text: "Разберитесь, как выбрать поля и задать условия отбора в запросе Интеграма."
