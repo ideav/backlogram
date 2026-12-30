@@ -378,7 +378,7 @@ async function render() {
       </select></label>
       ${Extensions.filters()}
       <div id="grid"></div>`
-    for (const el of main.querySelectorAll('#selection,#available,#max-price')) el.oninput = catalog
+    for (const el of main.querySelectorAll('#selection,#available,#max-price,.ext-filter input')) el.oninput = catalog
     document.querySelector('#currency')?.addEventListener('change',catalog)
     document.querySelector('#category').onchange = catalog
     document.querySelector('#search').oninput = catalog
@@ -387,10 +387,12 @@ async function render() {
   }
 }
 
+let firstPage = true
 function navigate() {
   run(async () => {
     modal.close()
-    main.innerHTML = '<p>Загружаем…</p>'
+    if (!firstPage || location.hash) main.innerHTML = '<p>Загружаем…</p>'
+    firstPage = false
     await refresh()
     if (route() === 'cart' && pendingOrder?.requestId) {
       receipt = await api('receipt', 'POST', { requestId: pendingOrder.requestId })

@@ -1,3 +1,4 @@
+import { crc32, deflateRawSync } from 'node:zlib'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -21,15 +22,16 @@ const priceList = xml('<ПакетПредложений><Предложения
 const status = (id, value) => `<Документ><Ид>${id}</Ид><ЗначенияРеквизитов><ЗначениеРеквизита>
 <Наименование>Статус заказа</Наименование><Значение>${value}</Значение></ЗначениеРеквизита></ЗначенияРеквизитов></Документ>`
 
-async function fixture(t) {
+async function fixture(t, extra = {}) {
   const previous = { ...process.env }
+  Object.assign(process.env, extra)
   process.env.SHOP_URL = 'https://example.org'
   process.env.SHOP_1C_TOKEN = key
   process.env.SHOP_CRM_TOKEN = reader
   process.env.SHOP_BITRIX24_WEBHOOK = hook
   process.env.SHOP_BITRIX24_SOURCE = 'store-test'
   const server = createShop({ name: 'Тест & Co', token })
-  for (const variable of ['SHOP_URL', 'SHOP_1C_TOKEN', 'SHOP_CRM_TOKEN', 'SHOP_BITRIX24_WEBHOOK', 'SHOP_BITRIX24_SOURCE']) {
+  for (const variable of [...Object.keys(extra), 'SHOP_URL', 'SHOP_1C_TOKEN', 'SHOP_CRM_TOKEN', 'SHOP_BITRIX24_WEBHOOK', 'SHOP_BITRIX24_SOURCE']) {
     if (previous[variable] === undefined) delete process.env[variable]
     else process.env[variable] = previous[variable]
   }
@@ -48,7 +50,7 @@ async function fixture(t) {
       const response = await request(endpoint + mode, { headers, method: body ? 'POST' : 'GET', body })
       return response.text()
     }
-    assert.match(await call('init'), /^zip=no\nfile_limit=1048576/)
+    assert.match(await call('init'), /^zip=yes\nfile_limit=1048576/)
     return call
   }
   const send = await session('catalog')
@@ -241,3 +243,185 @@ test('Битрикс24 #1278 — внешний код, обрыв ответа,
   entities.get(2).stageId = 'WON'
   assert.equal((await sync('pull')).status, 409)
 })
+
+// Build the fixtures in memory so tests don't rely on an archiver or real exports.
+function zip(entries) {
+  const local = []
+  const index = []
+  let offset = 0
+  for (const [name, content] of entries) {
+    const path = Buffer.from(name)
+    const bytes = Buffer.from(content)
+    const packed = deflateRawSync(bytes)
+    const header = Buffer.alloc(30)
+    header.writeUInt32LE(0x04034b50)
+    header.writeUInt16LE(20, 4)
+    header.writeUInt16LE(0x800, 6)
+    header.writeUInt16LE(8, 8)
+    header.writeUInt32LE(crc32(bytes), 14)
+    header.writeUInt32LE(packed.length, 18)
+    header.writeUInt32LE(bytes.length, 22)
+    header.writeUInt16LE(path.length, 26)
+    local.push(header, path, packed)
+    const entry = Buffer.alloc(46)
+    entry.writeUInt32LE(0x02014b50)
+    header.copy(entry, 6, 4)
+    entry.writeUInt32LE(offset, 42)
+    index.push(entry, path)
+    offset += header.length + path.length + packed.length
+  }
+  const directory = Buffer.concat(index)
+  const end = Buffer.alloc(22)
+  end.writeUInt32LE(0x06054b50)
+  end.writeUInt16LE(entries.length, 8)
+  end.writeUInt16LE(entries.length, 10)
+  end.writeUInt32LE(directory.length, 12)
+  end.writeUInt32LE(offset, 16)
+  return Buffer.concat([...local, directory, end])
+}
+
+const cp1251 = text => Buffer.from([...('<?xml version="1.0" encoding="windows-1251"?>' + text)].map(char => {
+  const n = char.charCodeAt(0)
+  if (char === 'ё') return 184
+  assert.ok(n < 128 || (n >= 1040 && n <= 1103))
+  return n < 128 ? n : n - 848
+}))
+const v3 = body => xml(body).replace('2.03','3.1')
+const packet = (body, code = 'code-a#red') => v3(`<ПакетПредложений><Предложения>
+<Предложение><Ид>${code}</Ид>${body}</Предложение></Предложения></ПакетПредложений>`)
+const rests = packet(`<Остатки><Остаток><Склад><Ид>w1</Ид><Количество>4</Количество></Склад></Остаток>
+<Остаток><Склад><Ид>w2</Ид><Количество>7</Количество></Склад></Остаток></Остатки>`)
+const price = (id, value) => `<Цена><ИдТипаЦены>${id}</ИдТипаЦены><Валюта>RUB</Валюта><ЦенаЗаЕдиницу>${value}</ЦенаЗаЕдиницу></Цена>`
+const prices = packet('<Цены>' + price('retail', '10,99') + '</Цены>')
+const variant = packet(`<Артикул>SKU-A</Артикул><ХарактеристикиТовара><ХарактеристикаТовара>
+<Наименование>Цвет</Наименование><Значение>Красный</Значение></ХарактеристикаТовара></ХарактеристикиТовара>`)
+const cover = Buffer.from('ffd8ff01ffd9', 'hex')
+const album = catalog.replace('</Товар>', '<Картинка>img/мёд.jpg</Картинка><Картинка>img/2.jpg</Картинка></Товар>')
+
+test('CommerceML 3 #1278 — ZIP, Windows-1251, варианты, галерея, склады, Маркет и заказ', async t => {
+  const { load, products, request, send, session } = await fixture(t)
+  const bytes = zip([
+    ['prices.xml', prices], ['rests.xml', rests], ['offers.xml', variant],
+    ['import.xml', cp1251(album)], ['img/мёд.jpg', cover], ['img/2.jpg', cover],
+  ])
+  assert.equal(await send('file&filename=import.zip', bytes.subarray(0, 20)), 'success')
+  assert.equal(await send('file&filename=import.zip', bytes.subarray(20)), 'success')
+  assert.equal(await send('import&filename=import.xml'), 'success')
+  const [sku] = await products()
+  assert.equal(sku.model, 'code-a')
+  assert.match(sku.specs, /Цвет: Красный/)
+  assert.equal(sku.price, 1099)
+  assert.equal(sku.stock, 11)
+  assert.equal(sku.images.length, 1)
+  assert.deepEqual(Buffer.from(await (await request('/photo/1.jpg')).arrayBuffer()), cover)
+  assert.equal(await load('import.zip', bytes), 'success')
+  assert.deepEqual(await products(), [sku])
+  const feed = await (await request('/market.yml')).text()
+  new SaxesParser().write(feed).close()
+  assert.match(feed, /group_id="1"/)
+  assert.match(feed, /<vendorCode>SKU-A<\/vendorCode>/)
+  assert.match(feed, /<param name="Цвет">Красный<\/param>/)
+  assert.match(feed, /gallery\/1.jpg/)
+  const order = { requestId: randomUUID(), name: 'Тест', phone: '70000000000', method: 'pickup',
+    items: [{ id: sku.id, price: 1099, quantity: 2 }] }
+  assert.equal((await request('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(order) })).status, 200)
+  assert.equal(await load('rests.xml', rests), 'success')
+  assert.equal((await products())[0].stock, 9)
+  const { orders } = await (await request('/api/crm.json', { headers: owner })).json()
+  assert.equal(orders[0].items[0].code, 'code-a#red')
+  assert.equal(orders[0].items[0].amount, 2198)
+  const sale = await session('sale')
+  assert.match(await sale('query'), /<Ид>code-a#red<\/Ид><Артикул>SKU-A/)
+  const sale3 = await sale('query&version=3.1')
+  new SaxesParser().write(sale3).close()
+  assert.match(sale3, /ВерсияСхемы="3.1"/)
+  assert.match(sale3, /<Контейнер><Документ>\s*<Ид>1<\/Ид><ИдСайта>1<\/ИдСайта>/)
+  const doc = v3('<Контейнер>' + status(1, 'processing') + '</Контейнер>')
+  assert.equal(await sale('file&filename=sale.zip', zip([['sale.xml', cp1251(doc)]])), 'success')
+  assert.match(await sale('query'), /<Значение>processing<\/Значение>/)
+  assert.equal(await load('import.xml', catalog.replace('<Товар>', '<Товар Статус="Удален">')), 'success')
+  assert.deepEqual(await products(), [])
+  assert.match(await load('prices.xml', prices), /^failure/)
+})
+
+test('CommerceML #1278 — ZIP с ошибкой откатывается, обход путей, размер и CRC проверяются', async t => {
+  const { load, products, send } = await fixture(t)
+  const corrupt = zip([['import.xml', catalog]])
+  corrupt.writeUInt32LE(0, corrupt.readUInt32LE(corrupt.length - 6) + 16)
+  const huge = zip([['import.xml', catalog]])
+  huge.writeUInt32LE(17 * 1024 * 1024, huge.readUInt32LE(huge.length - 6) + 24)
+  for (const data of [corrupt, huge, zip([['../bad.xml', catalog]]), zip([['img/..\\bad.xml', catalog]]),
+    zip([['import.xml', catalog], ['import.xml', catalog]]), zip([['import.xml', catalog], ['offers.xml', '<bad>']])]) {
+    assert.match(await load('import.zip', data), /^failure/)
+  }
+  assert.match(await load('offers.xml', priceList), /^failure/)
+  assert.deepEqual(await products(), [])
+  assert.equal(await send('file&filename=img/мёд.jpg', cover), 'success')
+  assert.equal(await send('file&filename=img/2.jpg', cover), 'success')
+  assert.equal(await load('import.xml', album), 'success')
+  assert.equal(await load('offers.xml', priceList), 'success')
+  assert.equal((await products())[0].hasPhoto, 1)
+})
+
+test('CommerceML #1278 — остатки до цены, выбранный тип и склад, повтор без переоценки', async t => {
+  const { load, products } = await fixture(t, { SHOP_1C_PRICE_TYPE: 'retail', SHOP_1C_WAREHOUSE: 'w2' })
+  assert.equal(await load('import.xml', catalog), 'success')
+  assert.equal(await load('rests.xml', rests), 'success')
+  assert.deepEqual(await products(), [])
+  assert.equal(await load('prices.xml', prices.replace('<Цены>', '<Цены>' + price('bulk', '5.50'))), 'success')
+  const [sku] = await products()
+  assert.equal(sku.stock, 7)
+  assert.equal(sku.price, 1099)
+  assert.equal(await load('prices.xml', prices.replace('retail','bulk').replace('10,99','7.00')), 'success')
+  assert.deepEqual(await products(), [sku])
+  assert.equal(await load('rests.xml', packet('<Склад ИдСклада="w2" КоличествоНаСкладе="0"/>')), 'success')
+  assert.equal((await products())[0].stock, 0)
+})
+
+test('CommerceML #1278 — обновление остатка хранит локальную карточку и связь по ИдТовара', async t => {
+  const { load, products, request } = await fixture(t)
+  assert.equal(await load('import.xml', catalog), 'success')
+  assert.equal(await load('offers.xml', packet('<ИдТовара>code-a</ИдТовара><Наименование>SKU</Наименование>', 'sku-12')), 'success')
+  assert.equal(await load('prices.xml', prices.replace('code-a#red', 'sku-12')), 'success')
+  const [item] = await products()
+  const body = JSON.stringify({ ...item, expectedVersion: item.version, name: 'Магазин', specs: 'Чай', stock: 2 })
+  const response = await request('/api/products/1', { method: 'PUT', headers: { ...owner, 'Content-Type': 'application/json' }, body })
+  assert.equal(response.status, 200, await response.text())
+  assert.equal(await load('rests.xml', rests.replace('code-a#red', 'sku-12')), 'success')
+  const [updated] = await products()
+  assert.equal(updated.stock, 11)
+  assert.equal(updated.name, 'Магазин')
+  assert.equal(updated.specs, 'Чай')
+})
+
+for (const scenario of ['удалён вариант', 'восстановлена модель', 'восстановлен товар']) {
+  for (const source of ['цена другого типа', 'другой склад']) {
+    test(`CommerceML #1278 — ${scenario}, ${source} не публикует карточку`, async t => {
+      const { load, products } = await fixture(t, { SHOP_1C_PRICE_TYPE: 'retail', SHOP_1C_WAREHOUSE: 'w2' })
+      const code = scenario === 'восстановлен товар' ? 'code-a' : 'code-a#red'
+      const balance = warehouse => `<Склад ИдСклада="${warehouse}" КоличествоНаСкладе="2"/>`
+      const rates = type => '<Цены>' + price(type, '10.99') + '</Цены>'
+      const offer = packet(rates('retail') + balance('w2'), code)
+      assert.equal(await load('import.xml', catalog), 'success')
+      assert.equal(await load('offers.xml', offer), 'success')
+      const [before] = await products()
+      assert.equal(before.stock, 2)
+      if (scenario === 'удалён вариант') {
+        assert.equal(await load('offers.xml', packet('', code).replace('<Предложение>', '<Предложение Статус="Удален">')), 'success')
+      } else {
+        assert.equal(await load('import.xml', catalog.replace('<Товар>', '<Товар Статус="Удален">')), 'success')
+        assert.equal(await load('import.xml', catalog), 'success')
+      }
+      assert.deepEqual(await products(), [])
+      const ignored = source === 'другой склад' ? balance('w1') : rates('bulk')
+      assert.equal(await load('offers.xml', packet(ignored, code)), 'success')
+      assert.deepEqual(await products(), [])
+      assert.equal(await load('offers.xml', offer), 'success')
+      const [after] = await products()
+      assert.equal(after.id, before.id)
+      assert.equal(after.stock, 2)
+      assert.equal(after.price, 1099)
+    })
+  }
+}

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Хостинг магазинов</title>
+<link rel="stylesheet" href="/panel.css"><script type="module" src="/panel.js"></script>
+</head><body><main>
+<header><h1>Хостинг магазинов</h1><button id="logout" hidden>Выйти</button></header>
+<form id="login">
+  <label>Ключ владельца хостинга<input required type="password" autocomplete="off" id="token"></label>
+  <button>Войти</button>
+</form>
+<p role="alert" id="error"></p>
+<section hidden id="dashboard">
+  <details id="wizard">
+    <summary>Создать магазин</summary>
+    <form id="create">
+      <label>Название<input name="name" required maxlength="80" placeholder="Мастерская света"></label>
+      <label>Домен без протокола<input name="host" required maxlength="253" placeholder="light.localhost"></label>
+      <label>Шаблон<select name="template"><option value="empty">Пустой магазин</option><option value="light">Свет · пример с товаром и страницей</option></select></label>
+      <label>Срок в днях<input name="days" type="number" min="1" max="3650" value="365" required></label>
+      <button>Запустить</button>
+    </form>
+  </details>
+  <aside hidden id="receipt">Сохраните ключ владельца магазина. Панель показывает его один раз.
+    <p><code id="key"></code></p><button id="hide">Скрыть ключ</button></aside>
+  <header><h2>Магазины</h2><small id="stamp"></small></header>
+  <div id="shops"></div>
+</section>
+<template id="card">
+  <article>
+    <header><h3></h3><strong></strong></header>
+    <a target="_blank" rel="noopener noreferrer"></a>
+    <p class="expires"></p><small></small>
+    <form>
+      <label>Продлить на дней<input name="days" type="number" required value="365" min="1" max="3650"></label>
+      <button>Продлить</button><button type="button"></button>
+    </form>
+  </article>
+</template>
+</main></body></html>

@@ -8,6 +8,7 @@ import { createCommerce } from './commerce.mjs'
 import { operations } from './operations.mjs'
 import { createExchange } from './exchange.mjs'
 import { initCms, publicLists, sitemapPaths, publicSites, cmsApi, publicPages, editPage, cmsPath } from './cms.mjs'
+import { composite } from './composite.mjs'
 import { storefront } from './storefront.mjs'
 import { createServer } from 'node:http'
 import { DatabaseSync } from 'node:sqlite'
@@ -16,7 +17,7 @@ import { dirname, join } from 'node:path'
 import { createHash, timingSafeEqual } from 'node:crypto'
 
 const assets = new Map([
-  ...['social.js','extensions.js','currency.js','setup.js','metrics.js','clients.js','ops.js','exchange.js','cms.js','commerce.js','commerce.css','cms.css'].map(file =>
+  ...['social.js','extensions.js','extensions.css','currency.js','setup.js','metrics.js','clients.js','ops.js','exchange.js','cms.js','commerce.js','commerce.css','cms.css'].map(file =>
     ['/' + file, [file, file.endsWith('.js') ? 'text/javascript' : 'text/css']]),
   ['/', ['index.html', 'text/html']],
   ['/index.html', ['index.html', 'text/html']],
@@ -179,7 +180,7 @@ function editCatalog(db, type, id, data) {
     .run(name, description, price, stock, category, photo ?? null)
 }
 
-export function createShop({ token, staff = {}, name = 'Магазин', database = ':memory:' }) {
+export function createShop({ cacheEnabled = process.env.SHOP_COMPOSITE !== '0', token, staff = {}, name = 'Магазин', database = ':memory:' }) {
   if (!/^[!-~]{24,256}$/.test(token ?? '')) throw new Error('Задайте SHOP_TOKEN (24–256 печатных ASCII-символов без пробелов).')
   const rates = JSON.parse(process.env.SHOP_RATES || '{}')
   if (!rates || Array.isArray(rates) || typeof rates !== 'object' ||
@@ -222,7 +223,8 @@ export function createShop({ token, staff = {}, name = 'Магазин', databas
     exchangeToken: process.env.SHOP_1C_TOKEN, baseUrl: process.env.SHOP_URL })
 
   const currency = createCurrency(db,{rates,check,transaction})
-  const modules = extensions(db,{body,check})
+  const modules = extensions(db,{body,check,transaction})
+  const cache = composite(db,{enabled:cacheEnabled})
 
   async function api(req, { pathname, searchParams }) {
     const method = req.method
@@ -247,7 +249,7 @@ export function createShop({ token, staff = {}, name = 'Магазин', databas
         .filter(p => (p.name + ' ' + p.description).toLowerCase().includes(query))
       const config = settings.config()
       return { name: config.heading || name, config, rates, pages, sites: publicSites(db),
-        lists: publicLists(db), extensions: modules.active(),
+        lists: publicLists(db), extensions: modules.active(), widgets: modules.widgets(),
         products: currency.catalog(commerce.catalog(ops.enrich(products))), mail: contacts.mail, commerce: commerce.options() }
     }
     if (method === 'POST' && pathname === '/api/receipt') {
@@ -272,6 +274,12 @@ export function createShop({ token, staff = {}, name = 'Магазин', databas
       warehouse: /^\/api\/(products(?:\/[0-9]+)?|warehouse)$/,
     }
     check(role === 'owner' || allowed[role].test(pathname), 'Доступ ограничен ролью.', 403)
+    if (pathname === '/api/cache') {
+      check(['GET','POST'].includes(method),'Метод недоступен.',405)
+      if (method === 'POST') cache.clear()
+      return cache.stats()
+    }
+    if (pathname === '/api/extensions/catalog' && method === 'GET') return {managed:modules.managed}
     if (pathname === '/api/extensions') return modules.api(req)
     if (pathname === '/api/setup') return settings.save(req)
     if (pathname === '/api/metrics') return metrics.admin(req)
@@ -339,9 +347,10 @@ export function createShop({ token, staff = {}, name = 'Магазин', databas
       check(url, 'Некорректный адрес.')
       if (await social(req,res,url)) return
       if (url.pathname === '/sitemap.xml' && req.method === 'GET' && origin) {
-        res.setHeader('Content-Type','application/xml; charset=utf-8')
-        const items = sitemapPaths(db).map(path => '<url><loc>' + origin + path + '</loc></url>')
-        return publicResponse(req,res,'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + items.join('') + '</urlset>')
+        return cache.visit(req,url,res,() => {
+          const items = sitemapPaths(db).map(path => '<url><loc>' + origin + path + '</loc></url>')
+          return '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + items.join('') + '</urlset>'
+        },'application/xml')
       }
       if (await exchange(req, res, url)) return
       const gallery = /^\/gallery\/([1-9]\d{0,15})\.jpg$/.exec(url.pathname)
@@ -363,10 +372,11 @@ export function createShop({ token, staff = {}, name = 'Магазин', databas
       if (asset && req.method === 'GET') {
         const file = files.get(asset[0])
         if (asset[1] === 'text/html') {
-          const html = storefront(db, settings.config().heading || name, url.pathname, file.toString(), url.searchParams)
-          check(html, 'Страница не найдена.', 404)
-          res.setHeader('Content-Type', 'text/html; charset=utf-8')
-          return publicResponse(req,res,html)
+          return cache.visit(req,url,res,() => {
+            const html = storefront(db, settings.config().heading || name, url.pathname, file.toString(), url.searchParams)
+            check(html, 'Страница не найдена.', 404)
+            return html
+          })
         }
         res.setHeader('Content-Type', asset[1] + '; charset=utf-8')
         return publicResponse(req,res,file)
@@ -380,7 +390,7 @@ export function createShop({ token, staff = {}, name = 'Магазин', databas
       res.end(JSON.stringify({ error: known ? error.message : 'Ошибка сервера.' }))
     }
   })
-  server.once('close', () => db.close())
+  server.once('close', () => { settings.close(); db.close() })
   return server
 }
 

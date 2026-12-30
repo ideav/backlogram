@@ -44,7 +44,7 @@ export function setup(db,{body,check}) {
       const finish = () => {
         clearTimeout(timeout)
         req.socket.off('close',finish)
-        waiting.delete(finish)
+        if (!waiting.delete(finish)) return
         resolve({revision:revision()})
       }
       const timeout = setTimeout(finish,20000)
@@ -59,5 +59,6 @@ export function setup(db,{body,check}) {
       if (waiting.size && before !== revision()) for (const finish of waiting) finish()
     })
   }
-  return {config,save,poll,observe}
+  const close = () => { for (const finish of waiting) finish() }
+  return {config,save,poll,observe,close}
 }
