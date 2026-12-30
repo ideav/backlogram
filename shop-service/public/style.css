@@ -54,6 +54,17 @@ article, form, section, .stack {
   border-radius: 18px; padding: clamp(16px, 3vw, 28px); border: 1px solid var(--edge); background: white;
 }
 article { box-shadow: 0 6px 20px #142e5306 }
+#workspace { margin-top: 20px }
+#workspace > article + article, main > article + article { margin-top: 16px }
+#workspace > h2 { margin-bottom: 16px }
+#changes { background: #e0f2fe; padding: 12px; border-radius: 12px }
+article.bar { flex-direction: row; justify-content: space-around }
+article.bar > div { min-width: 160px }
+article.bar > div:nth-child(2) h2 { color: #09624c }
+summary { cursor: pointer; font-weight: 600; color: var(--accent); padding-block: 8px }
+#grid, main > label { margin-top: 16px }
+#grid .actions button { font-size: .92rem; flex: 1 }
+#workspace nav a { white-space: nowrap }
 .stack { background: transparent; border: 0; padding: 0 }
 .stack > .line { padding: 18px; background: white; border-radius: 14px }
 .grow, .copy { flex: 1 }
@@ -74,7 +85,10 @@ dialog::backdrop { background: #091c36a8 }
 @media (max-width: 760px) {
   .columns { grid-template-columns: 1fr }
   header nav { order: 3; width: 100% }
-  .brand { flex: 1; font-size: 1rem; gap: 6px }
+  article.bar { justify-content: flex-start }
+  article.bar > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; width: 100%; gap: 4px }
+  article.bar h2 { font-size: 1.1rem }
+  .brand { flex: 1 0 100%; font-size: 1rem; gap: 6px }
   .brand svg { width: 30px }
   button, .button { padding-inline: 12px }
   .grow { flex-basis: 100% }

@@ -11,7 +11,7 @@ test('#1278 магазин доступен со страницы услуг, к
     assert.ok(readFileSync(new URL('../' + file, import.meta.url), 'utf8').includes(path.slice(1)))
   }
   assert.equal(shop.price, '5 875 ₽ в год')
-  assert.match(shop.limits, /пока недоступны/)
+  assert.match(shop.limits, /ЮKassa.*1С.*проверка/)
 })
 
 test('#1278 прямые ссылки отдают публичный HTML с экранированием и корректным статусом', async t => {

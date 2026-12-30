@@ -3,7 +3,7 @@
 const main = document.querySelector('main')
 const modal = document.querySelector('dialog')
 const error = document.querySelector('#error')
-const tabs = { orders: 'Заказы', products: 'Товары', pages: 'Страницы' }
+const tabs = { orders: 'Заказы', products: 'Товары', pages: 'Сайт', warehouse: 'Склад', commerce: 'Оплата и доставка', exchange: 'Обмен', clients: 'Покупатели', setup: 'Настройка', metrics: 'Аналитика', extensions: 'Расширения' }
 const statuses = { new: 'Новый', processing: 'В работе', completed: 'Выполнен', cancelled: 'Отменён' }
 const money = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' })
 const price = cents => money.format(cents / 100)
@@ -19,6 +19,7 @@ let pendingOrder
 try { pendingOrder = JSON.parse(sessionStorage.getItem('pendingOrder')) } catch { /* Memory only */ }
 
 function finishOrder() {
+  Commerce.remember(pendingOrder?.requestId)
   if (pendingOrder?.cart === JSON.stringify(cart)) {
     cart = []
     updateCount()
@@ -43,11 +44,19 @@ async function orderKey(payload) {
 async function api(path, method = 'GET', body) {
   const headers = {}
   if (body) headers['Content-Type'] = 'application/json'
-  if (path !== 'shop' && path !== 'receipt' && !(path === 'orders' && method === 'POST')) {
+  const customer = path.startsWith('account/') || path.startsWith('client/') || (path === 'orders' && method === 'POST')
+  if (customer && buyerKey) headers['X-Buyer'] = buyerKey
+  if (!customer && !path.startsWith('commerce/') && !path.startsWith('content') && path !== 'comments' && path !== 'votes' && path !== 'submissions' && path !== 'shop' && path !== 'receipt' && !(path === 'orders' && method === 'POST')) {
     headers.Authorization = 'Bearer ' + password
   }
   const response = await fetch('/api/' + path, { method, headers, body: JSON.stringify(body), cache: 'no-store' })
+  if (customer && response.status === 403 && buyerKey) {
+    buyerSession()
+    historyRows = []
+    if (route() === 'account') await accountView()
+  }
   if (response.status === 401) {
+    stopWatching()
     password = ''
     orders = []
     modal.close()
@@ -96,9 +105,10 @@ function updateCount() {
 async function refresh() {
   shop = await api('shop')
   document.title = shop.name
+  document.querySelector('#contact').textContent = [shop.config.phone,shop.config.address,shop.config.hours].filter(Boolean).join(' · ')
   document.querySelector('#name').textContent = shop.name
   document.querySelector('#links').innerHTML = link('catalog', 'Каталог') +
-    shop.pages.map(page => link('page/' + page.slug, page.title)).join('')
+    CMS.links(shop.pages, shop.sites, shop.lists)
 }
 
 function stepper(product, item) {
@@ -111,21 +121,33 @@ function stepper(product, item) {
   </div>`
 }
 
+function converted(p) {
+  const currency = document.querySelector('#currency')?.value
+  if (!shop.rates[currency]) return ''
+  const amount = (p.promoPrice ?? p.price) / 100 / shop.rates[currency]
+  return '<small> ≈ ' + new Intl.NumberFormat('ru-RU',{style:'currency',currency}).format(amount) + '</small>'
+}
+
 function productCard(p, detail = false) {
+  const buttons = Extensions.card(p,detail)
   return `<article class="${detail ? 'page' : ''}">
     ${p.hasPhoto ? `<img class="photo" loading="lazy" src="/photo/${p.id}.jpg" alt="${html(p.name)}">` : ''}
     ${p.category ? `<small>${html(p.category)}</small>` : ''}
     <span class="tag ${p.stock ? 'green' : ''}">${p.stock ? 'В наличии · ' + p.stock : 'Нет в наличии'}</span>
     ${detail ? `<h1>${html(p.name)}</h1>` : `<h2>${link('product/' + p.id, p.name)}</h2>`}
     <p class="copy">${html(p.description)}</p>
-    <div class="bar"><strong class="price">${price(p.price)}</strong>${stepper(p, find(cart, p.id))}</div>
+    ${p.specs ? `<p class="copy">${html(p.specs)}</p>` : ''}
+    ${detail ? (p.images || []).map(id => `<img class="photo" loading="lazy" alt="${html(p.name)}" src="/gallery/${id}.jpg">`).join('') : ''}
+    <div class="bar"><strong class="price">${Commerce.priceTag(p)}${converted(p)}</strong>${stepper(p, find(cart, p.id))}</div>
+    ${buttons ? `<div class="actions">${buttons}</div>` : ''}
+    ${detail ? '<button type="button" class="plain" data-share>Поделиться товаром</button>' + recommendations(p) : ''}
   </article>`
 }
 
 function catalog() {
   const query = document.querySelector('#search').value.trim().toLowerCase()
   const category = document.querySelector('#category').value
-  const list = shop.products.filter(p => (!category || p.category === category) && (p.name + ' ' + p.description).toLowerCase().includes(query))
+  const list = Extensions.filter(shop.products).filter(p => (!category || p.category === category) && (p.name + ' ' + p.description + ' ' + (p.specs || '') + ' ' + (p.model || '')).toLowerCase().includes(query))
   document.querySelector('#grid').innerHTML = list.map(p => productCard(p)).join('') ||
     `<p>${query ? 'По вашему запросу ничего не найдено.' : 'Пока нет товаров.'}</p>`
 }
@@ -153,10 +175,11 @@ function basket() {
     </div>`
   }).join('')
   document.querySelector('#items').innerHTML = lines ?
-    `${lines}<h2 class="bar">Итого <span>${price(total)}</span></h2>` :
+    `${lines}<h2 class="bar">Товары <span>${price(total)}</span></h2>` :
     `<p>Корзина пуста</p>${link('catalog', 'Перейти в каталог')}`
   form.hidden = !cart.length
-  form.querySelector('button').disabled = conflict
+  form.querySelector('button[type="submit"]').disabled = conflict
+  Commerce.recalculate(form, conflict)
 }
 
 function checkout() {
@@ -170,7 +193,10 @@ function checkout() {
         <option value="pickup">Самовывоз</option><option value="delivery">Доставка</option>
       </select></label>
       <label hidden>Адрес доставки<textarea name="address" autocomplete="street-address" maxlength="500" disabled></textarea></label>
-      <button>Оформить заказ</button>
+      ${buyerKey ? '<p>Заказ появится в вашем кабинете.</p>' : '<a href="#account">Войти, чтобы сохранить историю заказов</a>'}
+      ${shop.mail ? '<label>Почта для уведомлений о заказе<input name="email" type="email" maxlength="199"></label>' : ''}
+      ${Commerce.fields()}
+      <button type="submit">Оформить заказ</button>
     </form></div>`
   basket()
 }
@@ -188,13 +214,16 @@ function orderCard(o) {
     <div class="bar"><h2>Заказ №${id}</h2><span>${new Date(o.createdAt).toLocaleString('ru-RU')}</span></div>
     <div>${html(o.name)} · ${html(o.phone)}</div>
     <div>${o.method === 'pickup' ? 'Самовывоз' : 'Доставка · ' + html(o.address)}</div>
-    <div class="line">${o.items.map(i => `<div class="bar"><span>${html(i.name)} × ${i.quantity}</span><strong>${price(i.price * i.quantity)}</strong></div>`).join('')}</div>
+    <div class="line">${o.items.map(i => `<div class="bar"><span>${html(i.name)} × ${i.quantity}</span><strong>${price(i.price * i.quantity - (o.commerce?.byProduct?.[i.id] || 0))}</strong></div>`).join('')}</div>
     <div class="bar"><strong class="price">${price(o.total)}</strong>
       <span class="tag ${o.paid ? 'green' : ''}">${o.paid ? 'Оплачен' : 'Не оплачен'}</span>
       <span class="tag">${statuses[o.status]}</span>
     </div>
+    ${o.internal ? '<p>Оплата с внутреннего счёта</p>' : ''}
+    ${Commerce.order(o)}
+    ${shipForm(o)}
     <div class="actions">
-      <button class="plain" data-pay="${id}">${o.paid ? 'Снять отметку об оплате' : 'Отметить оплату'}</button>
+      ${o.internal || o.commerce?.payment === 'online' ? '' : `<button class="plain" data-pay="${id}">${o.paid ? 'Снять отметку об оплате' : 'Отметить оплату'}</button>`}
       ${o.status === 'new' ? `<button data-status="processing" data-id="${id}">В работу</button>` : ''}
       ${final ? '' : `<button data-status="completed" data-id="${id}">Завершить</button>
         <button class="plain danger" data-status="cancelled" data-id="${id}">Отменить заказ</button>`}
@@ -233,34 +262,76 @@ function summary() {
   ).join('')}</article>`
 }
 
-function admin(tab) {
+async function admin(tab) {
+  if (!allowedTabs().includes(tab)) {
+    location.hash = allowedTabs()[0]
+    return
+  }
   main.innerHTML = `<div class="bar"><h1>Кабинет владельца</h1><button class="plain" data-logout>Выйти</button></div>
-    <div class="bar"><nav>${Object.entries(tabs).map(([key, name]) => link(key, name)).join('')}</nav>
+    <div class="bar"><nav>${allowedTabs().map(key => link(key, tabs[key])).join('')}</nav>
     ${tab === 'orders' ? '<div class="actions"><button class="plain" data-export>Скачать CSV</button><button data-refresh>Обновить</button></div>' :
-      `<button data-edit="">+ Добавить ${tab === 'pages' ? 'страницу' : 'товар'}</button>`}</div>
-    <section class="stack">${tab === 'orders' ? summary() + (orders.map(orderCard).join('') || '<p>Заказов пока нет.</p>') :
-      shop[tab].map(row => `<div class="bar line"><div class="grow"><h3>${html(row.name || row.title)}</h3>
-        ${tab === 'pages' ? link('page/' + row.slug, '#' + row.slug) : price(row.price) + ' · Остаток ' + row.stock}
+      tab === 'products' ? '<button data-edit="">+ Добавить товар</button>' : ''}</div>
+    <div id="workspace"></div>`
+  const target = document.querySelector('#workspace')
+  if (tab === 'pages') return CMS.admin({main:target,api,run,refresh})
+  watchOrders()
+  if (tab === 'orders') document.querySelector('#changes').hidden = true
+  if (tab === 'metrics') return Metrics.admin(target)
+  if (tab === 'extensions') return Extensions.admin(target)
+  if (tab === 'setup') return setupView(target)
+  if (tab === 'clients') return clientsView(target)
+  if (tab === 'exchange') return target.append(exchangePanel(password))
+  if (tab === 'warehouse') return stockView(target)
+  if (tab === 'commerce') {
+    target.id = 'commerce-admin'
+    return Commerce.admin()
+  }
+  if (tab === 'orders') {
+    target.innerHTML = `<section class="stack">${summary()}
+      <div class="bar">
+        <input type="search" id="search" aria-label="Найти заказ" placeholder="Номер, покупатель, телефон или товар">
+        <label>Статус<select id="status-filter"><option value="">Все заказы</option>
+          ${Object.entries(statuses).map(([key,label]) => `<option value="${key}">${label}</option>`).join('')}</select></label>
+        <label>Оплата<select id="paid-filter"><option value="">Любая</option><option value="true">Оплачено</option><option value="false">Ожидается</option></select></label>
+      </div>
+      <div id="results" class="stack"></div>
+    </section>`
+    const search = target.querySelector('#search')
+    const status = target.querySelector('#status-filter')
+    const paid = target.querySelector('#paid-filter')
+    const filter = () => {
+      const term = search.value.trim().toLowerCase()
+      const matching = orders.filter(o => (!status.value || o.status === status.value) &&
+        (!paid.value || String(o.paid) === paid.value) &&
+        [o.id,o.name,o.phone,...o.items.map(i => i.name)].some(value => String(value).toLowerCase().includes(term)))
+      target.querySelector('#results').innerHTML = matching.map(orderCard).join('') || '<p>Заказов не найдено.</p>'
+    }
+    search.oninput = status.onchange = paid.onchange = filter
+    return filter()
+  }
+  target.innerHTML = `
+    <section class="stack">${shop[tab].map(row => `<div class="bar line"><div class="grow"><h3>${html(row.name || row.title)}</h3>
+        ${price(row.price) + ' · Остаток ' + row.stock}
         </div><button class="plain" data-edit="${html(row.id)}">Изменить</button>
         <button class="plain danger" data-delete="${html(row.id)}">Удалить</button></div>`).join('') || '<p>Нет записей.</p>'}</section>`
 }
 
 function editor(id) {
-  const page = route() === 'pages'
   const row = find(shop[route()], id) || {}
   modal.innerHTML = `<form id="editor" data-id="${html(id)}">
-    <h2 id="editorTitle">${page ? 'Страница' : 'Товар'}</h2>
+    <h2 id="editorTitle">Товар</h2>
     <div role="alert" hidden></div>
-    ${page ? `<label>Заголовок<input required name="title" maxlength="120" value="${html(row.title)}"></label>
-      <label>Адрес страницы<input name="slug" pattern="[a-z0-9\\-]{1,80}" placeholder="about-us" required value="${html(row.slug)}"></label>
-      <label>Текст<textarea rows="8" name="text" maxlength="20000" required>${html(row.text)}</textarea></label>` :
-      `<label>Название<input name="name" maxlength="120" required value="${html(row.name)}"></label>
+    <label>Название<input name="name" maxlength="120" required value="${html(row.name)}"></label>
       <label>Категория<input name="category" maxlength="80" value="${html(row.category)}"></label>
+      <label>Модель для объединения вариантов<input name="model" maxlength="80" value="${html(row.model)}"></label>
+      <label>Характеристики<textarea name="specs" maxlength="1000">${html(row.specs)}</textarea></label>
+      <label>Галерея до 5 фото<input type="file" id="gallery" multiple accept="image/jpeg,image/png,image/webp"></label>
+      ${row.images ? '<label><input type="checkbox" id="clear-images"> Удалить прежнюю галерею</label>' : ''}
       <label>Фото до 8 МБ<input type="file" id="photo" accept="image/jpeg,image/png,image/webp"></label>
       ${row.hasPhoto ? '<label><input type="checkbox" id="remove-photo"> Убрать фото</label>' : ''}
       <label>Описание<textarea name="description" maxlength="4000" rows="4">${html(row.description)}</textarea></label>
-      <label>Цена, ₽<input type="number" name="price" required min="0.01" max="10000000" step="0.01" value="${id ? row.price / 100 : ''}"></label>
-      <label>Остаток, шт.<input type="number" name="stock" required min="0" max="1000000" value="${row.stock ?? 0}"></label>`}
+      ${Currency.fields(row)}
+      <label>Остаток, шт.<input type="number" name="stock" required min="0" max="1000000" value="${row.stock ?? 0}"></label>
     <div class="actions"><button>Сохранить</button><button type="button" class="plain" data-close>Закрыть</button></div>
   </form>`
   modal.showModal()
@@ -268,33 +339,51 @@ function editor(id) {
 
 async function render() {
   const tab = route()
+  if (tab === 'receipt' && buyerKey) await api('client/profile')
+  if (tab === 'receipt' && !receipt) receipt = await Commerce.recover()
+  if (/^(confirm|unsubscribe)\/[a-f0-9-]{36}$/.test(tab)) {
+    const [action,key] = tab.split('/')
+    main.innerHTML = `<button id="mail-action">${action === 'confirm' ? 'Подтвердить подписку' : 'Отписаться от новостей'}</button>`
+    document.querySelector('#mail-action').onclick = event => {
+      event.stopPropagation()
+      run(async () => {
+        await api('client/' + action,'POST',{key})
+        main.textContent = 'Запрос обработан.'
+      })
+    }
+    return
+  }
+  if (tab === 'account') return accountView()
+  if (CMS.matches(tab)) return CMS.view({main,api,run,tab})
   if (Object.hasOwn(tabs, tab)) {
     if (!password) return login()
-    if (tab === 'orders') orders = await api('orders')
-    admin(tab)
+    if (tab === 'orders' && allowedTabs().includes(tab)) orders = await api('orders')
+    await admin(tab)
   } else if (tab === 'cart') {
     checkout()
   } else if (tab.startsWith('product/')) {
     const p = find(shop.products, tab.slice(8))
     if (p) document.title = p.name + ' · ' + shop.name
     main.innerHTML = p ? productCard(p, true) : '<h1>Товар не найден</h1>'
-  } else if (tab.startsWith('page/')) {
-    const page = shop.pages.find(p => 'page/' + p.slug === tab)
-    if (page) document.title = page.title + ' · ' + shop.name
-    main.innerHTML = page ? `<article class="page"><h1>${html(page.title)}</h1><div class="copy">${html(page.text)}</div></article>` : '<h1>Страница не найдена</h1>'
   } else if (tab === 'receipt' && receipt) {
     main.innerHTML = `<article class="page"><h1>Заказ №${receipt.id} принят</h1>
-      <h2>Сумма заказа ${price(receipt.total)}</h2>${link('catalog', 'Вернуться в каталог')}</article>`
+      <h2>Сумма заказа ${price(receipt.total)}</h2>${Commerce.receipt()}${link('catalog', 'Вернуться в каталог')}</article>`
   } else {
     main.innerHTML = `<div class="bar"><h1>Каталог</h1>
       <input id="search" type="search" aria-label="Поиск товаров" placeholder="Поиск по названию и описанию"></div>
+      ${Object.keys(shop.rates).length ? `<label>Показать эквивалент цены · расчёты в рублях<select id="currency">
+        <option value="RUB">RUB</option>${Object.keys(shop.rates).map(c => `<option>${c}</option>`).join('')}</select></label>` : ''}
       <label>Категория<select id="category"><option value="">Все товары</option>
         ${[...new Set(shop.products.map(p => p.category).filter(Boolean))].sort().map(c => `<option value="${html(c)}">${html(c)}</option>`).join('')}
       </select></label>
+      ${Extensions.filters()}
       <div id="grid"></div>`
+    for (const el of main.querySelectorAll('#selection,#available,#max-price')) el.oninput = catalog
+    document.querySelector('#currency')?.addEventListener('change',catalog)
     document.querySelector('#category').onchange = catalog
     document.querySelector('#search').oninput = catalog
     catalog()
+    Metrics.catalog(main.querySelector('h1'))
   }
 }
 
@@ -341,15 +430,32 @@ document.addEventListener('submit', event => {
   const form = event.target
   const data = Object.fromEntries(new FormData(form))
   run(async () => {
-    if (form.id === 'login') {
+    if (form.id === 'settings') {
+      await api('setup','PUT',{...data,version:shop.config.version})
+      await refresh()
+      form.querySelector('output').textContent = 'Настройки сохранены.'
+      return
+    }
+    if (form.dataset.client) return contactSubmit(form,data)
+    if (form.id === 'buyer') {
+      buyerSession((await api('account/' + event.submitter.value,'POST',data)).token)
+      await accountView()
+    } else if (form.hasAttribute('data-move')) {
+      const product = Number(data.product)
+      const ref = form.dataset.ref ||= crypto.randomUUID()
+      await api('warehouse','POST',{...data,ref,product,qty:Number(data.qty),sale:Number(data.sale),
+        version: find(shop.products,product)?.version})
+      await refresh()
+      await render()
+    } else if (form.id === 'login') {
       password = data.password
-      orders = await api('orders')
-      admin(route())
+      role = (await api('role')).role
+      await render()
     } else if (form.id === 'checkout') {
       const payload = { ...data, items: cart }
       const requestId = await orderKey(payload)
       try {
-        receipt = await api('orders', 'POST', { ...payload, requestId })
+        receipt = await api('orders', 'POST', { ...payload, requestId, exposure: Metrics.key() })
       } catch (err) {
         if (err.status === 409) {
           await refresh()
@@ -362,6 +468,11 @@ document.addEventListener('submit', event => {
       const id = form.dataset.id
       const tab = route()
       if (tab === 'products') {
+        const pictures = [...form.querySelector('#gallery').files]
+        if (pictures.length > 5) throw new Error('Выберите до пяти фотографий.')
+        data.images = []
+        for (const picture of pictures) data.images.push(await productPhoto(picture))
+        data.clearImages = Boolean(form.querySelector('#clear-images')?.checked)
         const file = form.querySelector('#photo').files[0]
         if (file) data.photo = await productPhoto(file)
         else if (form.querySelector('#remove-photo')?.checked) data.photo = null
@@ -372,7 +483,7 @@ document.addEventListener('submit', event => {
       await api(id ? tab + '/' + id : tab, id ? 'PUT' : 'POST', data)
       modal.close()
       await refresh()
-      admin(tab)
+      await admin(tab)
     }
   })
 })
@@ -399,10 +510,25 @@ document.addEventListener('click', event => {
   if (!button || (button.form && button.type === 'submit')) return
   const action = button.dataset
   run(async () => {
+    if (action.extension || action.toggle) return Extensions.change(action)
+    if ('share' in action) {
+      const url = location.origin + '/' + route()
+      if (navigator.share) {
+        try { await navigator.share({ title: document.title, url }) }
+        catch (err) { if (err.name !== 'AbortError') throw err }
+      } else {
+        await navigator.clipboard.writeText(url)
+        button.textContent = 'Ссылка скопирована'
+      }
+      return
+    }
+    if ('exit' in action || action.wallet || action.again || action.cancel || action.address) return buyerAction(action)
     if ('close' in action) modal.close()
     else if ('export' in action) exportOrders()
     else if ('edit' in action) editor(action.edit)
     else if ('logout' in action) {
+      stopWatching()
+      role = undefined
       password = ''
       orders = []
       login()
@@ -412,7 +538,7 @@ document.addEventListener('click', event => {
       if (!confirm(`Удалить «${row.name || row.title}»?`)) return
       await api(tab + '/' + action.delete, 'DELETE')
       await refresh()
-      admin(tab)
+      await admin(tab)
     } else if ('refresh' in action || action.pay || action.status) {
       if (action.pay) {
         const paid = !find(orders, action.pay).paid
@@ -423,7 +549,7 @@ document.addEventListener('click', event => {
         await api('orders/' + action.id, 'PATCH', { status: action.status })
       }
       orders = await api('orders')
-      admin('orders')
+      await admin('orders')
     } else changeCart(action)
   })
 })

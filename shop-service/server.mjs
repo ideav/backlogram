@@ -1,11 +1,23 @@
+import { extensions } from './extensions.mjs'
+import { createCurrency } from './currency.mjs'
+import { createSocial } from './social.mjs'
+import { setup } from './setup.mjs'
+import { createMetrics } from './metrics.mjs'
+import { clients } from './clients.mjs'
+import { createCommerce } from './commerce.mjs'
+import { operations } from './operations.mjs'
+import { createExchange } from './exchange.mjs'
+import { initCms, publicLists, sitemapPaths, publicSites, cmsApi, publicPages, editPage, cmsPath } from './cms.mjs'
 import { storefront } from './storefront.mjs'
 import { createServer } from 'node:http'
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { timingSafeEqual } from 'node:crypto'
+import { createHash, timingSafeEqual } from 'node:crypto'
 
 const assets = new Map([
+  ...['social.js','extensions.js','currency.js','setup.js','metrics.js','clients.js','ops.js','exchange.js','cms.js','commerce.js','commerce.css','cms.css'].map(file =>
+    ['/' + file, [file, file.endsWith('.js') ? 'text/javascript' : 'text/css']]),
   ['/', ['index.html', 'text/html']],
   ['/index.html', ['index.html', 'text/html']],
   ['/app.js', ['app.js', 'text/javascript']],
@@ -65,7 +77,7 @@ function transaction(db, write) {
   }
 }
 
-function checkout(db, data) {
+function checkout(db, data, buyer, ops, commerce, contacts, metrics) {
   const requestId = string(data.requestId, 36).toLowerCase()
   check(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(requestId),
     'Некорректный идентификатор заказа.')
@@ -79,7 +91,9 @@ function checkout(db, data) {
   // Match the original receipt before looking at stock or prices, which may have changed.
   const prior = db.prepare('SELECT * FROM orders WHERE requestId=?').get(requestId)
   if (prior) {
-    const lines = JSON.parse(prior.items)
+    ops.verify(prior.id, buyer)
+    commerce.retry(prior, data)
+    const lines = JSON.parse(prior.items).filter(item => !item.gift)
     check(prior.name === name && prior.phone === phone && prior.method === method && prior.address === address &&
       items.length === lines.length && lines.every((line, i) => line.id === items[i]?.id &&
         line.quantity === items[i].quantity && line.price === items[i].price),
@@ -102,39 +116,43 @@ function checkout(db, data) {
     total += product.price * quantity
     return { id, quantity, name: product.name, price: product.price }
   })
+  const quote = commerce.quote(data, lines)
+  commerce.reserveGift(quote, lines)
+  total = quote.total
   const result = db.prepare(`INSERT INTO orders (requestId, name, phone, method, address, items, total, createdAt)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(requestId, name, phone, method, address, JSON.stringify(lines), total, new Date().toISOString())
+  commerce.record(result.lastInsertRowid, quote)
+  ops.link(result.lastInsertRowid, buyer, lines)
+  contacts.notify(result.lastInsertRowid, data.email)
+  metrics.convert(data.exposure)
   return { id: result.lastInsertRowid, total }
 }
 
-function updateOrder(db, id, data) {
+function updateOrder(db, id, data, ops, commerce, contacts) {
   const order = db.prepare('SELECT * FROM orders WHERE id=?').get(id)
   check(order, 'Заказ не найден.', 404)
   const { status = order.status, paid = Boolean(order.paid) } = data
   check(['new', 'processing', 'completed', 'cancelled'].includes(status) && typeof paid === 'boolean',
     'Проверьте статус и оплату.')
+  ops.guard(order, status)
+  commerce.guard(order, status, paid)
   if (status !== order.status) {
     check(!['completed', 'cancelled'].includes(order.status), 'Заказ уже закрыт.', 409)
     if (status === 'cancelled') {
       const restore = db.prepare('UPDATE products SET stock=stock+?, version=version+1 WHERE id=?')
-      for (const item of JSON.parse(order.items)) restore.run(item.quantity, item.id)
+      for (const item of JSON.parse(order.items)) {
+        restore.run(item.quantity, item.id)
+        ops.mark(item.id, 'Отмена', String(id))
+      }
     }
   }
-  db.prepare('UPDATE orders SET status=?, paid=? WHERE id=?').run(status, Number(paid), id)
+  const finalPaid = contacts.guard(order, status, paid)
+  db.prepare('UPDATE orders SET status=?, paid=? WHERE id=?').run(status, Number(finalPaid), id)
+  if (order.status !== status || Boolean(order.paid) !== finalPaid) contacts.notify(id)
 }
 
 function editCatalog(db, type, id, data) {
-  if (type === 'pages') {
-    if (id) check(db.prepare('SELECT id FROM pages WHERE id=?').get(id), 'Страница не найдена.', 404)
-    if (!data) return db.prepare('DELETE FROM pages WHERE id=?').run(id)
-    const title = string(data.title, 120)
-    const text = string(data.text, 20000)
-    const slug = string(data.slug, 80)
-    check(/^[a-z0-9-]+$/.test(slug), 'Для адреса используйте латинские строчные буквы, цифры и дефис.')
-    check(!db.prepare('SELECT id FROM pages WHERE slug=? AND id<>?').get(slug, id), 'Адрес уже занят.', 409)
-    if (id) return db.prepare('UPDATE pages SET title=?, slug=?, text=? WHERE id=?').run(title, slug, text, id)
-    return db.prepare('INSERT INTO pages (title, slug, text) VALUES (?, ?, ?)').run(title, slug, text)
-  }
+  if (type === 'pages') return editPage(db, id, data, check)
   const current = db.prepare('SELECT stock, version FROM products WHERE id=? AND active=1').get(id)
   if (id) check(current, 'Товар не найден.', 404)
   // Keep the original row so outstanding orders can still be cancelled.
@@ -161,9 +179,18 @@ function editCatalog(db, type, id, data) {
     .run(name, description, price, stock, category, photo ?? null)
 }
 
-export function createShop({ token, name = 'Магазин', database = ':memory:' }) {
+export function createShop({ token, staff = {}, name = 'Магазин', database = ':memory:' }) {
   if (!/^[!-~]{24,256}$/.test(token ?? '')) throw new Error('Задайте SHOP_TOKEN (24–256 печатных ASCII-символов без пробелов).')
-  const auth = Buffer.from('Bearer ' + token)
+  const rates = JSON.parse(process.env.SHOP_RATES || '{}')
+  if (!rates || Array.isArray(rates) || typeof rates !== 'object' ||
+      Object.entries(rates).some(([code,value]) => !/^[A-Z]{3}$/.test(code) || code === 'RUB' ||
+        !Number.isFinite(value) || value <= 0 || value > 1000000)) throw new Error('Проверьте курсы SHOP_RATES.')
+  const roles = { owner: token, ...Object.fromEntries(['manager','editor','warehouse'].map(role => [role,staff[role]]).filter(([,key]) => key)) }
+  if (new Set(Object.values(roles)).size !== Object.keys(roles).length ||
+      Object.values(roles).some(k => !/^[!-~]{24,256}$/.test(k))) throw new Error('Нужны разные ключи сотрудников длиной 24–256 символов.')
+  for (const key of [process.env.SHOP_1C_TOKEN, process.env.SHOP_CRM_TOKEN]) {
+    if (key && Object.values(roles).includes(key)) throw new Error('Ключи интеграций и сотрудников должны различаться.')
+  }
   if (database !== ':memory:') mkdirSync(dirname(database), { recursive: true, mode: 0o700 })
   const db = new DatabaseSync(database)
   db.exec(`
@@ -183,14 +210,45 @@ export function createShop({ token, name = 'Магазин', database = ':memory
     ) STRICT;
   `)
 
+  const settings = setup(db,{body,check})
+  const metrics = createMetrics(db,{check,body,transaction})
+  initCms(db, name)
+  const commerce = createCommerce(db, { check, body, transaction })
+  const changeOrder = (conn, id, data) => updateOrder(conn, id, data, ops, commerce, contacts)
+  const ops = operations(db, { check, body, transaction, updateOrder: changeOrder })
+  const social = createSocial({ db, transaction })
+  const contacts = clients(db, { check, body, commerce, transaction, session: ops.session })
+  const exchange = createExchange({ db, name, token, transaction, updateOrder: changeOrder, commerce,
+    exchangeToken: process.env.SHOP_1C_TOKEN, baseUrl: process.env.SHOP_URL })
+
+  const currency = createCurrency(db,{rates,check,transaction})
+  const modules = extensions(db,{body,check})
+
   async function api(req, { pathname, searchParams }) {
     const method = req.method
+    if (pathname === '/api/exposure') return metrics.exposure(req)
+    if (pathname.startsWith('/api/client/')) return contacts.api(req, pathname.slice(12))
+    if (pathname.startsWith('/api/account/')) {
+      const result = await ops.account(req, pathname.slice(13))
+      if (Array.isArray(result)) for (const row of result) {
+        const sale = commerce.detail(row.id)
+        row.payable = ['cash','card'].includes(sale?.payment)
+        row.tracking = sale?.tracking
+      }
+      return result
+    }
+    if (pathname.startsWith('/api/commerce/')) return commerce.api(req, pathname, false)
+    if ((method === 'GET' && pathname === '/api/content') || (method === 'POST' && ['/api/comments','/api/votes','/api/submissions'].includes(pathname)))
+      return cmsApi(db, req, { pathname, searchParams }, { body, check, transaction })
     if (method === 'GET' && pathname === '/api/shop') {
       const query = string(searchParams.get('q') ?? '', 200, false).toLowerCase()
-      const pages = db.prepare('SELECT * FROM pages ORDER BY id').all()
+      const pages = publicPages(db)
       const products = db.prepare('SELECT id, name, description, price, stock, version, category, photo IS NOT NULL AS hasPhoto FROM products WHERE active=1 ORDER BY id').all()
         .filter(p => (p.name + ' ' + p.description).toLowerCase().includes(query))
-      return { name, pages, products }
+      const config = settings.config()
+      return { name: config.heading || name, config, rates, pages, sites: publicSites(db),
+        lists: publicLists(db), extensions: modules.active(),
+        products: currency.catalog(commerce.catalog(ops.enrich(products))), mail: contacts.mail, commerce: commerce.options() }
     }
     if (method === 'POST' && pathname === '/api/receipt') {
       const { requestId } = await body(req)
@@ -199,13 +257,33 @@ export function createShop({ token, name = 'Магазин', database = ':memory
     }
     if (method === 'POST' && pathname === '/api/orders') {
       const data = await body(req)
-      return transaction(db, () => checkout(db, data))
+      return transaction(db, () => checkout(db, data, ops.session(req), ops, commerce, contacts, metrics))
     }
     const provided = Buffer.from(req.headers.authorization ?? '')
-    check(auth.length === provided.length && timingSafeEqual(auth, provided), 'Нужен ключ владельца.', 401)
+    const role = Object.keys(roles).find(r => {
+      const auth = Buffer.from('Bearer ' + roles[r])
+      return auth.length === provided.length && timingSafeEqual(auth, provided)
+    })
+    check(role, 'Нужен ключ сотрудника.', 401)
+    if (method === 'GET' && pathname === '/api/role') return { role }
+    const allowed = {
+      manager: /^\/api\/(orders(?:\/[0-9]+)?|warehouse|changes|manage-commerce\/(check|settle|shipment))$/,
+      editor: /^\/api\/(cms(?:\/.*)?|pages(?:\/[0-9]+)?)$/,
+      warehouse: /^\/api\/(products(?:\/[0-9]+)?|warehouse)$/,
+    }
+    check(role === 'owner' || allowed[role].test(pathname), 'Доступ ограничен ролью.', 403)
+    if (pathname === '/api/extensions') return modules.api(req)
+    if (pathname === '/api/setup') return settings.save(req)
+    if (pathname === '/api/metrics') return metrics.admin(req)
+    if (pathname === '/api/changes') return settings.poll(req,searchParams.get('since'))
+    if (pathname.startsWith('/api/clients/')) return contacts.api(req, pathname.slice(13), true)
+    if (pathname === '/api/warehouse') return ops.warehouse(req)
+    if (pathname.startsWith('/api/manage-commerce/')) return commerce.api(req, pathname, true)
+    if (pathname === '/api/cms' || pathname.startsWith('/api/cms/'))
+      return cmsApi(db, req, { pathname, searchParams }, { body, check, transaction, role })
     if (method === 'GET' && pathname === '/api/orders') {
       return db.prepare('SELECT * FROM orders ORDER BY id DESC').all()
-        .map(row => ({ ...row, paid: Boolean(row.paid), items: JSON.parse(row.items) }))
+        .map(({ requestId, ...row }) => ({ ...row, internal: Boolean(contacts.internal(row.id)), shipments: ops.shipments(row.id), commerce: commerce.detail(row.id), paid: Boolean(row.paid), items: JSON.parse(row.items) }))
     }
     const route = /^\/api\/(orders|products|pages)(?:\/([1-9]\d*))?$/.exec(pathname)
     check(route, 'Не найдено.', 404)
@@ -214,16 +292,44 @@ export function createShop({ token, name = 'Магазин', database = ':memory
     if (type === 'orders') {
       check(id && method === 'PATCH', 'Метод недоступен.', 405)
       const data = await body(req)
-      transaction(db, () => updateOrder(db, id, data))
+      transaction(db, () => changeOrder(db, id, data))
     } else {
       check(id ? ['PUT', 'DELETE'].includes(method) : method === 'POST', 'Метод недоступен.', 405)
-      const data = method === 'DELETE' ? null : await body(req, type === 'products' ? 1500000 : 128 * 1024)
-      transaction(db, () => editCatalog(db, type, id, data))
+      const data = method === 'DELETE' ? null : await body(req, type === 'products' ? 8500000 : 128 * 1024)
+      transaction(db, () => {
+        const source = type === 'products' && data ? currency.prepare(data) : null
+        const change = editCatalog(db, type, id, data)
+        if (type === 'products' && data) {
+          const product = id || change.lastInsertRowid
+          ops.details(product,data)
+          currency.save(product,source)
+        }
+      })
     }
     return { ok: true }
   }
 
+  // Public shell and immutable process assets only. API responses are always private.
+  const files = new Map()
+  for (const [file] of assets.values()) {
+    if (!files.has(file)) files.set(file,readFileSync(join(import.meta.dirname,'public',file)))
+  }
+  function publicResponse(req,res,content) {
+    const tag = '"' + createHash('sha256').update(content).digest('base64url') + '"'
+    res.setHeader('ETag',tag)
+    res.setHeader('Cache-Control','public, no-cache')
+    if (req.headers['if-none-match'] === tag) {
+      res.writeHead(304)
+      return res.end()
+    }
+    return res.end(content)
+  }
+  const origin = process.env.SHOP_URL && new URL(process.env.SHOP_URL).origin
   const server = createServer(async (req, res) => {
+    metrics.observe(req,res)
+    settings.observe(res)
+    res.setHeader('Referrer-Policy', 'same-origin')
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Content-Security-Policy', "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
@@ -231,6 +337,20 @@ export function createShop({ token, name = 'Магазин', database = ':memory
     try {
       const url = URL.parse(req.url, 'http://localhost')
       check(url, 'Некорректный адрес.')
+      if (await social(req,res,url)) return
+      if (url.pathname === '/sitemap.xml' && req.method === 'GET' && origin) {
+        res.setHeader('Content-Type','application/xml; charset=utf-8')
+        const items = sitemapPaths(db).map(path => '<url><loc>' + origin + path + '</loc></url>')
+        return publicResponse(req,res,'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + items.join('') + '</urlset>')
+      }
+      if (await exchange(req, res, url)) return
+      const gallery = /^\/gallery\/([1-9]\d{0,15})\.jpg$/.exec(url.pathname)
+      if (gallery && req.method === 'GET') {
+        const row = db.prepare('SELECT jpeg FROM photos JOIN products p ON product=p.id WHERE photos.id=? AND active=1').get(gallery[1])
+        check(row, 'Фото не найдено.', 404)
+        res.setHeader('Content-Type','image/jpeg')
+        return res.end(row.jpeg)
+      }
       const image = /^\/photo\/([1-9]\d{0,15})\.jpg$/.exec(url.pathname)
       if (image && req.method === 'GET') {
         const row = db.prepare('SELECT photo FROM products WHERE id=? AND active=1').get(image[1])
@@ -239,17 +359,17 @@ export function createShop({ token, name = 'Магазин', database = ':memory
         return res.end(row.photo)
       }
       const detail = /^\/(?:page\/[a-z0-9-]{1,80}|product\/[1-9]\d{0,15})$/.test(url.pathname)
-      const asset = assets.get(detail ? '/' : url.pathname)
+      const asset = assets.get(detail || cmsPath(url.pathname) ? '/' : url.pathname)
       if (asset && req.method === 'GET') {
-        const file = readFileSync(join(import.meta.dirname, 'public', asset[0]))
+        const file = files.get(asset[0])
         if (asset[1] === 'text/html') {
-          const html = storefront(db, name, url.pathname, file.toString())
+          const html = storefront(db, settings.config().heading || name, url.pathname, file.toString(), url.searchParams)
           check(html, 'Страница не найдена.', 404)
           res.setHeader('Content-Type', 'text/html; charset=utf-8')
-          return res.end(html)
+          return publicResponse(req,res,html)
         }
         res.setHeader('Content-Type', asset[1] + '; charset=utf-8')
-        return res.end(file)
+        return publicResponse(req,res,file)
       }
       check(url.pathname.startsWith('/api/'), 'Не найдено.', 404)
       res.end(JSON.stringify(await api(req, url)))
@@ -267,5 +387,6 @@ export function createShop({ token, name = 'Магазин', database = ':memory
 if (import.meta.main) {
   const { SHOP_TOKEN: token, SHOP_NAME: name, SHOP_DB: database = join(import.meta.dirname, 'data', 'shop.sqlite'),
     PORT = '3000', HOST = '127.0.0.1' } = process.env
-  createShop({ token, name, database }).listen(Number(PORT), HOST)
+  const staff = { manager: process.env.SHOP_MANAGER_TOKEN, editor: process.env.SHOP_EDITOR_TOKEN, warehouse: process.env.SHOP_WAREHOUSE_TOKEN }
+  createShop({ token, name, database, staff }).listen(Number(PORT), HOST)
 }
