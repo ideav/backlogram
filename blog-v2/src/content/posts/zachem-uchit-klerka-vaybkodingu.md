@@ -5,6 +5,7 @@ pubDate: '2026-12-25'
 updatedDate: '2026-12-26T09:47:00+03:00'
 category: Обучение
 author: Команда Интеграм
+image: /uploads/zachem-uchit-klerka-vaybkodingu.webp
 tags:
 - no-code
 - автоматизация
