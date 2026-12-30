@@ -255,7 +255,7 @@ const graph = postGraph({
 
         <header class="mb-10 lg:mb-14 lg:pr-6">
           <h1
-            class="font-[family-name:var(--font-serif)] text-[2.4rem] sm:text-[3.2rem] lg:text-[3.8rem] leading-[1.02] tracking-[-0.024em] text-[var(--color-ink)]"
+            class="font-[family-name:var(--font-serif)] text-[min(7.6vw,2.4rem)] sm:text-[3.2rem] lg:text-[3.8rem] leading-[1.02] tracking-[-0.024em] text-[var(--color-ink)]"
             style="font-variation-settings: 'opsz' 144, 'SOFT' 30; font-weight: 500;"
           >
             {post.data.title}
@@ -400,6 +400,17 @@ const graph = postGraph({
   </div>
 
   <style>
+    article {
+      overflow-wrap: anywhere;
+    }
+
+    article .product-button {
+      white-space: normal;
+      text-align: center;
+      padding-block: 0.5rem;
+      line-height: 1.25;
+    }
+
     /* Make article images look interactive */
     .prose-article img,
     article > div > div > div > figure > img {

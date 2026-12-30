@@ -18,8 +18,9 @@ test('blog ships a reader-facing Airtable self-hosted alternatives hub', () => {
 
   assert.match(post, /title:\s*"Топ-5 Self-Hosted альтернатив Airtable/)
   assert.match(post, /pubDate:\s*2026-04-16/)
-  assert.doesNotMatch(post, /AI-ассистент|LLM|Airtable хорош для быстрого запуска/i)
+  assert.doesNotMatch(post, /AI-ассистент|LLM|^Airtable (хорош|лучше)|облачный Airtable/im)
   assert.match(post, /19 февраля 2026 года.*support\.airtable\.com.*regional-access-restrictions/)
+  assert.match(post, /airtable-joins-bending-spoons/)
   assert.match(post, /Мы разрабатываем Интеграм/)
   assert.match(post, /https:\/\/ideav\.ru\/knowledge-base\/06-airtable-control\.html/)
 
