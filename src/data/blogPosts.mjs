@@ -12,11 +12,21 @@
 export const BLOG_URL = 'https://ideav.ru/blog'
 
 /** День сборки: список собран «на него» (tests/issue-512-blog-slider.test.mjs). */
-export const BLOG_POSTS_AS_OF = '2026-12-25'
+export const BLOG_POSTS_AS_OF = '2026-12-30'
 
 export const SLIDER_LIMIT = 9
 
 export const BLOG_POSTS = [
+  {
+    slug: 'kak-sokratit-rashody-na-bitrix24',
+    url: 'https://ideav.ru/blog/posts/kak-sokratit-rashody-na-bitrix24/',
+    title: 'Как сократить расходы на Битрикс24 и собрать CRM под свои процессы',
+    description: 'Как проверить подписки и доработки перед продлением Битрикс24, сравнить расходы за год и испытать нужный сценарий в демо Интеграма.',
+    date: '2026-12-30',
+    dateLabel: '30 декабря 2026',
+    category: 'Обучение',
+    image: 'https://ideav.ru/blog/uploads/og/bitrix24-rashody-cover.jpg',
+  },
   {
     slug: 'zachem-uchit-klerka-vaybkodingu',
     url: 'https://ideav.ru/blog/posts/zachem-uchit-klerka-vaybkodingu/',
@@ -96,16 +106,6 @@ export const BLOG_POSTS = [
     dateLabel: '21 ноября 2026',
     category: 'Технологии',
     image: 'https://ideav.ru/blog/uploads/nejroset-baza-po-opisaniyu-cover.png',
-  },
-  {
-    slug: 'crm-v-excel-kogda-pora-perehodit',
-    url: 'https://ideav.ru/blog/posts/crm-v-excel-kogda-pora-perehodit/',
-    title: 'CRM в Excel: когда хватит, а когда пора переходить',
-    description: 'CRM в Excel для b2b-услуг, стройки и салона: когда таблицы хватает, 8 признаков, что пора уходить, и чем отличается коробочная CRM от своей базы из той же таблицы.',
-    date: '2026-11-17',
-    dateLabel: '17 ноября 2026',
-    category: 'Обучение',
-    image: 'https://ideav.ru/blog/uploads/crm-v-excel-cover.png',
   },
 ]
 
