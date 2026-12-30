@@ -35,7 +35,7 @@ export const BLOG_POSTS = [
     date: '2026-12-29',
     dateLabel: '29 декабря 2026',
     category: 'Обучение',
-    image: 'https://ideav.ru/blog/abstract/blog-material-2.svg',
+    image: 'https://ideav.ru/blog/uploads/og/vtoraya-ocenka-razrabotki.jpg',
   },
   {
     slug: 'pereplata-v-zakupkah',
@@ -45,7 +45,7 @@ export const BLOG_POSTS = [
     date: '2026-12-28',
     dateLabel: '28 декабря 2026',
     category: 'Обучение',
-    image: 'https://ideav.ru/blog/abstract/blog-material-3.svg',
+    image: 'https://ideav.ru/blog/uploads/og/pereplata-v-zakupkah.jpg',
   },
   {
     slug: 'kak-zametit-ubytok-po-zakazu',
@@ -55,7 +55,7 @@ export const BLOG_POSTS = [
     date: '2026-12-27',
     dateLabel: '27 декабря 2026',
     category: 'Обучение',
-    image: 'https://ideav.ru/blog/abstract/blog-material-4.svg',
+    image: 'https://ideav.ru/blog/uploads/og/kak-zametit-ubytok-po-zakazu.jpg',
   },
   {
     slug: 'skidka-na-proizvodstvennyj-zakaz',
@@ -65,7 +65,7 @@ export const BLOG_POSTS = [
     date: '2026-12-26',
     dateLabel: '26 декабря 2026',
     category: 'Обучение',
-    image: 'https://ideav.ru/blog/abstract/blog-material-5.svg',
+    image: 'https://ideav.ru/blog/uploads/og/skidka-na-proizvodstvennyj-zakaz.jpg',
   },
   {
     slug: 'zachem-uchit-klerka-vaybkodingu',
@@ -85,7 +85,7 @@ export const BLOG_POSTS = [
     date: '2026-12-24',
     dateLabel: '24 декабря 2026',
     category: 'Обучение',
-    image: 'https://ideav.ru/blog/abstract/blog-material-1.svg',
+    image: 'https://ideav.ru/blog/uploads/og/bolshe-zayavok-bez-najma.jpg',
   },
   {
     slug: 'tehplan-kvartiry',

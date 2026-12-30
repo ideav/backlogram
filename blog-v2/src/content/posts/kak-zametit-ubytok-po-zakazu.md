@@ -4,6 +4,7 @@ description: "Как свести расходы по заказу, учесть
 pubDate: '2026-12-27'
 category: Обучение
 author: Команда Интеграм
+image: /uploads/kak-zametit-ubytok-po-zakazu.webp
 cta:
   title: "Соберите показатели в одном отчёте"
   text: "Изучите пример дашборда для собственника с данными из нескольких систем."
