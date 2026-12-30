@@ -1,0 +1,18 @@
+.commerce-details { display: grid; gap: 10px; border-block: 1px solid var(--edge); padding-block: 14px }
+.commerce-details summary { cursor: pointer; color: var(--accent) }
+#commerce-admin { padding: 0 }
+.commerce-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; align-items: end; border-bottom: 1px solid var(--edge); padding-bottom: 14px }
+.commerce-option { display: flex; align-items: center; gap: 10px }
+.commerce-option input { width: 18px; height: 18px; accent-color: var(--accent) }
+#commerce-admin output { color: #09624c }
+#grid del, .page del { color: #52657c; font-size: .85em; font-weight: 400 }
+.commerce-condition { display: block; margin-top: 4px; font: 400 .85rem/1.4 system-ui, sans-serif; color: #52657c }
+.commerce-row label { min-width: 0 }
+.commerce-invoice { display: grid; gap: 14px; padding-block: 16px; overflow-x: auto }
+.commerce-invoice table { border-collapse: collapse; text-align: left }
+.commerce-invoice th, .commerce-invoice td { padding: 8px; border: 1px solid var(--edge) }
+#invoice-print { display: none }
+@media print {
+  body:has(#invoice-print) > :not(#invoice-print) { display: none !important }
+  #invoice-print { display: grid; color: black; overflow: visible }
+}

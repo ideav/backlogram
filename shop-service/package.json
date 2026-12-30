@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "name": "shop-service",
+  "type": "module",
+  "scripts": {
+    "test": "node --test *.test.mjs"
+  },
+  "dependencies": {
+    "nodemailer": "11.4.1",
+    "openid-client": "6.9.1",
+    "saxes": "6.0.0"
+  }
+}

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Магазин</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/cms.css">
+  <link rel="stylesheet" href="/extensions.css">
+  <link rel="stylesheet" href="/commerce.css">
+  <script defer src="/social.js"></script>
+  <script defer src="/extensions.js"></script>
+  <script defer src="/currency.js"></script>
+  <script defer src="/metrics.js"></script>
+  <script defer src="/setup.js"></script>
+  <script defer src="/clients.js"></script>
+  <script defer src="/ops.js"></script>
+  <script defer src="/exchange.js"></script>
+  <script defer src="/cms.js"></script>
+  <script defer src="/commerce.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a href="#catalog" class="brand">
+        <svg viewBox="0 0 203 134" width="40" fill="#307fe2" aria-hidden="true">
+          <polygon points="116.92 41.15 108.17 50.57 123.11 66.66 74.45 118.53 12.68 98.54 12.68 34.79 74.45 14.8 85.63 26.99 94.46 17.68 78.14 0 0 25.29 0 108.04 78.14 133.33 140.69 66.66"/>
+          <polygon points="85.74 92.18 94.48 82.76 79.55 66.67 128.21 14.8 189.97 34.79 189.97 98.54 128.21 118.53 117 106.31 108.17 115.63 124.51 133.33 202.65 108.05 202.65 25.29 124.51 0 61.96 66.67"/>
+        </svg>
+        <span id="name">Магазин</span>
+      </a>
+      <nav id="links" aria-label="Витрина"></nav>
+      <a href="#account">Мои заказы</a>
+      <a href="#cart" class="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M2 3h3l3 13h11l3-9H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/>
+        </svg>
+        Корзина <span id="count" aria-live="polite">0</span>
+      </a>
+    </div>
+  </header>
+  <div class="wrap" role="status" id="changes" hidden>Заказы изменились. <a href="#orders">Открыть заказы</a> или нажмите «Обновить».</div>
+  <div class="wrap" id="error" role="alert" hidden></div>
+  <main class="wrap" tabindex="-1">Загружаем магазин…</main>
+  <footer class="wrap bar">
+    <span id="contact"></span>
+    <span>Работает на Интеграме</span>
+    <a href="#orders">Кабинет владельца</a>
+  </footer>
+  <dialog aria-labelledby="editorTitle"></dialog>
+</body>
+</html>

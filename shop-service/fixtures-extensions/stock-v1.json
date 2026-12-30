@@ -1,0 +1,10 @@
+{
+  "id": "example.last",
+  "author": "Демо-студия",
+  "version": 1,
+  "name": "Остаток на витрине",
+  "description": "Помечает последние две единицы.",
+  "kind": "stock",
+  "label": "Осталось",
+  "limit": 2
+}

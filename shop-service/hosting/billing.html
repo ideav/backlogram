@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Подписка магазина</title>
+<link rel="stylesheet" href="/hosting-billing.css"><script type="module" src="/hosting-billing.js"></script>
+</head><body><main>
+<header><h1>Подписка магазина</h1><button id="exit" hidden>Выйти</button></header>
+<p id="error" role="alert"></p>
+<form id="login">
+  <label>Ключ владельца магазина<input type="password" required autocomplete="off" name="key"></label>
+  <button>Открыть подписку</button>
+</form>
+<section id="plan" hidden>
+  <h2 id="host"></h2>
+  <p id="term"></p><p id="status" role="status"></p>
+  <button id="stop">Отключить автоплатежи</button>
+  <a id="pay" rel="noopener noreferrer" target="_blank" hidden>Перейти к оплате в ЮKassa</a>
+  <form id="order" hidden>
+    <h2>5 875 ₽ за 365 дней</h2>
+    <label id="receipt">Почта для чека<input type="email" name="email" maxlength="200"></label>
+    <label class="consent"><input type="checkbox" name="subscribe">
+      Согласен сохранить способ оплаты в ЮKassa и автоматически продлевать доступ за 5 875 ₽ каждые 365 дней.
+      Списание за сутки до окончания подписки, при задержке до 23 часов после её окончания.
+      Отключить следующие списания можно на этой странице.</label>
+    <button>Оплатить один раз</button>
+  </form>
+  <form id="lookup" hidden>
+    <label>Идентификатор платежа из ЮKassa для сверки<input name="reference" required maxlength="100"></label>
+    <button>Сверить платёж</button>
+  </form>
+  <h2>Последние платежи</h2>
+  <ul id="history"></ul>
+  <button id="refresh">Обновить</button>
+</section>
+</main></body></html>

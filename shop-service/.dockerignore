@@ -1,0 +1,9 @@
+*
+!*.mjs
+*.test.mjs
+!package*.json
+!xsd.py
+!public/
+!public/**
+!hosting/
+!hosting/**
