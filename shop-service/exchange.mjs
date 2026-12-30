@@ -129,11 +129,13 @@ async function orders(db, session, crm, commerce, version, validate, directory) 
     FROM cml_products c LEFT JOIN cml_details d USING(code) LEFT JOIN cml_details base ON base.code=d.parent
     ${dimensions ? 'LEFT JOIN cml_dimensions variantSize ON variantSize.code=c.code LEFT JOIN cml_dimensions modelSize ON modelSize.code=d.parent' : ''}
     LEFT JOIN attributes a ON a.product=c.product WHERE c.product=?`)
+  const migrated = session && db.prepare('SELECT 1 FROM migrated_orders WHERE sale=?')
   const snapshots = new Map()
   const data = []
   for (const row of db.prepare(`SELECT o.id, name, phone, address, method, items, total, createdAt, status, paid,
     a.hash FROM orders o LEFT JOIN cml_ack a ON a.id=o.id ORDER BY o.id`).iterate()) {
     const { hash, ...order } = row
+    if (migrated && migrated.get(order.id)) continue
     order.items = JSON.parse(row.items)
     const detail = commerce?.detail(order.id)
     order.delivery = detail?.shipping ?? 0

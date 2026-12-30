@@ -74,6 +74,7 @@ async function accountView() {
       <p>Войдите до оформления, чтобы сохранить заказ в кабинете.</p>
       <label>Логин<input name="login" autocomplete="username" minlength="3" maxlength="64" required></label>
       <label>Пароль от 12 символов<input type="password" name="password" minlength="12" maxlength="128" autocomplete="current-password" required></label>
+      <label>Код переноса (если выдан)<input name="activation" maxlength="48" autocomplete="off"></label>
       <button value="login">Войти</button><button value="register" class="plain">Создать кабинет</button></form>`
     socialLogin(main)
     return

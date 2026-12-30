@@ -139,6 +139,7 @@ function updateCount() {
 
 async function refresh() {
   shop = await api('shop')
+  applyTheme(shop.theme)
   document.title = shop.name
   document.querySelector('#contact').textContent = [shop.config.phone,shop.config.address,shop.config.hours].filter(Boolean).join(' · ')
   document.querySelector('#name').textContent = shop.name
@@ -597,7 +598,7 @@ document.addEventListener('click', event => {
       }
       orders = await api('orders')
       await admin('orders')
-    } else changeCart(action)
+    } else if (action.add || action.remove || action.drop || action.accept) changeCart(action)
   })
 })
 
