@@ -1,3 +1,4 @@
+import { migrate } from './migration.mjs'
 import { extensions } from './extensions.mjs'
 import { createCurrency } from './currency.mjs'
 import { createSocial } from './social.mjs'
@@ -16,7 +17,7 @@ import { dirname, join } from 'node:path'
 import { createHash, timingSafeEqual } from 'node:crypto'
 
 const assets = new Map([
-  ...['social.js','extensions.js','currency.js','setup.js','metrics.js','clients.js','ops.js','exchange.js','cms.js','commerce.js','commerce.css','cms.css'].map(file =>
+  ...['migration.js','social.js','extensions.js','currency.js','setup.js','metrics.js','clients.js','ops.js','exchange.js','cms.js','commerce.js','commerce.css','cms.css'].map(file =>
     ['/' + file, [file, file.endsWith('.js') ? 'text/javascript' : 'text/css']]),
   ['/', ['index.html', 'text/html']],
   ['/index.html', ['index.html', 'text/html']],
@@ -272,6 +273,10 @@ export function createShop({ token, staff = {}, name = 'Магазин', databas
       warehouse: /^\/api\/(products(?:\/[0-9]+)?|warehouse)$/,
     }
     check(role === 'owner' || allowed[role].test(pathname), 'Доступ ограничен ролью.', 403)
+    if (method === 'POST' && pathname === '/api/migration') {
+      const data = await body(req, 5_000_000)
+      return migrate(db, data, { check, transaction, editCatalog })
+    }
     if (pathname === '/api/extensions') return modules.api(req)
     if (pathname === '/api/setup') return settings.save(req)
     if (pathname === '/api/metrics') return metrics.admin(req)

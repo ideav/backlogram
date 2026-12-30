@@ -67,6 +67,7 @@ export default function Shop() {
               <p className="mt-2 leading-relaxed">{detail}</p>
             </div>)}
             <p className="border-l-4 border-blue-500 pl-4">{shop.limits}</p>
+            <p className="mt-4 text-blue-600 underline"><a href="/internet-magazin/perenos.html">Как перенести товары и страницы из 1С-Битрикс</a></p>
           </section>
           <section id="cta" className="min-w-0 scroll-mt-24 p-4 sm:p-8 bg-white dark:bg-slate-900 rounded-3xl shadow-xl">
             <h2 className="text-2xl font-bold">Обсудить запуск</h2>

@@ -261,8 +261,15 @@ function validateBlocks(data, check) {
   })
 }
 
-export function editPage(db, id, data, check, legacy = true) {
+// Only independent root drafts, without parents or translations. Each insert sees
+// previous slugs via SQLite. The site tree cannot change during this transaction.
+export function draftWriter(db) {
   const rows = pages(db)
+  return (title, slug, text, check) =>
+    editPage(db, 0, { title, slug, text, status: 'draft' }, check, false, rows)
+}
+
+export function editPage(db, id, data, check, legacy = true, rows = pages(db)) {
   const current = rows.find(p => p.id === id)
   if (id) check(current && (!legacy || current.site === 1), 'Страница не найдена.', 404)
   if (legacy && current) check(current.status === 'published' && !current.start && !current.end &&
