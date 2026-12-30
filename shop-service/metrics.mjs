@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from 'node:crypto'
+import { createHash, randomInt, randomUUID } from 'node:crypto'
 
 const lifetime = 30 * 60 * 1000
 const capacity = 20000
@@ -19,11 +19,10 @@ function bucket() {
 }
 
 // Only 15 one-minute buckets per fixed route group, never full URLs or client attributes.
-function monitor(now, clock) {
-  const window = new Map()
+function monitor(db, now, clock, transaction) {
   function currentMinute() {
     const minute = Math.floor(now() / 60000)
-    for (const key of window.keys()) if (key <= minute - 15 || key > minute) window.delete(key)
+    db.prepare('DELETE FROM request_latency WHERE minute <= ? OR minute > ?').run(minute - 15, minute)
     return minute
   }
   function observe(req, res) {
@@ -32,20 +31,27 @@ function monitor(now, clock) {
     function done() {
       res.off('finish', done)
       res.off('close', done)
-      const minute = currentMinute()
-      if (!window.has(minute)) window.set(minute, new Map())
-      const categories = window.get(minute)
-      if (!categories.has(category)) categories.set(category, bucket())
-      const row = categories.get(category)
+      if (!db.isOpen) return
       const elapsed = Math.max(0, clock() - start)
-      const index = bounds.findIndex(bound => elapsed <= bound)
-      row.bins[index < 0 ? bounds.length : index]++
-      row.total += elapsed
-      row.max = Math.max(row.max, elapsed)
-      row.count++
-      if (!res.writableFinished) row.aborted++
-      else if (res.statusCode >= 500) row.failed++
-      else if (res.statusCode >= 400) row.errors++
+      try {
+        transaction(db, () => {
+          const minute = currentMinute()
+          const saved = db.prepare('SELECT summary FROM request_latency WHERE minute=? AND category=?').get(minute, category)
+          const row = saved ? JSON.parse(saved.summary) : bucket()
+          const index = bounds.findIndex(bound => elapsed <= bound)
+          row.bins[index < 0 ? bounds.length : index]++
+          row.total += elapsed
+          row.max = Math.max(row.max, elapsed)
+          row.count++
+          if (!res.writableFinished) row.aborted++
+          else if (res.statusCode >= 500) row.failed++
+          else if (res.statusCode >= 400) row.errors++
+          db.prepare('INSERT OR REPLACE INTO request_latency VALUES (?,?,?)').run(minute, category, JSON.stringify(row))
+        })
+      } catch (error) {
+        // An asynchronous response event must not crash the process on a storage error.
+        console.error('Latency update failed', error.code ?? error.name)
+      }
     }
     res.once('finish', done)
     res.once('close', done)
@@ -53,14 +59,13 @@ function monitor(now, clock) {
   function report() {
     currentMinute()
     const all = new Map()
-    for (const categories of window.values()) {
-      for (const [category, part] of categories) {
-        if (!all.has(category)) all.set(category, bucket())
-        const row = all.get(category)
-        for (const k of ['count', 'total', 'errors', 'failed', 'aborted']) row[k] += part[k]
-        row.max = Math.max(row.max, part.max)
-        part.bins.forEach((n, i) => { row.bins[i] += n })
-      }
+    for (const { category, summary } of db.prepare('SELECT category,summary FROM request_latency').all()) {
+      const part = JSON.parse(summary)
+      if (!all.has(category)) all.set(category, bucket())
+      const row = all.get(category)
+      for (const k of ['count', 'total', 'errors', 'failed', 'aborted']) row[k] += part[k]
+      row.max = Math.max(row.max, part.max)
+      part.bins.forEach((n, i) => { row.bins[i] += n })
     }
     return Array.from(all, ([category, { count, total, max, errors, failed, aborted, bins }]) => {
       let rank = Math.ceil(count * 0.95)
@@ -72,7 +77,8 @@ function monitor(now, clock) {
   return { observe, report }
 }
 
-export function createMetrics(db, { body, check, transaction, now = Date.now, clock = () => performance.now(), flip = () => randomInt(2) }) {
+export function createMetrics(db, { body, check, transaction, requestScoped = false, now = Date.now, clock = () => performance.now(), flip = () => randomInt(2) }) {
+  const storage = requestScoped ? 'main' : 'temp'
   db.exec(`
     CREATE TABLE IF NOT EXISTS catalog_runs (
       id INTEGER PRIMARY KEY, started INTEGER NOT NULL, ended INTEGER,
@@ -82,46 +88,50 @@ export function createMetrics(db, { body, check, transaction, now = Date.now, cl
       CHECK(salesA <= viewsA AND salesB <= viewsB)
     ) STRICT;
     CREATE UNIQUE INDEX IF NOT EXISTS one_current_run ON catalog_runs((1)) WHERE ended IS NULL;
-    CREATE TEMP TABLE IF NOT EXISTS converted_views (seq INTEGER PRIMARY KEY) STRICT;
+    CREATE TABLE IF NOT EXISTS ${storage}.request_latency (
+      minute INTEGER NOT NULL, category TEXT NOT NULL, summary TEXT NOT NULL, PRIMARY KEY(minute,category)
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS ${storage}.catalog_views (
+      digest TEXT PRIMARY KEY, run INTEGER NOT NULL, variant TEXT NOT NULL CHECK(variant IN ('A','B')),
+      expires INTEGER NOT NULL, converted INTEGER NOT NULL DEFAULT 0
+    ) STRICT;
+    CREATE INDEX IF NOT EXISTS ${storage}.catalog_expiry ON catalog_views(expires);
   `)
   db.prepare(`INSERT INTO catalog_runs(started,titleA,titleB)
     SELECT ?, 'Каталог', '' WHERE NOT EXISTS(SELECT 1 FROM catalog_runs WHERE ended IS NULL)`).run(now())
   const active = db.prepare('SELECT * FROM catalog_runs WHERE ended IS NULL')
-  const perf = monitor(now, clock)
-  const views = new Map()
-  let sequence = 0
-  const forget = db.prepare('DELETE FROM converted_views WHERE seq=?')
-  function expire() {
-    for (const [key, entry] of views) {
-      if (entry.until > now()) break
-      views.delete(key)
-      forget.run(entry.seq)
-    }
-  }
+  const perf = monitor(db, now, clock, transaction)
+  const digest = key => createHash('sha256').update(key).digest('hex')
+  const expire = () => db.prepare('DELETE FROM catalog_views WHERE expires<=?').run(now())
   async function exposure(req) {
     check(req.method === 'POST', 'Метод недоступен.', 405)
     const { key } = await body(req, 512)
-    expire()
-    const run = active.get()
-    const previous = views.get(key)
-    if (previous?.run === run.id) return { key, title: previous.title }
-    if (views.size >= capacity) return { title: run.titleA }
-    const variant = run.titleB && flip() ? 'B' : 'A'
-    const title = run['title' + variant]
-    const next = randomUUID()
-    db.prepare(`UPDATE catalog_runs SET views${variant}=views${variant}+1 WHERE id=?`).run(run.id)
-    views.set(next, { run: run.id, variant, title, until: now() + lifetime, seq: ++sequence })
-    return { key: next, title }
+    return transaction(db, () => {
+      expire()
+      const run = active.get()
+      if (typeof key === 'string') {
+        const previous = db.prepare('SELECT variant FROM catalog_views WHERE digest=? AND run=?').get(digest(key), run.id)
+        if (previous) return { key, title: run['title' + previous.variant] }
+      }
+      if (db.prepare('SELECT count(*) n FROM catalog_views').get().n >= capacity) return { title: run.titleA }
+      const variant = run.titleB && flip() ? 'B' : 'A'
+      const next = randomUUID()
+      db.prepare(`UPDATE catalog_runs SET views${variant}=views${variant}+1 WHERE id=?`).run(run.id)
+      db.prepare('INSERT INTO catalog_views(digest,run,variant,expires) VALUES (?,?,?,?)')
+        .run(digest(next), run.id, variant, now() + lifetime)
+      return { key: next, title: run['title' + variant] }
+    })
   }
 
-  // Called only for a new order, inside checkout's transaction. A rollback also
-  // rolls back the anonymous claim, so a subsequent valid order can still count.
+  // Checkout's transaction also rolls back the anonymous claim if the order fails.
   function convert(key) {
-    const entry = views.get(key)
-    if (!entry || entry.until <= now() || entry.run !== active.get().id) return
-    if (!db.prepare('INSERT OR IGNORE INTO converted_views VALUES (?)').run(entry.seq).changes) return
+    if (typeof key !== 'string') return
+    const run = active.get()
+    const entry = db.prepare(`UPDATE catalog_views SET converted=1
+      WHERE digest=? AND run=? AND expires>? AND converted=0 RETURNING variant`).get(digest(key), run.id, now())
+    if (!entry) return
     const col = 'sales' + entry.variant
-    db.prepare(`UPDATE catalog_runs SET ${col}=${col}+1 WHERE id=?`).run(entry.run)
+    db.prepare(`UPDATE catalog_runs SET ${col}=${col}+1 WHERE id=?`).run(run.id)
   }
 
   function report() {
@@ -148,9 +158,8 @@ export function createMetrics(db, { body, check, transaction, now = Date.now, cl
       const time = now()
       db.prepare('UPDATE catalog_runs SET ended=? WHERE id=?').run(time, run.id)
       db.prepare('INSERT INTO catalog_runs(started,titleA,titleB) VALUES (?,?,?)').run(time, titleA, titleB)
-      db.exec('DELETE FROM converted_views')
+      db.exec('DELETE FROM catalog_views')
     })
-    views.clear()
     return report()
   }
   return { admin, exposure, convert, observe: perf.observe }

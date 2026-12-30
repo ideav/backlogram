@@ -24,7 +24,7 @@ function exchangePanel(token) {
     Используйте отдельный ключ SHOP_CRM_TOKEN в заголовке Authorization по схеме Bearer.</p>
     <h3>Синхронизация с 1С</h3>
     <p>Адрес обмена <code></code>. Логин <b>1c</b>. Пароль задаёт администратор в SHOP_1C_TOKEN.
-    Выберите CommerceML 2, UTF-8, одну цену в рублях и один склад. Перед первой загрузкой сделайте резервную копию.</p>
+    Принимаются XML и ZIP с данными CommerceML 2 и 3 в UTF-8 или Windows-1251. Если цен несколько, укажите Ид типа цены в SHOP_1C_PRICE_TYPE. Для выбора склада задайте SHOP_1C_WAREHOUSE. Перед первой загрузкой сделайте резервную копию.</p>
     <h3>Товары для Яндекс Маркета</h3>
     <p>После настройки SHOP_URL доступен <a href="/market.yml" target="_blank" rel="noopener">публичный каталог YML</a>.</p>`
   panel.querySelector('code').textContent = location.origin + '/1c_exchange.php'

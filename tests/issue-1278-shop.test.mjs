@@ -5,11 +5,12 @@ import { once } from 'node:events'
 import { createShop } from '../shop-service/server.mjs'
 import { shop } from '../src/data/shop.mjs'
 
-test('#1278 магазин доступен со страницы услуг, карты сайта и роутера', () => {
+test('#1278 магазин доступен со страницы услуг, карты сайта и статического лендинга', () => {
   const path = '/internet-magazin.html'
-  for (const file of ['src/pages/Services.tsx', 'scripts/prerender-uslugi.mjs', 'public/sitemap.xml', 'src/router.tsx']) {
+  for (const file of ['src/pages/Services.tsx', 'scripts/prerender-uslugi.mjs', 'public/sitemap.xml']) {
     assert.ok(readFileSync(new URL('../' + file, import.meta.url), 'utf8').includes(path.slice(1)))
   }
+  assert.match(readFileSync(new URL('../public/internet-magazin.html', import.meta.url),'utf8'),/demo-shop/)
   assert.equal(shop.price, '5 875 ₽ в год')
   assert.match(shop.limits, /ЮKassa.*1С.*проверка/)
 })

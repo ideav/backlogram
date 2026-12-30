@@ -1,0 +1,13 @@
+.ext-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.ext-list article, .ext-list label, .ext-list select { min-width: 0 }
+.ext-list summary { color: var(--accent); cursor: pointer }
+.ext-list details > * + * { margin-top: 10px }
+#workspace section:has(#ext-file) { margin-block: 20px }
+#workspace .bar:has(#ext-search) > label { flex: 1 1 240px; min-width: 0 }
+label.ext-filter { display: flex; gap: 10px; align-items: center }
+.ext-filter input { width: auto }

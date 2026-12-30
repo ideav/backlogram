@@ -3,14 +3,14 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 const digest = text => createHash('sha256').update(text).digest('hex')
 
 // The caller owns the transaction for the entire transfer, including dry runs.
-export function initHistory(db, { check, transaction, body }) {
+export function initHistory(db, { check, transaction, body, requestScoped = false }) {
   db.exec('CREATE TABLE IF NOT EXISTS migrated_buyers (' +
     'external TEXT PRIMARY KEY, buyer INTEGER UNIQUE NOT NULL REFERENCES buyers(id),' +
     'name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, activated INTEGER DEFAULT 0 NOT NULL) STRICT;' +
     'CREATE TABLE IF NOT EXISTS migrated_orders (' +
     'external TEXT PRIMARY KEY, sale INTEGER UNIQUE NOT NULL REFERENCES orders(id),' +
     'email TEXT NOT NULL, sourceHash TEXT NOT NULL) STRICT;' +
-    'CREATE TEMP TABLE IF NOT EXISTS buyer_invites (buyer INTEGER PRIMARY KEY, hash TEXT UNIQUE NOT NULL, expires INTEGER NOT NULL) STRICT;')
+    `CREATE TABLE IF NOT EXISTS ${requestScoped ? 'main' : 'temp'}.buyer_invites` + ' (buyer INTEGER PRIMARY KEY, hash TEXT UNIQUE NOT NULL, expires INTEGER NOT NULL) STRICT;')
 
   function text(value, max = 200) {
     check(typeof value === 'string' && value.length <= max && !value.includes('\0'), 'Проверьте текстовые поля заказа или покупателя.')

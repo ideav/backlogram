@@ -21,7 +21,26 @@ function setupView(target) {
     <h2>4. Проверьте магазин</h2>
     <p>Проверьте карточки и корзину до начала продаж. Оформление создаёт настоящий заказ.</p>
     ${link('catalog','Открыть каталог')}
+    <h2>Кеш витрины</h2>
+    <p id="cache-info" role="status"></p>
+    <button type="button" id="cache-clear">Очистить кеш</button>
   </section></div>`
+  const output = target.querySelector('#cache-info')
+  const clear = target.querySelector('#cache-clear')
+  async function update(method) {
+    clear.disabled = true
+    try {
+      const c = await api('cache',method)
+      output.textContent = c.enabled
+        ? `Страниц в памяти · ${c.entries}. Выдано из кеша · ${c.hits}. Собрано заново · ${c.misses}.`
+        : 'Кеш отключён'
+      clear.disabled = !c.enabled
+    } catch (error) {
+      output.textContent = error.message
+    }
+  }
+  clear.onclick = event => { event.stopPropagation(); update('POST') }
+  update('GET')
 }
 
 let watching
@@ -43,6 +62,7 @@ function watchOrders() {
         alert.hidden = false
       }
       revision = result.revision
+      if (result.pollAfter) await new Promise(done => setTimeout(done,result.pollAfter))
     }
   })().catch(() => {}).finally(() => { if (watching === controller) watching = undefined })
 }

@@ -1,5 +1,5 @@
 // Store configuration is public. Secrets and credentials are never stored in this table.
-export function setup(db,{body,check}) {
+export function setup(db,{body,check,requestScoped}) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS storefront_config(
       id INTEGER PRIMARY KEY CHECK(id=1), version INTEGER NOT NULL, config TEXT NOT NULL
@@ -38,13 +38,14 @@ export function setup(db,{body,check}) {
   function poll(req, previous) {
     check(req.method === 'GET','Метод недоступен.',405)
     const now = revision()
+    if (requestScoped) return {revision:now,pollAfter:5000}
     if (String(now) !== previous) return {revision:now}
     check(waiting.size < 200,'Слишком много подключений.',429)
     return new Promise(resolve => {
       const finish = () => {
         clearTimeout(timeout)
         req.socket.off('close',finish)
-        waiting.delete(finish)
+        if (!waiting.delete(finish)) return
         resolve({revision:revision()})
       }
       const timeout = setTimeout(finish,20000)
@@ -59,5 +60,6 @@ export function setup(db,{body,check}) {
       if (waiting.size && before !== revision()) for (const finish of waiting) finish()
     })
   }
-  return {config,save,poll,observe}
+  const close = () => { for (const finish of waiting) finish() }
+  return {config,save,poll,observe,close}
 }

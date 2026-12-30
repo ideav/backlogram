@@ -168,7 +168,9 @@ export async function runBackup(action, env = process.env, send = fetch) {
       try {
         const exists = copy.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?")
         copy.exec('PRAGMA journal_mode=DELETE; BEGIN IMMEDIATE')
-        if (exists.get('sessions')) copy.exec('DELETE FROM sessions')
+        for (const table of ['sessions','buyer_invites','cml_chunks','cml_sessions','oidc_pending','login_slots','bitrix_pending']) {
+          if (exists.get(table)) copy.exec('DELETE FROM '+table)
+        }
         if (exists.get('mail_queue')) copy.exec("UPDATE mail_queue SET state='review' WHERE state IN ('queued','sending')")
         copy.exec('COMMIT')
       } finally { copy.close() }

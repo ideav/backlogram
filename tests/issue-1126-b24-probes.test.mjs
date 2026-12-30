@@ -6,10 +6,11 @@ import { B24_PREFIX } from '../scripts/direct-probes.mjs'
 import { isProbe } from '../scripts/direct-probes-launch.mjs'
 
 const MATRIX = JSON.parse(readFileSync(new URL('../docs/marketing/direct-probes-b24.json', import.meta.url), 'utf8'))
-const adTexts = Object.values(MATRIX.kits).flatMap(k => Object.values(k.ads).flat()).map(a => `${a.Title} ${a.Title2} ${a.Text}`)
+const adTexts = Object.values(MATRIX.kits).flatMap(k => Object.values(k.ads ?? {}).flat()).map(a => `${a.Title} ${a.Title2} ${a.Text}`)
 
 test('зонды Б24: у каждого набора тексты для обеих посадок и ключи', () => {
   for (const [name, kit] of Object.entries(MATRIX.kits)) {
+    if (kit.landings) continue // наборы-находки (ротация #1153) — фразы даёт harvest, тексты берутся у своей посадки
     assert.ok(kit.keywords.length >= 8, name)
     for (const l of Object.keys(MATRIX.landings)) assert.ok(kit.ads[l]?.length >= 2, `${name}/${l}`)
   }

@@ -1,7 +1,10 @@
+import { resolve } from 'node:path'
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
+import { ensure, ExchangeError, limit, filename, jpeg, unpack, completeZip } from './cml-zip.mjs'
+import { validator, dimensions31 } from './xsd-host.mjs'
+import { decodeXml, parseXml, initializeCatalog, catalog, statuses } from './cml.mjs'
 
 const declaration = '<?xml version="1.0" encoding="UTF-8"?>\n'
-const limit = 1024 * 1024
 const cookie = 'SHOP1C'
 const digest = value => createHash('sha256').update(value).digest('hex')
 const money = cents => (cents / 100).toFixed(2)
@@ -13,16 +16,34 @@ function xml(value) {
 }
 
 function yml(db, name, origin) {
+  const media = db.prepare('SELECT id FROM photos WHERE product=? ORDER BY id')
+  const attributes = db.prepare(`SELECT d.parent, a.specs,
+      COALESCE(d.article, base.article) AS vendorCode
+    FROM cml_products c LEFT JOIN cml_details d USING(code)
+    LEFT JOIN cml_details base ON base.code=d.parent
+    LEFT JOIN attributes a ON a.product=c.product WHERE c.product=?`)
+  const groups = new Map()
   const products = db.prepare(`SELECT id, name, category, price, description, stock, photo IS NOT NULL AS image
     FROM products WHERE active=1 ORDER BY id`).all()
   const categories = new Map()
   const offers = products.map(p => {
     const category = p.category || 'Товары'
     if (!categories.has(category)) categories.set(category, categories.size + 1)
-    return `<offer id="${p.id}" available="${p.stock > 0}">
+    const meta = attributes.get(p.id)
+    if (meta?.parent && !groups.has(meta.parent)) groups.set(meta.parent, p.id)
+    const group = meta?.parent ? ' group_id="' + groups.get(meta.parent) + '"' : ''
+    const params = (meta?.specs || '').split('\n').map(line => {
+      const index = line.indexOf(': ')
+      if (index < 1 || line.startsWith('Артикул: ')) return ''
+      return `<param name="${xml(line.slice(0,index))}">${xml(line.slice(index + 2))}</param>`
+    })
+    return `<offer id="${p.id}"${group} available="${p.stock > 0}">
 <name>${xml(p.name)}</name><url>${origin}/product/${p.id}</url>
 <price>${money(p.price)}</price><currencyId>RUB</currencyId><categoryId>${categories.get(category)}</categoryId>
 ${p.image ? `<picture>${origin}/photo/${p.id}.jpg</picture>` : ''}
+${media.all(p.id).map(photo => `<picture>${origin}/gallery/${photo.id}.jpg</picture>`).join('')}
+${meta?.vendorCode ? `<vendorCode>${xml(meta.vendorCode)}</vendorCode>` : ''}
+${params.join('')}
 <description>${xml(p.description)}</description></offer>`
   })
   return declaration + `<yml_catalog date="${new Date().toISOString().slice(0, 19)}+00:00"><shop>
@@ -36,27 +57,60 @@ function property(key, value) {
   return `<ЗначениеРеквизита><Наименование>${key}</Наименование><Значение>${xml(value)}</Значение></ЗначениеРеквизита>`
 }
 
-function documentXml(o, external) {
+// The 1C exchange plan's XSD is stricter than the historical XML feed.
+// Контрагент is a single xs:choice, so contacts go into document properties.
+function planDocument(o, external, dimensions) {
+  const date = o.createdAt.slice(0,10)
+  const lines = [...o.items]
+  if (o.delivery) lines.push({ name:'Доставка заказа', price:o.delivery, quantity:1 })
+  return `<Документ>
+<Ид>${o.id}</Ид><Номер>${o.id}</Номер><Номер1С/><Дата>${date}</Дата><Дата1С>${date}</Дата1С>
+<Время>${o.createdAt.slice(11,19)}</Время><ХозОперация>Заказ товара</ХозОперация>
+<Контрагенты><Контрагент><Наименование>${xml(o.name)}</Наименование></Контрагент></Контрагенты>
+<Валюта>RUB</Валюта><Курс>1</Курс><Сумма>${money(o.total)}</Сумма><Основание/><Роль>Продавец</Роль>
+${o.discount ? `<Скидки><Скидка><Наименование>Скидка</Наименование><Сумма>${money(o.discount)}</Сумма><УчтеноВСумме>true</УчтеноВСумме></Скидка></Скидки>` : ''}
+<ЗначенияРеквизитов>${property('Статус заказа',o.status)}${property('Заказ оплачен',o.paid)}
+${property('Отменен',o.status==='cancelled')}${property('Способ доставки',o.method)}
+${property('Телефон',o.phone)}${o.address ? property('Адрес доставки',o.address) : ''}</ЗначенияРеквизитов>
+<Товары>${lines.map(line=>{
+    const type = line.id ? 'Товар' : 'Услуга'
+    const item = line.id && external.get(line.id)
+    const [group,width,length,height] = item?.measures ? JSON.parse(item.measures) : ['',0,0,0]
+    const code = line.id ? item?.code ?? 'shop-'+line.id : 'ORDER_DELIVERY'
+    return `<Товар><Ид>${xml(code)}</Ид>${item?.article ? '<Артикул>'+xml(item.article)+'</Артикул>' : ''}
+<Наименование>${xml(line.name)}</Наименование><БазоваяЕдиница>796</БазоваяЕдиница>
+<ЗначенияРеквизитов>${property('ВидНоменклатуры',type)}${property('ТипНоменклатуры',type)}</ЗначенияРеквизитов>
+${dimensions ? `<КодГруппыТоваров>${xml(group)}</КодГруппыТоваров><Ширина>${xml(width)}</Ширина><Длина>${xml(length)}</Длина><Высота>${xml(height)}</Высота>` : ''}
+<Количество>${line.quantity}</Количество><Цена>${money(line.price)}</Цена><Сумма>${money(line.price*line.quantity)}</Сумма></Товар>`
+  }).join('')}</Товары></Документ>`
+}
+
+function documentXml(o, external, version) {
+  const v3 = version === '3.1'
+  const standard = version === '2.10'
+  const customer = '<Роль>Покупатель</Роль>'
   const lines = [...o.items]
   if (o.delivery) lines.push({ name: 'Доставка заказа', price: o.delivery, quantity: 1 })
   return `<Документ>
-<Ид>${o.id}</Ид><Номер>${o.id}</Номер><Дата>${o.createdAt.slice(0, 10)}</Дата>
+<Ид>${o.id}</Ид>${v3 ? '<ИдСайта>' + o.id + '</ИдСайта>' : ''}<Номер>${o.id}</Номер><Дата>${o.createdAt.slice(0, 10)}</Дата>
 <ХозОперация>Заказ товара</ХозОперация><Роль>Продавец</Роль><Валюта>RUB</Валюта><Курс>1</Курс>
 <Сумма>${money(o.total)}</Сумма>
-<Контрагенты><Контрагент><Ид>buyer-${o.id}</Ид><Наименование>${xml(o.name)}</Наименование><Роль>Покупатель</Роль>
+<Контрагенты><Контрагент><Ид>buyer-${o.id}</Ид><Наименование>${xml(o.name)}</Наименование>${standard ? '' : customer}
 <ПолноеНаименование>${xml(o.name)}</ПолноеНаименование>
 ${o.address ? `<АдресРегистрации><Представление>${xml(o.address)}</Представление></АдресРегистрации>` : ''}
 <Контакты><Контакт><Тип>Телефон рабочий</Тип><Значение>${xml(o.phone)}</Значение></Контакт></Контакты>
-</Контрагент></Контрагенты><Время>${o.createdAt.slice(11, 19)}</Время>
+${standard ? customer : ''}</Контрагент></Контрагенты><Время>${o.createdAt.slice(11, 19)}</Время>
 ${o.discount ? `<Скидки><Скидка><Наименование>Скидка</Наименование><Сумма>${money(o.discount)}</Сумма><УчтеноВСумме>true</УчтеноВСумме></Скидка></Скидки>` : ''}
 <Товары>${lines.map(line => {
     const type = line.id ? 'Товар' : 'Услуга'
-    const id = line.id ? external.get(line.id)?.code ?? 'shop-' + line.id : 'ORDER_DELIVERY'
-    return `<Товар><Ид>${xml(id)}</Ид><Наименование>${xml(line.name)}</Наименование>
-<БазоваяЕдиница Код="796" НаименованиеПолное="Штука" МеждународноеСокращение="PCE">шт</БазоваяЕдиница>
+    const item = line.id && external.get(line.id)
+    const id = line.id ? item?.code ?? 'shop-' + line.id : 'ORDER_DELIVERY'
+    const fields = `<ЗначенияРеквизитов>${property('ВидНоменклатуры', type)}${property('ТипНоменклатуры', type)}</ЗначенияРеквизитов>`
+    return `<Товар><Ид>${xml(id)}</Ид>${item?.article ? '<Артикул>' + xml(item.article) + '</Артикул>' : ''}<Наименование>${xml(line.name)}</Наименование>
+<БазоваяЕдиница Код="796" НаименованиеПолное="Штука" МеждународноеСокращение="PCE">шт</БазоваяЕдиница>${standard ? fields : ''}
 <ЦенаЗаЕдиницу>${money(line.price)}</ЦенаЗаЕдиницу><Количество>${line.quantity}</Количество>
 <Сумма>${money(line.price * line.quantity)}</Сумма>
-<ЗначенияРеквизитов>${property('ВидНоменклатуры', type)}${property('ТипНоменклатуры', type)}</ЗначенияРеквизитов></Товар>`
+${standard ? '' : fields}</Товар>`
   }).join('')}</Товары>
 <ЗначенияРеквизитов>${property('Статус заказа', o.status)}${property('Заказ оплачен', o.paid)}
 ${property('Отменен', o.status === 'cancelled')}${property('Способ доставки', o.method)}</ЗначенияРеквизитов>
@@ -64,9 +118,18 @@ ${property('Отменен', o.status === 'cancelled')}${property('Способ 
 }
 
 // Acknowledge only the exact snapshots sent by this session, even if an order changed in flight.
-function orders(db, session, crm, commerce) {
+async function orders(db, session, crm, commerce, version, validate, directory) {
+  if (session) session.pending = undefined
+  ensure(crm || ['2.03','2.10','3.1'].includes(version), 'Выберите версию 2.03, 2.10 или 3.1.')
+  const v3 = version === '3.1'
+  const strict = !crm && v3 && directory != null
+  const dimensions = strict && dimensions31(directory)
+  const external = db.prepare(`SELECT c.code, d.parent, COALESCE(d.article,base.article) AS article, a.specs
+    ${dimensions ? ',COALESCE(variantSize.values_json,modelSize.values_json) AS measures' : ''}
+    FROM cml_products c LEFT JOIN cml_details d USING(code) LEFT JOIN cml_details base ON base.code=d.parent
+    ${dimensions ? 'LEFT JOIN cml_dimensions variantSize ON variantSize.code=c.code LEFT JOIN cml_dimensions modelSize ON modelSize.code=d.parent' : ''}
+    LEFT JOIN attributes a ON a.product=c.product WHERE c.product=?`)
   const migrated = session && db.prepare('SELECT 1 FROM migrated_orders WHERE sale=?')
-  const external = db.prepare('SELECT code FROM cml_products WHERE product=?')
   const snapshots = new Map()
   const data = []
   for (const row of db.prepare(`SELECT o.id, name, phone, address, method, items, total, createdAt, status, paid,
@@ -79,167 +142,26 @@ function orders(db, session, crm, commerce) {
     order.discount = detail?.discount ?? 0
     order.paid = Boolean(row.paid)
     if (crm) {
+      order.items = order.items.map(line => ({
+        ...line, ...external.get(line.id), amount: line.price * line.quantity, discount: detail?.byProduct?.[line.id] ?? 0,
+      }))
       data.push(order)
       continue
     }
-    const document = documentXml(order, external)
+    const body = strict ? planDocument(order,external,dimensions) : documentXml(order, external, version)
+    const document = v3 ? '<Контейнер>' + body + '</Контейнер>' : body
     const signature = digest(document)
     if (session && hash === signature) continue
     data.push(document)
     snapshots.set(row.id, signature)
   }
   if (crm) return JSON.stringify({ currency: 'RUB', amounts: 'kopecks', orders: data })
-  if (session) session.pending = snapshots
-  return declaration + `<КоммерческаяИнформация ВерсияСхемы="2.03" ДатаФормирования="${new Date().toISOString().slice(0, 19)}">
+  const ns = version === '2.03' ? '' : ' xmlns="urn:1C.ru:commerceml_' + version[0] + '"'
+  const dataXml = declaration + `<КоммерческаяИнформация${ns} ВерсияСхемы="${version}" ДатаФормирования="${new Date().toISOString().slice(0, 19)}">
 ${data.join('\n')}</КоммерческаяИнформация>`
-}
-
-class ExchangeError extends Error {}
-function ensure(valid, message = 'Проверьте формат CommerceML.') {
-  if (!valid) throw new ExchangeError(message)
-}
-
-// Keep XML names out of object keys. Reject DTDs, unbounded depth and ambiguous scalar fields.
-function parseXml(SaxesParser, bytes) {
-  const parser = new SaxesParser({ xmlns: true })
-  const stack = []
-  let root
-  let nodes = 0
-  parser.on('doctype', () => ensure(false))
-  parser.on('opentag', tag => {
-    ensure(++nodes <= 100000 && stack.length < 40)
-    const node = { key: tag.local, text: '', children: [], status: tag.attributes.Статус?.value }
-    if (stack.length) stack.at(-1).children.push(node)
-    else root = node
-    stack.push(node)
-  })
-  function addText(text) {
-    if (stack.length) stack.at(-1).text += text
-  }
-  parser.on('text', addText)
-  parser.on('cdata', addText)
-  parser.on('closetag', () => stack.pop())
-  parser.write(new TextDecoder('utf-8', { fatal: true }).decode(bytes)).close()
-  ensure(root?.key === 'КоммерческаяИнформация')
-  return root
-}
-
-const list = (node, key) => node?.children.filter(n => n.key === key) ?? []
-function one(node, key) {
-  const matches = list(node, key)
-  ensure(matches.length <= 1)
-  return matches[0]
-}
-function field(node, key, max = 128, required = true) {
-  const element = one(node, key)
-  const value = element?.text.trim() ?? ''
-  ensure(!element?.children.length && value.length <= max && (value || !required), 'Проверьте поле «' + key + '».')
-  return value
-}
-
-function number(value, scale, max) {
-  ensure(/^\d{1,10}(?:[.,]\d{1,8})?$/.test(value))
-  const [whole, fraction = ''] = value.split(/[.,]/)
-  ensure(!/[1-9]/.test(fraction.slice(scale)), 'Недопустимая точность цены или остатка.')
-  const amount = Number(whole + fraction.padEnd(scale, '0').slice(0, scale))
-  ensure(amount <= max)
-  return amount
-}
-
-function catalog(db, root) {
-  const groups = new Map()
-  function readGroups(node) {
-    for (const group of list(one(node, 'Группы'), 'Группа')) {
-      groups.set(field(group, 'Ид'), field(group, 'Наименование', 80))
-      readGroups(group)
-    }
-  }
-  readGroups(one(root, 'Классификатор'))
-  const products = list(one(one(root, 'Каталог'), 'Товары'), 'Товар')
-  const offers = list(one(one(root, 'ПакетПредложений'), 'Предложения'), 'Предложение')
-  ensure(products.length || offers.length, 'В файле нет товаров и предложений.')
-  const save = db.prepare(`INSERT INTO cml_products(code, name, description, category) VALUES(?,?,?,?)
-    ON CONFLICT(code) DO UPDATE SET name=excluded.name, description=excluded.description, category=excluded.category`)
-  const lookup = db.prepare('SELECT * FROM cml_products WHERE code=?')
-  const seen = new Set()
-  for (const row of products) {
-    const code = field(row, 'Ид')
-    ensure(!seen.has(code))
-    seen.add(code)
-    if (row.status === 'Удален' || field(row, 'ПометкаУдаления', 10, false) === 'true') {
-      db.prepare('UPDATE products SET active=0, version=version+1 WHERE id=?').run(lookup.get(code)?.product ?? null)
-      db.prepare('UPDATE cml_products SET removed=1 WHERE code=?').run(code)
-      continue
-    }
-    const group = field(one(row, 'Группы'), 'Ид', 128, false)
-    const name = field(row, 'Наименование', 120)
-    const description = field(row, 'Описание', 4000, false)
-    const category = groups.get(group) ?? lookup.get(code)?.category ?? ''
-    save.run(code, name, description, category)
-    db.prepare('UPDATE cml_products SET removed=2 WHERE code=? AND removed=1').run(code)
-    db.prepare(`UPDATE products SET name=?, description=?, category=?, version=version+1
-      WHERE id=? AND (name<>? OR description<>? OR category<>?)`)
-      .run(name, description, category, lookup.get(code).product, name, description, category)
-  }
-  seen.clear()
-  for (const offer of offers) {
-    const code = field(offer, 'Ид')
-    ensure(!seen.has(code))
-    seen.add(code)
-    const item = lookup.get(code)
-    ensure(item && item.removed !== 1, 'Сначала загрузите каталог с теми же идентификаторами товаров.')
-    const rate = one(one(offer, 'Цены'), 'Цена')
-    const count = field(offer, 'Количество', 24, false)
-    ensure(rate || count)
-    if (rate) ensure(['RUB', 'RUR', 'руб', 'руб.', '643'].includes(field(rate, 'Валюта')), 'Цена должна быть в рублях.')
-    const price = rate ? number(field(rate, 'ЦенаЗаЕдиницу'), 2, 1_000_000_000) : null
-    const stock = count ? number(count, 0, 1_000_000) : null
-    ensure(price !== 0, 'Укажите положительную цену.')
-    if (item.product) {
-      // An unchanged ERP balance must not undo a sale or cancellation since the previous snapshot.
-      const nextStock = stock === item.lastStock ? null : stock
-      const nextPrice = price === item.lastPrice ? null : price
-      if (nextStock === null && nextPrice === null && item.removed !== 2) continue
-      db.prepare(`UPDATE products SET price=COALESCE(?, price), stock=COALESCE(?, stock),
-        version=version+1, active=CASE WHEN ? THEN 1 ELSE active END WHERE id=?`)
-        .run(nextPrice, nextStock, Number(item.removed === 2), item.product)
-    } else {
-      ensure(price, 'Для нового товара нужна цена.')
-      const result = db.prepare('INSERT INTO products(name, description, category, price, stock) VALUES (?,?,?,?,?)')
-        .run(item.name, item.description, item.category, price, stock ?? 0)
-      db.prepare('UPDATE cml_products SET product=? WHERE code=?').run(result.lastInsertRowid, code)
-    }
-    db.prepare(`UPDATE cml_products SET removed=0, lastStock=COALESCE(?,lastStock),
-      lastPrice=COALESCE(?,lastPrice) WHERE code=?`).run(stock, price, code)
-  }
-}
-
-function statuses(db, root, updateOrder) {
-  const documents = list(root, 'Документ')
-  ensure(documents.length)
-  for (const doc of documents) {
-    const id = field(doc, 'Ид')
-    ensure(/^[1-9]\d{0,14}$/.test(id))
-    ensure(!db.prepare('SELECT 1 FROM migrated_orders WHERE sale=?').get(Number(id)),
-      'Статусы перенесённых заказов ведите в магазине.')
-    const props = new Map()
-    for (const fieldNode of list(one(doc, 'ЗначенияРеквизитов'), 'ЗначениеРеквизита')) {
-      const key = field(fieldNode, 'Наименование')
-      ensure(!props.has(key))
-      props.set(key, field(fieldNode, 'Значение', 500, false))
-    }
-    const patch = {}
-    if (props.has('Статус заказа')) patch.status = props.get('Статус заказа')
-    if (props.has('Заказ оплачен')) {
-      ensure(['true', 'false'].includes(props.get('Заказ оплачен')))
-      patch.paid = props.get('Заказ оплачен') === 'true'
-    }
-    if (props.get('Дата оплаты') || props.get('Номер оплаты')) patch.paid = true
-    if (props.get('Дата отгрузки') || props.get('Номер отгрузки')) patch.status = 'completed'
-    if (props.get('Отменен') === 'true' || field(doc, 'ПометкаУдаления', 10, false) === 'true') patch.status = 'cancelled'
-    ensure(Object.keys(patch).length, 'Не распознаны реквизиты заказа.')
-    updateOrder(db, Number(id), patch)
-  }
+  await validate([{data:dataXml}])
+  if (session) session.pending = JSON.stringify([...snapshots])
+  return dataXml
 }
 
 function authorized(req, expected) {
@@ -250,14 +172,17 @@ function authorized(req, expected) {
 const stages = { new: 'NEW', processing: 'PREPARATION', completed: 'WON', cancelled: 'LOSE' }
 const safeLabel = value => value.replace(/[<>\[\]\x00-\x1f]/g, ' ').trim()
 
-function bitrixRows(order, detail) {
+function bitrixRows(db, order, detail) {
   const rows = []
   let remaining = detail?.discount ?? 0
   function add(name, cents, quantity) {
     if (quantity) rows.push({ productName: safeLabel(name), price: cents / 100, quantity, sort: (rows.length + 1) * 10 })
   }
+  const sku = db.prepare('SELECT code FROM cml_products WHERE product=?')
   for (const line of JSON.parse(order.items)) {
-    const { name, price, quantity } = line
+    const { price, quantity } = line
+    const code = sku.get(line.id)?.code
+    const name = code ? line.name + ' · ' + code : line.name
     const discount = detail?.byProduct ? detail.byProduct[line.id] ?? 0 : Math.min(remaining, price * quantity)
     remaining -= discount
     const unit = price - Math.floor(discount / quantity)
@@ -271,14 +196,16 @@ function bitrixRows(order, detail) {
   return rows
 }
 
-function bitrix(db, commerce, transaction, updateOrder) {
-  const { SHOP_BITRIX24_WEBHOOK: hook, SHOP_BITRIX24_SOURCE: source } = process.env
+function bitrix(db, commerce, transaction, updateOrder, env, table) {
+  const { SHOP_BITRIX24_WEBHOOK: hook, SHOP_BITRIX24_SOURCE: source } = env
   if (!hook) return null
   if (!/^https:\/\/[a-z0-9-]+\.bitrix24\.(?:ru|com|kz|by|eu)\/rest\/[1-9]\d*\/[A-Za-z0-9_-]{8,128}\/$/.test(hook) ||
       !/^[A-Za-z0-9_-]{1,64}$/.test(source ?? '')) throw new Error('Проверьте SHOP_BITRIX24_WEBHOOK и SHOP_BITRIX24_SOURCE.')
   const portal = new URL(hook).hostname
   const scope = portal + '/' + source
-  const pending = new Set()
+  db.exec(`CREATE ${table} IF NOT EXISTS bitrix_pending (
+    scope TEXT NOT NULL, id INTEGER NOT NULL, expires INTEGER NOT NULL, PRIMARY KEY(scope,id)
+  ) STRICT`)
   db.exec(`CREATE TABLE IF NOT EXISTS bitrix_links (
     scope TEXT NOT NULL, kind INTEGER NOT NULL, external TEXT NOT NULL, remote INTEGER,
     PRIMARY KEY(scope,kind,external)
@@ -332,8 +259,12 @@ function bitrix(db, commerce, transaction, updateOrder) {
   }
 
   async function sync(id, action) {
-    ensure(!pending.has(id), 'Обмен по этому заказу уже выполняется.')
-    pending.add(id)
+    const expires = Date.now() + 300000
+    transaction(db, () => {
+      db.prepare('DELETE FROM bitrix_pending WHERE expires<=?').run(Date.now())
+      ensure(db.prepare('INSERT OR IGNORE INTO bitrix_pending VALUES(?,?,?)').run(scope, id, expires).changes,
+        'Обмен по этому заказу уже выполняется.')
+    })
     try {
       const read = db.prepare('SELECT id,name,phone,address,method,total,status,paid,items FROM orders WHERE id=?')
       const order = read.get(id)
@@ -350,7 +281,7 @@ function bitrix(db, commerce, transaction, updateOrder) {
         })
         return { deal: deal.id, status }
       }
-      const productRows = bitrixRows(order, commerce.detail(id))
+      const productRows = bitrixRows(db, order, commerce.detail(id))
       const name = safeLabel(order.name)
       const phone = order.phone.replace(/\D/g, '')
       const contact = await entity(3, 'buyer-' + digest(phone + ':' + name.toLowerCase()).slice(0, 32), {
@@ -378,14 +309,14 @@ function bitrix(db, commerce, transaction, updateOrder) {
         ? 'Сверьте адрес в магазине и комментарий сделки. Комментарий в CRM сохранён.' : undefined
       return { deal: deal.id, status: order.status, warning }
     } finally {
-      pending.delete(id)
+      db.prepare('DELETE FROM bitrix_pending WHERE scope=? AND id=? AND expires=?').run(scope, id, expires)
     }
   }
   return { portal, sync }
 }
 
 export function createExchange({ db, name, token, transaction, updateOrder, exchangeToken, baseUrl, commerce,
-  crmToken = process.env.SHOP_CRM_TOKEN }) {
+  env = process.env, requestScoped = false, cwd = process.cwd(), crmToken = env.SHOP_CRM_TOKEN }) {
   const owner = Buffer.from('Bearer ' + token)
   const origin = URL.parse(baseUrl)
   if (baseUrl && (!origin || origin.protocol !== 'https:' || origin.username || origin.password ||
@@ -406,86 +337,145 @@ export function createExchange({ db, name, token, transaction, updateOrder, exch
     ) STRICT;
     CREATE TABLE IF NOT EXISTS cml_ack (id INTEGER PRIMARY KEY REFERENCES orders(id), hash TEXT NOT NULL) STRICT;
   `)
-  const sessions = new Map()
-  const b24 = bitrix(db, commerce, transaction, updateOrder)
+  initializeCatalog(db)
+  const priceType = env.SHOP_1C_PRICE_TYPE
+  const warehouse = env.SHOP_1C_WAREHOUSE
+  const directory = env.SHOP_1C_XSD?.trim() ? resolve(cwd, env.SHOP_1C_XSD) : env.SHOP_1C_XSD
+  const validate = validator(directory)
+  const version = env.SHOP_1C_VERSION ?? (directory != null ? '2.10' : '2.03')
+  const table = requestScoped ? 'TABLE' : 'TEMP TABLE'
+  const b24 = bitrix(db, commerce, transaction, updateOrder, env, table)
+  if (exchangeToken) db.exec(`
+    CREATE ${table} IF NOT EXISTS cml_sessions (
+      id TEXT PRIMARY KEY, type TEXT NOT NULL, expires INTEGER NOT NULL, busy INTEGER DEFAULT 0, pending TEXT
+    ) STRICT;
+    CREATE ${table} IF NOT EXISTS cml_chunks (
+      session TEXT NOT NULL REFERENCES cml_sessions(id) ON DELETE CASCADE, name TEXT NOT NULL,
+      part INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY(session,name,part)
+    ) STRICT;
+  `)
+  const sessionId = sid => digest(exchangeToken + ':' + sid)
 
   async function protocol(req, res, params) {
     const type = params.get('type')
     const mode = params.get('mode')
     ensure(type === 'catalog' || type === 'sale')
     ensure(req.method === (mode === 'file' ? 'POST' : 'GET'), 'Неверный метод.')
-    for (const [id, entry] of sessions) if (Date.now() >= entry.until) sessions.delete(id)
-    const id = req.headers.cookie?.match(/(?:^|;\s*)SHOP1C=([a-f0-9]{64})(?:;|$)/)?.[1]
-    const session = sessions.get(id)
-    if (mode === 'checkauth' ? !authorized(req, basic) : !session || session.type !== type) {
+    const value = req.headers.cookie?.match(/(?:^|;\s*)SHOP1C=([a-f0-9]{64})(?:;|$)/)?.[1]
+    const id = value && sessionId(value)
+    const session = id && mode !== 'checkauth' && transaction(db, () => {
+      const current = db.prepare('SELECT pending,busy FROM cml_sessions WHERE id=? AND type=? AND expires>?')
+        .get(id, type, Date.now())
+      if (!current) return
+      ensure(!current.busy, 'Дождитесь завершения предыдущего запроса.')
+      db.prepare('UPDATE cml_sessions SET busy=1 WHERE id=?').run(id)
+      return current
+    })
+    if (mode === 'checkauth' ? !authorized(req, basic) : !session) {
       res.statusCode = 401
       res.setHeader('WWW-Authenticate', 'Basic realm="1C"')
       return 'failure\nНужна авторизация.'
     }
     if (mode === 'checkauth') {
       const sid = randomBytes(32).toString('hex')
-      if (sessions.size >= 4) sessions.delete(sessions.keys().next().value)
-      sessions.set(sid, { type, until: Date.now() + 900000, files: new Map(), size: 0 })
+      transaction(db, () => {
+        const now = Date.now()
+        db.prepare('DELETE FROM cml_sessions WHERE expires<=?').run(now)
+        db.exec('DELETE FROM cml_sessions WHERE rowid IN (SELECT rowid FROM cml_sessions ORDER BY rowid DESC LIMIT -1 OFFSET 3)')
+        db.prepare('INSERT INTO cml_sessions(id,type,expires) VALUES(?,?,?)').run(sessionId(sid), type, now + 900000)
+      })
       return 'success\n' + cookie + '\n' + sid + '\n'
     }
-    ensure(!session.busy, 'Дождитесь завершения предыдущего запроса.')
-    session.busy = true
     try {
       if (mode === 'init') {
-        session.files.clear()
-        session.size = 0
-        return 'zip=no\nfile_limit=' + limit + '\n'
+        db.prepare('DELETE FROM cml_chunks WHERE session=?').run(id)
+        session.pending = undefined
+        return 'zip=yes\nfile_limit=' + limit + '\n'
       }
       if (mode === 'query' && type === 'sale') {
         res.setHeader('Content-Type', 'application/xml; charset=utf-8')
-        return orders(db, session, false, commerce)
+        return await orders(db, session, false, commerce, params.get('version') ?? version, validate, directory)
       }
       if (mode === 'success' && type === 'sale') {
         ensure(session.pending)
         const ack = db.prepare('INSERT OR REPLACE INTO cml_ack (id, hash) VALUES (?,?)')
         transaction(db, () => {
-          for (const [order, hash] of session.pending) ack.run(order, hash)
+          for (const [order, hash] of JSON.parse(session.pending)) ack.run(order, hash)
         })
         session.pending = undefined
         return 'success'
       }
-      const filename = params.get('filename') ?? ''
-      ensure(/^[\p{L}\d_-][\p{L}\d_.-]{0,120}\.xml$/iu.test(filename), 'Ожидается имя XML-файла.')
-      const file = session.files.get(filename) ?? { chunks: [] }
+      if (type === 'catalog' && ['complete', 'success'].includes(mode)) {
+        // Missing products are not tombstones. Only an explicit deletion hides an item.
+        db.prepare('DELETE FROM cml_chunks WHERE session=?').run(id)
+        return 'success'
+      }
+      const name = filename(params.get('filename') ?? '')
+      ensure((type === 'catalog' ? /\.(xml|zip|jpe?g)$/i : /\.(xml|zip)$/i).test(name))
+      const files = new Map(db.prepare(`SELECT name, count(*) parts, sum(length(data)) bytes
+        FROM cml_chunks WHERE session=? GROUP BY name`).all(id).map(file => [file.name, file]))
       if (mode === 'file') {
-        ensure(session.files.size < 40 || session.files.has(filename))
+        const size = [...files.values()].reduce((sum, file) => sum + file.bytes, 0)
+        ensure(files.size < 256 || files.has(name))
         let length = 0
         const parts = []
         for await (const chunk of req.iterator({ destroyOnReturn: false })) {
           length += chunk.length
-          ensure(length <= limit && session.size + length <= 8 * limit, 'Превышен размер файла.')
+          ensure(length <= limit && size + length <= 8 * limit, 'Превышен размер файла.')
           parts.push(chunk)
         }
-        ensure(length && file.chunks.length < 1024)
-        file.chunks.push(Buffer.concat(parts))
-        session.size += length
-        session.files.set(filename, file)
+        const part = files.get(name)?.parts ?? 0
+        ensure(length && part < 1024)
+        db.prepare('INSERT INTO cml_chunks VALUES(?,?,?,?)').run(id, name, part, Buffer.concat(parts))
+        files.set(name, { parts: part + 1 })
         if (type === 'catalog') return 'success'
-      } else ensure(mode === 'import' && type === 'catalog' && file.chunks.length)
+      } else ensure(mode === 'import' && type === 'catalog')
 
-      const bytes = Buffer.concat(file.chunks)
-      // The sale protocol has no import call. A split document is complete at the root closing tag.
-      if (type === 'sale' && !/<\/(?:[\w.-]+:)?КоммерческаяИнформация\s*>/.test(bytes.toString())) {
-        ensure(file.chunks.at(-1).length === limit, 'Незавершённый XML.')
-        return 'success'
+      // 1С can ask to import the ZIP itself or one of its XML members.
+      const selected = files.has(name) ? name : name.replace(/\.xml$/i, '.zip')
+      ensure(files.has(selected), 'Передайте файл перед импортом.')
+      const read = db.prepare('SELECT data FROM cml_chunks WHERE session=? AND name=? ORDER BY part')
+      const chunks = path => read.all(id, path).map(row => row.data)
+      const parts = chunks(selected)
+      const bytes = Buffer.concat(parts)
+      const compressed = /\.zip$/i.test(selected) || bytes.subarray(0, 4).toString('hex') === '504b0304'
+      if (type === 'sale' && parts.at(-1).length === limit) {
+        const complete = compressed ? completeZip(bytes)
+          : /<\/(?:[\w.-]+:)?КоммерческаяИнформация\s*>\s*$/u.test(decodeXml(bytes, true))
+        if (!complete) return 'success'
       }
-      session.files.delete(filename)
-      session.size -= bytes.length
+      db.prepare('DELETE FROM cml_chunks WHERE session=? AND name=?').run(id, selected)
+      const entries = compressed ? unpack(bytes, 16 * limit) : new Map([[selected, bytes]])
+      const images = new Map()
+      for (const path of files.keys()) if (/\.jpe?g$/i.test(path)) images.set(path, Buffer.concat(chunks(path)))
+      const docs = []
+      for (const [path, data] of entries) {
+        if (/\.xml$/i.test(path)) {
+          ensure(docs.length < 64)
+          docs.push({ path, data })
+        } else {
+          ensure(type === 'catalog' && !images.has(path))
+          images.set(path, jpeg(data))
+        }
+      }
+      ensure(docs.length)
+      // A ZIP may list prices or balances before the catalog.
+      const priority = path => ['import','offers','prices','rests'].findIndex(key => path.split('/').at(-1).toLowerCase().startsWith(key))
+      if (type === 'catalog') docs.sort((a, b) => priority(a.path) - priority(b.path))
+      await validate(docs)
       const { SaxesParser } = await import('saxes')
-      const root = parseXml(SaxesParser, bytes)
-      ensure(sessions.get(id) === session && session.until > Date.now())
+      const settings = { priceType, warehouse, uploaded: new Set(), bytesLeft: 64 * limit }
       transaction(db, () => {
-        if (type === 'sale') return statuses(db, root, updateOrder)
-        catalog(db, root)
+        ensure(db.prepare('SELECT 1 FROM cml_sessions WHERE id=? AND expires>?').get(id, Date.now()))
+        for (const { path, data } of docs) {
+          const root = parseXml(SaxesParser, decodeXml(data))
+          if (type === 'sale') statuses(db, root, updateOrder)
+          else catalog(db, root, images, path.slice(0, path.lastIndexOf('/') + 1), settings)
+        }
       })
       return 'success'
     } finally {
-      session.busy = false
+      db.prepare('UPDATE cml_sessions SET busy=0, pending=? WHERE id=?').run(session.pending ?? null, id)
     }
   }
 
@@ -529,9 +519,18 @@ export function createExchange({ db, name, token, transaction, updateOrder, exch
         res.statusCode = 401
         res.end(JSON.stringify({ error: 'Нужен ключ владельца.' }))
       } else {
+        let content
+        try {
+          content = await orders(db, null, crm, commerce, searchParams.get('version') ?? version, validate, directory)
+        } catch (error) {
+          if (!(error instanceof ExchangeError)) throw error
+          res.statusCode = 422
+          res.end(JSON.stringify({error:error.message}))
+          return true
+        }
         res.setHeader('Content-Type', (crm ? 'application/json' : 'application/xml') + '; charset=utf-8')
         res.setHeader('Content-Disposition', 'attachment; filename="' + pathname.slice(5) + '"')
-        res.end(orders(db, null, crm, commerce))
+        res.end(content)
       }
     } else return false
     return true

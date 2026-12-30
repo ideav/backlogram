@@ -16,7 +16,7 @@ async function shop(t) {
   const request = async (path, data, status = 200, key = token) => {
     const res = await fetch(url + path, {
       method: data ? path === '/api/theme' ? 'PUT' : 'POST' : 'GET',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+      headers: { 'Content-Type': 'application/json', ...(path === '/' ? {} : { Authorization: 'Bearer ' + key }) },
       body: JSON.stringify(data),
     })
     assert.equal(res.status, status, path)

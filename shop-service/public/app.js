@@ -12,6 +12,40 @@ const html = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<
 const route = () => location.hash.slice(1) || location.pathname.slice(1) || 'catalog'
 const find = (list, id) => list.find(row => String(row.id) === String(id))
 let shop, password, receipt
+const ownerTools = document.querySelector('#owner-tools')
+function forgetOwner() {
+  try { sessionStorage.removeItem('shopOwner') } catch {}
+  ownerTools.hidden = true
+  const savedKey=document.querySelector('#store-key')
+  if (savedKey) savedKey.textContent = ''
+}
+try {
+  password = sessionStorage.getItem('shopOwner')
+  if (password && sessionStorage.getItem('demoSession')===password) {
+    const banner=document.querySelector('#owner-tools .bar')
+    banner.querySelector('details').remove()
+    const restart=banner.querySelector('.button')
+    restart.href='/start'
+    restart.textContent='Войти в демо заново'
+    const notice=document.createElement('span')
+    notice.textContent='Демо на час · Используйте вымышленные данные'
+    banner.append(notice)
+    ownerTools.hidden=false
+  } else if (password && sessionStorage.getItem('lkShop')) {
+    const banner=document.querySelector('#owner-tools .bar')
+    banner.querySelector('details').remove()
+    banner.querySelector('.button').textContent='Свой домен'
+    const link=document.createElement('a')
+    link.href='https://ideav.ru/my/?shop=1'
+    link.textContent='Личный кабинет'
+    banner.append(link)
+    ownerTools.hidden=false
+  } else if (password) {
+    ownerTools.hidden = false
+    document.querySelector('#store-address').textContent = location.origin + '/#orders'
+    document.querySelector('#store-key').textContent = password
+  }
+} catch {}
 let orders = []
 let cart = []
 let busy = false
@@ -58,6 +92,7 @@ async function api(path, method = 'GET', body) {
   if (response.status === 401) {
     stopWatching()
     password = ''
+    forgetOwner()
     orders = []
     modal.close()
     login()
@@ -203,8 +238,10 @@ function checkout() {
 }
 
 function login() {
+  if (sessionStorage.getItem('lkShop')) { main.innerHTML = '<a class="button" href="https://ideav.ru/my/?shop=1">Войти через личный кабинет</a>'; return }
+  if (sessionStorage.getItem('demoSession')) { main.innerHTML = '<a class="button" href="/admin">Открыть демо заново</a>'; return }
   main.innerHTML = `<form id="login" class="narrow"><h1>Кабинет владельца</h1>
-    <label>Пароль<input type="password" name="password" autocomplete="current-password" required></label>
+    <label>Ключ владельца или пароль сотрудника<input type="password" name="password" autocomplete="current-password" required></label>
     <button>Войти</button></form>`
 }
 
@@ -358,6 +395,7 @@ async function render() {
   if (CMS.matches(tab)) return CMS.view({main,api,run,tab})
   if (Object.hasOwn(tabs, tab)) {
     if (!password) return login()
+    if (!role) role = (await api('role')).role
     if (tab === 'orders' && allowedTabs().includes(tab)) orders = await api('orders')
     await admin(tab)
   } else if (tab === 'cart') {
@@ -379,7 +417,7 @@ async function render() {
       </select></label>
       ${Extensions.filters()}
       <div id="grid"></div>`
-    for (const el of main.querySelectorAll('#selection,#available,#max-price')) el.oninput = catalog
+    for (const el of main.querySelectorAll('#selection,#available,#max-price,.ext-filter input')) el.oninput = catalog
     document.querySelector('#currency')?.addEventListener('change',catalog)
     document.querySelector('#category').onchange = catalog
     document.querySelector('#search').oninput = catalog
@@ -388,10 +426,12 @@ async function render() {
   }
 }
 
+let firstPage = true
 function navigate() {
   run(async () => {
     modal.close()
-    main.innerHTML = '<p>Загружаем…</p>'
+    if (!firstPage || location.hash) main.innerHTML = '<p>Загружаем…</p>'
+    firstPage = false
     await refresh()
     if (route() === 'cart' && pendingOrder?.requestId) {
       receipt = await api('receipt', 'POST', { requestId: pendingOrder.requestId })
@@ -451,6 +491,12 @@ document.addEventListener('submit', event => {
     } else if (form.id === 'login') {
       password = data.password
       role = (await api('role')).role
+      if (role === 'owner' && await fetch('/hosting-billing', {redirect:'error'}).then(r => r.ok).catch(() => false)) {
+        try { sessionStorage.setItem('shopOwner', password) } catch {}
+        ownerTools.hidden = false
+        document.querySelector('#store-address').textContent = location.origin + '/#orders'
+        document.querySelector('#store-key').textContent = password
+      }
       await render()
     } else if (form.id === 'checkout') {
       const payload = { ...data, items: cart }
@@ -531,6 +577,7 @@ document.addEventListener('click', event => {
       stopWatching()
       role = undefined
       password = ''
+      forgetOwner()
       orders = []
       login()
     } else if (action.delete) {

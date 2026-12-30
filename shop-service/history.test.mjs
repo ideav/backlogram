@@ -2,6 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { randomUUID } from 'node:crypto'
+import { createServer } from 'node:http'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { serveOnce } from './on-demand.mjs'
 import { createShop } from './server.mjs'
 
 const catalog = 'IE_XML_ID;IE_NAME;CV_PRICE_1;CV_CURRENCY_1;CP_QUANTITY\nK1;Книга;100;RUB;5'
@@ -12,8 +17,14 @@ const source = { catalog, buyers: [customer], orders: [order] }
 const token = randomUUID()
 const manager = randomUUID()
 
-async function fixture(t) {
-  const server = createShop({ token, staff: { manager } })
+async function fixture(t, scoped = false) {
+  const options = { token, staff: { manager } }
+  if (scoped) {
+    const dir = mkdtempSync(join(tmpdir(), 'history-'))
+    options.database = join(dir, 'shop.db')
+    t.after(() => rmSync(dir, { recursive: true, force: true }))
+  }
+  const server = scoped ? createServer((req, res) => serveOnce(options, req, res)) : createShop(options)
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   t.after(() => new Promise(resolve => server.close(resolve)))
@@ -34,6 +45,17 @@ async function fixture(t) {
   }
   return { request, transfer }
 }
+
+test('One-time invitation survives reopening the hosted shop between requests', async t => {
+  const { request, transfer } = await fixture(t, true)
+  await transfer(source)
+  const { buyers } = await request('history/list')
+  const { token: activation } = await request('history/invite', { buyer: buyers[0].buyer })
+  const credentials = { login: 'reader', password: randomUUID(), activation }
+  const result = await request('account/register', credentials)
+  assert.deepEqual((await request('account/orders', undefined, 200, '', result.token)).map(o => o.id), [1])
+  await request('account/register', { ...credentials, login: 'again' }, 403)
+})
 
 test('Transferred orders use available stock as-is and release an open reservation only once', async t => {
   const { request, transfer } = await fixture(t)

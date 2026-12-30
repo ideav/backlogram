@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash, generateKeyPairSync, sign } from 'node:crypto'
@@ -12,9 +15,14 @@ const env = {
   SHOP_OIDC_CLIENT_SECRET: 'synthetic-test-only', SHOP_OIDC_ISSUER: issuer,
 }
 
-function setup(t) {
-  const db = new DatabaseSync(':memory:')
-  t.after(() => db.close())
+function setup(t, requestScoped = false) {
+  const dir = requestScoped && mkdtempSync(join(tmpdir(), 'shop-oidc-'))
+  const database = dir ? join(dir, 'shop.sqlite') : ':memory:'
+  const db = new DatabaseSync(database)
+  t.after(() => {
+    db.close()
+    if (dir) rmSync(dir, { recursive: true, force: true })
+  })
   db.exec(`CREATE TABLE buyers(id INTEGER PRIMARY KEY, login TEXT UNIQUE, salt TEXT, verifier BLOB);
     CREATE TABLE sessions(digest TEXT PRIMARY KEY, buyer INTEGER REFERENCES buyers(id), expires INTEGER);
     INSERT INTO buyers(login) VALUES ('existing');`)
@@ -41,7 +49,8 @@ function setup(t) {
     return Response.json({ access_token: 'unused', token_type: 'Bearer',
       id_token: input + '.' + (state.badSignature ? 'fake' : signature) })
   }
-  const handle = createSocial({ db, env, transport, transaction: (_, work) => work() })
+  const options = { env, transport, requestScoped, transaction: (_, work) => work() }
+  const handle = !requestScoped && createSocial({ db, ...options })
   async function call(path, cookie) {
     const res = {
       headers: {}, status: 200,
@@ -49,7 +58,13 @@ function setup(t) {
       writeHead(code, headers) { this.status = code; Object.assign(this.headers, headers) },
       end(body) { this.body = body },
     }
-    await handle({ method: 'GET', headers: { cookie } }, res, new URL(path, env.SHOP_URL))
+    const connection = requestScoped && new DatabaseSync(database)
+    try {
+      const route = handle || createSocial({ db: connection, ...options })
+      await route({ method: 'GET', headers: { cookie } }, res, new URL(path, env.SHOP_URL))
+    } finally {
+      if (connection) connection.close()
+    }
     return res
   }
   async function start() {
@@ -67,6 +82,19 @@ function setup(t) {
   }
   return { db, start, call, state }
 }
+
+test('#1278 — OIDC после переоткрытия SQLite проверяет срок и однократно принимает callback', async t => {
+  const { db, start, call, state } = setup(t, true)
+  const expired = await start()
+  db.exec('UPDATE oidc_pending SET expires=0')
+  assert.equal((await call(expired.path, expired.cookie)).statusCode, 400)
+  const { path, cookie } = await start()
+  assert.equal(db.prepare('SELECT count(*) n FROM oidc_pending').get().n, 1)
+  assert.equal((await call(path + 'x', cookie)).statusCode, 400)
+  assert.match((await call(path, cookie)).body, /buyer-session/)
+  assert.equal((await call(path, cookie)).statusCode, 400)
+  assert.equal(state.calls, 1)
+})
 
 test('#1278 — OIDC использует отдельный кабинет, одноразовый state и обычную сессию покупателя', async t => {
   const { db, start, call, state } = setup(t)

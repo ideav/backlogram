@@ -1,0 +1,108 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: shop-replicated
+provisioner: driver.longhorn.io
+reclaimPolicy: Retain
+allowVolumeExpansion: true
+parameters:
+  numberOfReplicas: "3"
+  replicaSoftAntiAffinity: "disabled"
+  fsType: ext4
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: shop-data
+spec:
+  accessModes: [ReadWriteOncePod]
+  storageClassName: shop-replicated
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shop-host
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: shop-host
+  template:
+    metadata:
+      labels:
+        app: shop-host
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: hosting
+          image: registry.example.org/ideav/shop-host:1278
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: HOSTING_EXPOSE
+              value: "1"
+            - name: HOSTING_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: shop-operator
+                  key: token
+          envFrom:
+            - secretRef:
+                name: shop-billing
+                optional: true
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+          ports:
+            - name: shop
+              containerPort: 3081
+          volumeMounts:
+            - name: stores
+              mountPath: /data
+          readinessProbe:
+            httpGet:
+              path: /.well-known/hosting-health
+              port: shop
+            periodSeconds: 2
+            timeoutSeconds: 2
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /.well-known/hosting-health
+              port: shop
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+      volumes:
+        - name: stores
+          persistentVolumeClaim:
+            claimName: shop-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: shop-host
+spec:
+  type: ClusterIP
+  selector:
+    app: shop-host
+  ports:
+    - port: 3081
+      targetPort: shop
