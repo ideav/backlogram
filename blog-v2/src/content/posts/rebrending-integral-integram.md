@@ -1,7 +1,8 @@
 ---
 title: Ребрендинг Интеграл -> Интеграм
-description: Любому проекту необходимо имя. Бывает так, что имя придумывается
+description: Интеграл — прежнее название Интеграма. Как мы выбирали новое имя для платформы и почему решили его изменить.
 pubDate: '2024-07-20'
+updatedDate: 2026-12-30
 category: О платформе
 author: Команда Интеграм
 originalUrl: https://blog.ideav.online/2024/07/rebrending-integral-integram
