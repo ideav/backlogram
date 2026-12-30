@@ -1,0 +1,169 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Как&nbsp;перенести интернет-магазин в&nbsp;Интеграм и&nbsp;настроить обмен с&nbsp;1С</title>
+<meta name="description" content="Переезд магазина за 10 шагов со скриншотами. Каталог и 1С, заказы, оплата, CRM, переключение домена и план возврата.">
+<link rel="canonical" href="https://ideav.ru/migraciya-magazina.html">
+<style>
+*{box-sizing:border-box}html{scroll-padding:28px}body{margin:0;color:#192a43;font:17px/1.6 Arial,sans-serif}a{color:#115ec6;text-underline-offset:3px}header,main,footer,.intro{width:min(1120px,90%);margin:auto}header,footer,.actions{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}header{padding:24px 0}header a,footer a,nav a{text-decoration:none}header a{font-size:15px;font-weight:600}svg{width:170px;vertical-align:middle;color:#142135}.hero{background:#eff5ff;padding:55px 0}.flag,small{color:#135bb8;font-weight:bold;font-size:14px}.flag{letter-spacing:1.3px;text-transform:uppercase}h1,h2,h3{letter-spacing:-.04em;line-height:1.12;text-wrap:balance}h1{font-size:clamp(36px,5.2vw,67px);max-width:940px;margin:16px 0 22px}.intro p{max-width:765px;font-size:19px;color:#4d617d}.actions{justify-content:start;margin-top:26px}button,.button{font:600 15px Arial;color:#fff;background:#1763d4;border-radius:11px;border:none;padding:15px 20px;cursor:pointer;text-decoration:none}button{color:#17477e;background:white}main{display:grid;grid-template-columns:265px minmax(0,1fr);gap:7%;padding:48px 0}nav{position:sticky;top:18px;align-self:start;max-height:94vh;overflow:auto;font-size:15px}progress{display:block;width:100%;margin:8px 0 19px;height:8px;accent-color:#1763d4}nav a{display:flex;color:#405775;gap:11px;padding:8px 10px;border-radius:8px}nav a span{font-variant-numeric:tabular-nums;color:#1763d4}nav a:hover,nav a.active{color:#0f519f;background:#edf4ff}section{margin-bottom:48px;padding-bottom:42px;border-bottom:1px solid #dfe6f0}h2{font-size:clamp(29px,3vw,40px);margin:9px 0 20px}h3{font-size:24px;margin-top:34px}ol,ul{padding-left:24px}li{margin-bottom:13px;padding-left:6px}li::marker{color:#165ebd;font-weight:700}p,li{overflow-wrap:anywhere}figure{margin:24px 0}img{width:100%;display:block;border:1px solid #dae3f0;border-radius:14px;cursor:zoom-in}figcaption{color:#52647b;font-size:14px;margin:10px 0}aside,details,label{display:block;border-radius:13px;padding:18px 21px;background:#fff3df;margin:22px 0;font-size:16px}details{background:#f2f5fa}summary,label{cursor:pointer;font-weight:bold}label{background:#eaf3ff;display:flex;align-items:flex-start;gap:12px;margin-bottom:0}label:has(:checked){background:#e6f6ed}input{margin:3px 0;min-width:19px;height:19px;accent-color:#1763d4}code{font-size:.93em;overflow-wrap:anywhere}footer{padding:0 0 50px}.note{font-size:13px;color:#576982;margin-top:13px}
+@media(max-width:820px){main{display:block;padding-top:26px}nav{position:static;max-height:none;background:#f5f8fc;padding:16px;border-radius:14px;margin-bottom:32px}nav a{padding:6px 0}svg{width:137px}header a{font-size:13px}.hero{padding:35px 0}.intro p{font-size:17px}button,.button{padding:13px 15px}body{font-size:16px}aside,details,label{padding:15px}header{padding:16px 0}}
+@media print{header,nav,.actions,footer,figcaption a{display:none}main{display:block;padding:12px 0}.hero{padding:5px 0}body{font-size:11pt}figure,label,li{break-inside:avoid}h2,h3,small{break-after:avoid}img{max-height:420px;object-fit:contain}h1{font-size:30pt}section{margin:15px 0;padding-bottom:15px}}
+</style></head><body id="top">
+<header><a href="internet-magazin.html"><svg
+      viewBox="0 0 783.56 133.33"
+      fill="currentColor"
+      xmlns="http://www.w3.org/2000/svg"
+      class="logo"
+      role="img"
+      aria-label="Интеграм"
+    >
+
+      <polygon fill="#307fe2" points="116.92 41.15 108.17 50.57 123.11 66.66 74.45 118.53 12.68 98.54 12.68 34.79 74.45 14.8 85.63 26.99 94.46 17.68 78.14 0 0 25.29 0 108.04 78.14 133.33 140.69 66.66 116.92 41.15" />
+      <polygon fill="#307fe2" points="85.74 92.18 94.48 82.76 79.55 66.67 128.21 14.8 189.97 34.79 189.97 98.54 128.21 118.53 117 106.31 108.17 115.63 124.51 133.33 202.65 108.05 202.65 25.29 124.51 0 61.96 66.67 85.74 92.18" />
+
+      <polygon points="257.87 78.16 257.87 35.33 246.14 35.33 246.14 98.44 255.61 98.44 292.13 55.62 292.13 98.44 303.85 98.44 303.85 35.33 294.38 35.33 257.87 78.16" />
+      <polygon points="360.18 56.62 326.82 56.62 326.82 35.33 315.1 35.33 315.1 98.44 326.82 98.44 326.82 67.44 360.18 67.44 360.18 98.44 371.9 98.44 371.9 35.33 360.18 35.33 360.18 56.62" />
+      <polygon points="379.55 46.15 402.09 46.15 402.09 98.44 413.81 98.44 413.81 46.15 436.35 46.15 436.35 35.33 379.55 35.33 379.55 46.15" />
+      <polygon points="444 98.44 498.1 98.44 498.1 87.63 455.72 87.63 455.72 67.34 487.73 67.34 487.73 56.52 455.72 56.52 455.72 46.15 498.1 46.15 498.1 35.33 444 35.33 444 98.44" />
+      <path d="M713.36,117.63h-58.6v63.11h11.72V160.45l25.24-2.25c13.53-1.17,21.64-9.46,21.64-19.83Zm-11.72,20.29c0,6.76-5.41,9-10.37,9.46l-24.79,2.26V128.45h35.16Z" transform="translate(-82.14 -82.3)" />
+      <polygon points="775.9 35.33 763.28 35.33 742.99 78.16 722.71 35.33 710.09 35.33 702.42 98.44 714.14 98.44 719.55 53.37 735.78 87.63 750.21 87.63 766.43 53.37 771.84 98.44 783.57 98.44 775.9 35.33" />
+      <polygon points="507.55 98.44 519.27 98.44 519.27 86.04 519.27 78.16 519.27 67.34 519.27 46.15 554.43 46.15 566.15 46.15 566.15 35.33 507.55 35.33 507.55 98.44" />
+      <path d="M730.93,117.63l-21.64,63.11h12.17l6.94-19.83.21-.64h31.8l.23.64h0l6.77,19.83h12.17L758,117.63Zm.67,32.74,7.9-21.92h9.91l6.51,19.13,1,2.79Z" transform="translate(-82.14 -82.3)" />
+    </svg></a><a href="internet-magazin.html">← О&nbsp;магазине</a></header>
+<div class="hero"><div class="intro"><div class="flag">Интеграм · Инструкция по&nbsp;переезду</div>
+<h1>Как&nbsp;перенести интернет-магазин и&nbsp;настроить обмен с&nbsp;1С</h1>
+<p>Пройдите десять&nbsp;шагов вместе с&nbsp;командой. Сначала на&nbsp;копии сайта, затем на&nbsp;рабочем домене. На&nbsp;скриншотах показан тестовый магазин «Мастерская света». Нажмите на&nbsp;снимок, чтобы рассмотреть детали.</p>
+<div class="actions"><a class="button" href="#step-1">Начать переезд ↓</a><button onclick="window.print()">Распечатать план</button></div></div></div>
+<main><nav aria-label="Этапы"><strong id="status" aria-live="polite">Выполнено 0&nbsp;из&nbsp;10</strong><progress max="10" value="0" aria-label="Ход переезда"></progress>
+<a href="#step-1"><span>01</span> План переезда</a>
+<a href="#step-2"><span>02</span> Тестовый магазин</a>
+<a href="#step-3"><span>03</span> Страницы и&nbsp;ссылки</a>
+<a href="#step-4"><span>04</span> Каталог и&nbsp;1С</a>
+<a href="#step-5"><span>05</span> Сверка каталога</a>
+<a href="#step-6"><span>06</span> Оплата и&nbsp;доставка</a>
+<a href="#step-7"><span>07</span> CRM и&nbsp;другие сервисы</a>
+<a href="#step-8"><span>08</span> Пробный заказ</a>
+<a href="#step-9"><span>09</span> Запуск</a>
+<a href="#step-10"><span>10</span> Контроль и&nbsp;откат</a>
+<div class="note">Отмечайте проверенные шаги. Отметки сохраняются только в&nbsp;этом браузере.</div></nav>
+<article><section id="step-1"><small>Шаг 1&nbsp;из&nbsp;10 · Владелец и&nbsp;администратор</small><h2>Определите, что переносить</h2>
+
+<p>Назначьте ответственного за&nbsp;запуск и&nbsp;человека, который сможет вернуть прежний сайт. Определите время переключения, когда заказов меньше всего. Договоритесь, какой простой допустим.</p>
+<ol>
+<li>Составьте список страниц и&nbsp;их адресов, товаров и&nbsp;вариантов, фотографий, цен, акций, тарифов, заказов в&nbsp;работе, интеграций и&nbsp;прав сотрудников. Запишите количество позиций в&nbsp;каждой группе.</li>
+<li>Для&nbsp;каждого поля выберите главный источник. Например, цены и&nbsp;доступное количество ведёт 1С, описание и&nbsp;фотографии&nbsp;— магазин. Если 1С передаёт описание или&nbsp;фото, проверьте, что она не&nbsp;перезапишет ручные правки.</li>
+<li>Сохраните базу старого сайта, файлы, настройки, копию базы 1С и&nbsp;текущие записи DNS. Проверьте восстановление в&nbsp;отдельном окружении. Экспорт заказов храните в&nbsp;закрытой папке.</li>
+</ol>
+<aside><b>Согласуйте отдельно</b> Готового переноса всей установки Битрикса одной кнопкой нет. Шаблоны, PHP-модули, история заказов, кабинеты, остатки на&nbsp;внутренних счетах и&nbsp;согласия на&nbsp;рассылку требуют отдельной проверки. Не&nbsp;копируйте пароли и&nbsp;платёжные данные. Если историю решено оставить в&nbsp;архиве, обеспечьте сотрудникам доступ к&nbsp;возвратам по&nbsp;старым заказам.</aside>
+<label><input type="checkbox" id="done-1">Есть перечень данных, контрольные количества и&nbsp;проверенная копия.</label></section>
+<section id="step-2"><small>Шаг 2&nbsp;из&nbsp;10 · Оператор и&nbsp;владелец</small><h2>Подготовьте пробную витрину</h2>
+
+<ol><li>Попросите оператора создать отдельный магазин для&nbsp;проверки. Используйте временный адрес с&nbsp;HTTPS, доступный только вашей команде и&nbsp;тестовой базе 1С. Закройте его от&nbsp;индексации. Запрет индексации сам по&nbsp;себе не&nbsp;ограничивает доступ.</li>
+<li>Войдите по&nbsp;ссылке владельца внизу витрины. В&nbsp;разделе «Настройка» укажите название, телефон, адрес самовывоза и&nbsp;часы работы. Сохраните изменения.</li>
+<li>Разделите доступы владельца, редактора, менеджера и&nbsp;кладовщика. Выключите рабочие рассылки, платежи и&nbsp;автоматический обмен. Для&nbsp;теста используйте вымышленные данные.</li></ol>
+<figure><a href="shop-guide/setup.png" target="_blank" rel="noopener" aria-label="Увеличить снимок. Настройки названия, контактов и самовывоза в кабинете владельца"><img loading="lazy" src="shop-guide/setup.png" alt="Настройки названия, контактов и самовывоза в кабинете владельца"></a><figcaption>Настройки названия, контактов и&nbsp;самовывоза в&nbsp;кабинете владельца · <a href="shop-guide/setup.png" target="_blank" rel="noopener">Увеличить ↗</a></figcaption></figure>
+<label><input type="checkbox" id="done-2">Пробный адрес открывается, сотрудники видят свои разделы.</label></section>
+<section id="step-3"><small>Шаг 3&nbsp;из&nbsp;10 · Редактор и&nbsp;администратор</small><h2>Перенесите содержание сайта</h2>
+
+<ol><li>В&nbsp;разделе «Сайт» создайте структуру каталога материалов. Сначала добавьте родительские страницы, затем вложенные. Перенесите тексты, контакты, условия оплаты, возврата и&nbsp;доставки, формы и&nbsp;переводы.</li>
+<li>Задайте заголовки и&nbsp;описания для&nbsp;поиска, проверьте меню, фотографии и&nbsp;мобильную версию в&nbsp;предпросмотре. Согласуйте публикацию и&nbsp;срок показа каждой страницы.</li>
+<li>Подготовьте таблицу старых и&nbsp;новых адресов. Если адрес меняется, настройте постоянный редирект 301&nbsp;на&nbsp;соответствующую новую страницу на&nbsp;сервере. Не&nbsp;отправляйте все старые ссылки на&nbsp;главную. Проверьте важные URL, внутренние ссылки и&nbsp;карту сайта.</li></ol>
+<figure><a href="shop-guide/pages.png" target="_blank" rel="noopener" aria-label="Увеличить снимок. Раздел «Сайт» для работы со страницами и публикациями"><img loading="lazy" src="shop-guide/pages.png" alt="Раздел «Сайт» для работы со страницами и публикациями"></a><figcaption>Раздел «Сайт» для&nbsp;работы со&nbsp;страницами и&nbsp;публикациями · <a href="shop-guide/pages.png" target="_blank" rel="noopener">Увеличить ↗</a></figcaption></figure>
+<p><a href="https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes?hl=ru">Рекомендации Google по&nbsp;переезду с&nbsp;изменением адресов ↗</a></p>
+<label><input type="checkbox" id="done-3">Для&nbsp;каждого важного старого адреса известна целевая страница.</label></section>
+<section id="step-4"><small>Шаг 4&nbsp;из&nbsp;10 · Специалист 1С и&nbsp;оператор</small><h2>Подключите обмен с&nbsp;1С</h2>
+
+<p>Если вы не&nbsp;используете 1С, создайте товары вручную в&nbsp;разделе «Товары». Для&nbsp;большого каталога согласуйте преобразование исходной выгрузки с&nbsp;оператором и&nbsp;переходите к&nbsp;шагу 5.</p>
+<h3>На&nbsp;стороне магазина</h3>
+<ol><li>Откройте «Обмен» и&nbsp;найдите «Синхронизация с&nbsp;1С». Для&nbsp;проверки используйте адрес тестового магазина с&nbsp;окончанием <code>/1c_exchange.php</code>. Например, <code>https://shop.example.org/1c_exchange.php</code>. Скопируйте адрес своего магазина, не&nbsp;адрес из&nbsp;примера.</li>
+<li>Попросите администратора задать отдельный пароль обмена и&nbsp;передать его через защищённый канал. Логин&nbsp;— <code>1c</code> с&nbsp;латинской буквой c. Ключ владельца для&nbsp;этого не&nbsp;подходит.</li>
+<li>Выберите один&nbsp;тип розничной цены в&nbsp;рублях и&nbsp;один&nbsp;склад либо общий остаток. Сверьте внешние идентификаторы товаров, моделей и&nbsp;вариантов. Для&nbsp;проверки по&nbsp;XSD нужна схема именно вашей конфигурации.</li></ol>
+<figure><a href="shop-guide/exchange.png" target="_blank" rel="noopener" aria-label="Увеличить снимок. Раздел «Обмен» с параметрами подключения 1С и выгрузкой заказов"><img loading="lazy" src="shop-guide/exchange.png" alt="Раздел «Обмен» с параметрами подключения 1С и выгрузкой заказов"></a><figcaption>Раздел «Обмен» с&nbsp;параметрами подключения 1С и&nbsp;выгрузкой заказов · <a href="shop-guide/exchange.png" target="_blank" rel="noopener">Увеличить ↗</a></figcaption></figure>
+<details><summary>Параметры для&nbsp;администратора</summary><p>Задайте пароль в&nbsp;<code>SHOP_1C_TOKEN</code>, идентификатор типа цены в&nbsp;<code>SHOP_1C_PRICE_TYPE</code> и&nbsp;при&nbsp;необходимости идентификатор склада в&nbsp;<code>SHOP_1C_WAREHOUSE</code>. Для&nbsp;строгой проверки укажите каталог схем в&nbsp;<code>SHOP_1C_XSD</code> и&nbsp;версию выгрузки в&nbsp;<code>SHOP_1C_VERSION</code>. В&nbsp;режиме хостинга каталог называется <code>schemas</code>. После изменения настроек перезапустите тестовый магазин.</p>
+<p>Поддерживаются XML и&nbsp;ZIP, кодировки UTF-8&nbsp;и&nbsp;Windows-1251. Проверены XSD 2.10&nbsp;и&nbsp;два&nbsp;варианта 3.1&nbsp;с&nbsp;разным набором полей габаритов. При&nbsp;расхождении схем проверьте версию модуля обмена и&nbsp;обязательные поля. Не&nbsp;используйте нулевые размеры для&nbsp;расчёта тарифа перевозчика.</p></details>
+<h3>В&nbsp;копии «1С:Управление торговлей» 11.5</h3>
+<ol><li>Откройте «НСИ и&nbsp;администрирование» → «Настройка интеграции» → «Обмен с&nbsp;сайтом». Включите использование обмена и&nbsp;откройте настройки. Названия зависят от&nbsp;версии и&nbsp;установленного модуля.</li>
+<li>Создайте новые настройки для&nbsp;тестового сайта. Сохраните прежний узел без&nbsp;изменений. Выберите обмен через сайт, укажите адрес, логин и&nbsp;пароль из&nbsp;предыдущего пункта. Нажмите «Проверить соединение». Оставьте расписание выключенным.</li>
+<li>Для&nbsp;выгрузки товаров укажите организацию, соглашение, вид цены и&nbsp;склад. Проверьте доступность соглашения для&nbsp;обмена. Ограничьте отбор одной группой с&nbsp;обычным товаром, вариантом и&nbsp;позицией без&nbsp;остатка. Выполните полную выгрузку этой группы с&nbsp;ценами и&nbsp;остатками.</li>
+<li>Для&nbsp;обмена заказами укажите организацию, склад и&nbsp;соглашение. Сопоставьте номер и&nbsp;дату заказа, статусы и&nbsp;признак оплаты. Создайте пробный заказ только после проверки цен на&nbsp;следующем шаге. Подтвердите получение после записи документа в&nbsp;1С.</li></ol>
+<p><a href="https://42clouds.com/ru-ru/manuals/nastroyka-obmena-s-saytom-v-1s-upravlenie-torgovley-11-5/">Посмотреть экраны настройки УТ 11.5 ↗</a> · <a href="https://dev.1c-bitrix.ru/learning/course/index.php?COURSE_ID=131&amp;LESSON_ID=10197&amp;LESSON_PATH=10211.6315.10185.10195.10197">Пример с&nbsp;экранами УТ 11.3 ↗</a></p>
+<aside><b>Если проверка не&nbsp;прошла</b> При&nbsp;ошибке авторизации проверьте логин, пароль и&nbsp;передачу заголовков авторизации и&nbsp;cookie через прокси. При&nbsp;пустом каталоге проверьте отбор, вид цены и&nbsp;наличие цены у&nbsp;предложения. Для&nbsp;Интеграма не&nbsp;добавляйте к&nbsp;адресу путь <code>/bitrix/admin/</code>.</aside>
+<label><input type="checkbox" id="done-4">Тестовый обмен прошёл вручную, расписание пока выключено.</label></section>
+<section id="step-5"><small>Шаг 5&nbsp;из&nbsp;10 · Кладовщик и&nbsp;менеджер</small><h2>Проверьте цены и&nbsp;остатки</h2>
+
+<ol><li>В&nbsp;«Товарах» сравните с&nbsp;источником число карточек и&nbsp;вариантов, артикулы, характеристики, фотографии, цены и&nbsp;доступное количество. Позиции без&nbsp;цены могут оставаться скрытыми.</li>
+<li>Сверьте отдельно нулевой остаток и&nbsp;остатки у&nbsp;вариантов одной модели. При&nbsp;выборе конкретного склада передавайте его значение явно. Отсутствие склада в&nbsp;пакете не&nbsp;обнуляет запас.</li>
+<li>Повторите загрузку той же группы. Проверьте, что карточки не&nbsp;задублировались. После сверки расширьте отбор на&nbsp;весь ассортимент и&nbsp;повторите контроль.</li></ol>
+<figure><a href="shop-guide/products.png" target="_blank" rel="noopener" aria-label="Увеличить снимок. Карточки и остатки в разделе «Товары»"><img loading="lazy" src="shop-guide/products.png" alt="Карточки и остатки в разделе «Товары»"></a><figcaption>Карточки и&nbsp;остатки в&nbsp;разделе «Товары» · <a href="shop-guide/products.png" target="_blank" rel="noopener">Увеличить ↗</a></figcaption></figure>
+<label><input type="checkbox" id="done-5">Ассортимент совпадает, повторный обмен не&nbsp;создаёт дублей.</label></section>
+<section id="step-6"><small>Шаг 6&nbsp;из&nbsp;10 · Владелец и&nbsp;бухгалтер</small><h2>Настройте расчёт заказа</h2>
+
+<ol><li>В&nbsp;«Оплата и&nbsp;доставка» выберите способы расчёта. Для&nbsp;организаций заполните реквизиты счёта. Для&nbsp;оплаты наличными или&nbsp;картой при&nbsp;получении назначьте сотрудника, который подтвердит поступление денег.</li>
+<li>Настройте самовывоз, курьерские тарифы и&nbsp;порог бесплатной доставки. Внесите акции и&nbsp;промокоды. На&nbsp;один&nbsp;заказ действует одна&nbsp;акция.</li>
+<li>Для&nbsp;онлайн-оплаты подключите тестовый магазин ЮKassa. Проверьте успешный платёж, отказ, повторную проверку статуса и&nbsp;полный возврат. Сверьте с&nbsp;бухгалтером требования к&nbsp;кассе, ставке НДС и&nbsp;чекам при&nbsp;предоплате и&nbsp;выдаче. Для&nbsp;маркированных товаров и&nbsp;разных ставок по&nbsp;позициям нужна отдельная оценка.</li></ol>
+<figure><a href="shop-guide/commerce.png" target="_blank" rel="noopener" aria-label="Увеличить снимок. Настройки оплаты, тарифов доставки и акций"><img loading="lazy" src="shop-guide/commerce.png" alt="Настройки оплаты, тарифов доставки и акций"></a><figcaption>Настройки оплаты, тарифов доставки и&nbsp;акций · <a href="shop-guide/commerce.png" target="_blank" rel="noopener">Увеличить ↗</a></figcaption></figure>
+<p><a href="https://yookassa.ru/developers/payment-acceptance/testing-and-going-live/testing">Порядок тестирования в&nbsp;ЮKassa ↗</a></p>
+<label><input type="checkbox" id="done-6">Суммы, статус оплаты, чеки и&nbsp;возврат проверены для&nbsp;выбранных способов.</label></section>
+<section id="step-7"><small>Шаг 7&nbsp;из&nbsp;10 · Администратор и&nbsp;менеджер</small><h2>Свяжите остальные системы</h2>
+
+<h3>Битрикс24</h3><ol><li>Создайте отдельное подключение в&nbsp;тестовом портале с&nbsp;правами на&nbsp;нужные операции с&nbsp;контактами и&nbsp;сделками. Передайте администратору адрес входящего вебхука через защищённый канал. У&nbsp;каждого магазина должен быть свой постоянный код источника.</li>
+<li>После пробной покупки введите номер заказа в&nbsp;разделе «Обмен», нажмите «Передать в&nbsp;Битрикс24». Проверьте контакт, сумму, товары и&nbsp;комментарий о&nbsp;доставке. Передайте тот же заказ ещё раз и&nbsp;убедитесь, что второй сделки нет.</li>
+<li>Сначала проверьте переход из&nbsp;NEW в&nbsp;PREPARATION на&nbsp;тестовой сделке. В&nbsp;кабинете нажмите «Применить стадию сделки». WON завершает заказ, а&nbsp;LOSE отменяет его с&nbsp;возвратом остатка. Не&nbsp;применяйте их для&nbsp;проверки на&nbsp;реальных заказах. Стадия сделки сама по&nbsp;себе не&nbsp;подтверждает оплату.</li></ol>
+<h3>Площадки, письма и&nbsp;расширения</h3>
+<ul><li><b>Другие CRM.</b> В&nbsp;«Обмене» скачайте JSON для&nbsp;CRM и&nbsp;проверьте сопоставление полей. Суммы в&nbsp;файле указаны в&nbsp;копейках. Для&nbsp;автоматического чтения используйте отдельный ключ.</li>
+<li><b>Яндекс Маркет.</b> Проверьте домен витрины и&nbsp;откройте ссылку на&nbsp;YML в&nbsp;«Обмене». Сверьте цены, наличие, категории, ссылки и&nbsp;картинки. Замените адрес источника в&nbsp;кабинете площадки после запуска. Управление заказами не&nbsp;входит в&nbsp;выгрузку.</li>
+<li><b>Почта и&nbsp;вход.</b> Проверьте отправителя SMTP на&nbsp;тестовом адресе, подтверждение подписки и&nbsp;отписку. Не&nbsp;подключайте рабочую очередь к&nbsp;копии базы. Если используете внешний вход, настройте адрес возврата для&nbsp;нового домена и&nbsp;проверьте вход и&nbsp;выход.</li>
+<li><b>Модули.</b> Сопоставьте функции каждого расширения со&nbsp;встроенными возможностями. Для&nbsp;сторонних PHP-модулей проверьте версию, лицензию и&nbsp;работу на&nbsp;копии. Поддержка отдельных функций Sprint.Editor и&nbsp;Uplab.Tilda не&nbsp;гарантирует перенос всей установки.</li></ul>
+<label><input type="checkbox" id="done-7">Для&nbsp;каждого используемого сервиса есть успешный тест или&nbsp;согласованный план замены.</label></section>
+<section id="step-8"><small>Шаг 8&nbsp;из&nbsp;10 · Менеджер и&nbsp;специалист 1С</small><h2>Пройдите путь покупателя</h2>
+
+<p>Откройте витрину в&nbsp;приватном окне. Проверьте её на&nbsp;телефоне и&nbsp;компьютере. Пример ниже можно повторить с&nbsp;вымышленными данными.</p>
+<figure><a href="shop-guide/storefront.png" target="_blank" rel="noopener" aria-label="Увеличить снимок. Карточка лампы «Луч» за 1 200 ₽. Перед покупкой в наличии 5 штук"><img loading="lazy" src="shop-guide/storefront.png" alt="Карточка лампы «Луч» за 1 200 ₽. Перед покупкой в наличии 5 штук"></a><figcaption>Карточка лампы «Луч» за&nbsp;1&nbsp;200&nbsp;₽. Перед покупкой в&nbsp;наличии 5&nbsp;штук · <a href="shop-guide/storefront.png" target="_blank" rel="noopener">Увеличить ↗</a></figcaption></figure>
+<ol><li>Положите одну лампу в&nbsp;корзину, примените промокод СВЕТ на&nbsp;10&nbsp;%, выберите курьера за&nbsp;300&nbsp;₽ и&nbsp;наличные при&nbsp;получении. Проверьте итог <strong>1&nbsp;200 − 120 + 300 = 1&nbsp;380&nbsp;₽</strong>.</li>
+<li>Откройте «Заказы». Проверьте состав, скидку и&nbsp;адрес. Для&nbsp;оплаты при&nbsp;получении новый заказ пока не&nbsp;оплачен. В&nbsp;«Товарах» должно остаться четыре&nbsp;лампы.</li></ol>
+<figure><a href="shop-guide/orders.png" target="_blank" rel="noopener" aria-label="Увеличить снимок. Заказ № 1 в кабинете менеджера. Товар со скидкой стоит 1 080 ₽, с доставкой — 1 380 ₽"><img loading="lazy" src="shop-guide/orders.png" alt="Заказ № 1 в кабинете менеджера. Товар со скидкой стоит 1 080 ₽, с доставкой — 1 380 ₽"></a><figcaption>Заказ № 1&nbsp;в&nbsp;кабинете менеджера. Товар со&nbsp;скидкой стоит 1&nbsp;080&nbsp;₽, с&nbsp;доставкой&nbsp;— 1&nbsp;380&nbsp;₽ · <a href="shop-guide/orders.png" target="_blank" rel="noopener">Увеличить ↗</a></figcaption></figure>
+<ol start="3"><li>Выполните обмен заказами в&nbsp;тестовой 1С. Проверьте один&nbsp;документ «Заказ клиента», номенклатуру, количество, доставку и&nbsp;итог. Повторите синхронизацию и&nbsp;проверьте отсутствие дубля. Переведите заказ в&nbsp;работу и&nbsp;проверьте обратное изменение статуса.</li>
+<li>Проверьте отмену до&nbsp;выдачи. Доступный остаток должен вернуться к&nbsp;пяти. На&nbsp;другом тестовом заказе пройдите выдачу, возврат товара и&nbsp;возврат оплаты. Проверьте историю покупателя и&nbsp;письмо.</li></ol>
+<aside><b>Остановитесь при&nbsp;расхождении.</b> Сверьте номера, суммы и&nbsp;доступный остаток в&nbsp;магазине, 1С, CRM и&nbsp;платёжной системе. Не&nbsp;создавайте новый платёж для&nbsp;выяснения судьбы предыдущего.</aside>
+<label><input type="checkbox" id="done-8">Заказ проходит полный цикл и&nbsp;повторная синхронизация не&nbsp;создаёт дублей.</label></section>
+<section id="step-9"><small>Шаг 9&nbsp;из&nbsp;10 · Оператор и&nbsp;администратор</small><h2>Переключите домен и&nbsp;обмен</h2>
+
+<ol><li>Подготовьте рабочую базу без&nbsp;демонстрационных заказов. Проверьте резервную копию и&nbsp;возврат на&nbsp;старый сервер. Подготовьте сертификат HTTPS для&nbsp;основного домена, правила перехода со&nbsp;старых адресов и&nbsp;рабочие настройки интеграций.</li>
+<li>В&nbsp;согласованное окно остановите приём новых заказов на&nbsp;прежнем сайте, выгрузите последние заказы и&nbsp;зафиксируйте их номера и&nbsp;статусы. Остановите старые задания обмена. Перенесите финальные изменения, сверьте остатки за&nbsp;вычетом резервов и&nbsp;открытые заказы.</li>
+<li>В&nbsp;панели DNS смените только записи сайта на&nbsp;значения, полученные от&nbsp;оператора. Сохраните почтовые записи. Пока обновляются адреса, оставьте старую витрину без&nbsp;оформления заказов.</li>
+<li>Проверьте HTTPS, главную, карточки, корзину и&nbsp;кабинет на&nbsp;основном домене. Снимите ограничения тестового режима только с&nbsp;рабочей витрины. Проверьте индексацию, перенаправления и&nbsp;<code>/sitemap.xml</code>.</li>
+<li>Включите приём заказов на&nbsp;новой витрине. В&nbsp;рабочей 1С обновите адрес узла и&nbsp;выполните ручную сверку. Затем включите расписание. Сначала передавайте заказы и&nbsp;отмены, затем обновляйте доступные остатки. Не&nbsp;запускайте параллельно обмен со&nbsp;старым сайтом.</li></ol>
+<label><input type="checkbox" id="done-9">На&nbsp;основном домене работает одна&nbsp;витрина и&nbsp;один&nbsp;комплект заданий обмена.</label></section>
+<section id="step-10"><small>Шаг 10&nbsp;из&nbsp;10 · Владелец и&nbsp;команда запуска</small><h2>Сверьте первые продажи</h2>
+
+<p>После первой продажи и&nbsp;в&nbsp;конце дня сравните количество и&nbsp;суммы заказов, оплаты, чеки, остатки и&nbsp;сделки. Проверьте формы, доставку писем, аналитику, журнал ошибок и&nbsp;резервное копирование. Сохраните прежний сайт в&nbsp;закрытом режиме до&nbsp;окончания согласованного периода наблюдения.</p>
+<h3>Если нужно вернуться</h3>
+<ol><li>При&nbsp;потере заказов, двойных списаниях или&nbsp;неверных остатках остановите оформление и&nbsp;автоматический обмен на&nbsp;новой витрине. Зафиксируйте время сбоя и&nbsp;последний сверенный заказ.</li>
+<li>Сохраните изменения с&nbsp;момента запуска, включая новые заказы, оплаты и&nbsp;возвраты. Сверьте их с&nbsp;провайдером и&nbsp;1С. Перенесите недостающие операции без&nbsp;повторного списания. Не&nbsp;восстанавливайте поверх новых продаж старую копию без&nbsp;сверки.</li>
+<li>Верните прежние записи DNS или&nbsp;маршрут на&nbsp;старый сервер. Проверьте сертификат и&nbsp;доступность. Откройте приём заказов только на&nbsp;прежней витрине, восстановите её обмен и&nbsp;повторите сверку.</li></ol>
+<label><input type="checkbox" id="done-10">Результаты сверены, ответственные за&nbsp;сопровождение назначены.</label></section>
+<h2>Нужна помощь с&nbsp;переносом?</h2><p>Напишите, какая у&nbsp;вас платформа и&nbsp;версия 1С, сколько товаров и&nbsp;какие интеграции нужно сохранить. Оценим объём переноса отдельно от&nbsp;подписки. Не&nbsp;отправляйте пароли, файлы базы и&nbsp;сведения о&nbsp;покупателях.</p>
+<a class="button" style="display:inline-block" href="mailto:welcome@ideav.ru?subject=Переезд%20магазина">Написать в&nbsp;Интеграм ↗</a></article></main>
+<footer><a href="internet-magazin.html">Возможности и&nbsp;тариф магазина</a><a href="#top">Наверх ↑</a></footer>
+<script>
+const boxes=[...document.querySelectorAll('input')],links=[...document.querySelectorAll('nav a')]
+function update(){
+  const n=boxes.filter(b=>b.checked).length
+  document.querySelector('progress').value=n
+  document.getElementById('status').textContent='Выполнено '+n+' из '+boxes.length
+  boxes.forEach((b,i)=>links[i].firstElementChild.textContent=b.checked?'✓':String(i+1).padStart(2,'0'))
+}
+for(const box of boxes){
+  const key='integram-move-v1-'+box.id
+  try{box.checked=localStorage.getItem(key)==='1'}catch{}
+  box.onchange=()=>{try{localStorage.setItem(key,box.checked?'1':'0')}catch{}update()}
+}
+update()
+const sections=[...document.querySelectorAll('section')]
+function highlight(){
+  const current=sections.filter(s=>s.getBoundingClientRect().top<150).at(-1)
+  links.forEach((a,i)=>a.classList.toggle('active',sections[i]===current))
+}
+window.addEventListener('scroll',highlight,{passive:true});highlight()
+let closed=[]
+window.onbeforeprint=()=>{closed=[...document.querySelectorAll('details:not([open])')];closed.forEach(d=>d.open=true);document.querySelectorAll('img').forEach(i=>i.loading='eager')}
+window.onafterprint=()=>closed.forEach(d=>d.open=false)
+</script></body></html>

@@ -678,4 +678,14 @@
   <url>
     <loc>https://ideav.ru/mvp.html</loc>
   </url>
+  <url>
+    <loc>https://ideav.ru/internet-magazin.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://ideav.ru/migraciya-magazina.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
 </urlset>
