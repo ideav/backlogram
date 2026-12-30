@@ -19,7 +19,7 @@ function login(db, issuer, subject) {
   return token
 }
 
-export function createSocial({ db, transaction, env = process.env, transport }) {
+export function createSocial({ db, transaction, env = process.env, transport, requestScoped = false }) {
   const { SHOP_OIDC_ISSUER: issuer, SHOP_OIDC_CLIENT_ID: id, SHOP_OIDC_CLIENT_SECRET: secret, SHOP_URL } = env
   const site = URL.parse(SHOP_URL)
   if (!issuer && !id && !secret) return (req, res, url) => {
@@ -36,7 +36,12 @@ export function createSocial({ db, transaction, env = process.env, transport }) 
     issuer TEXT NOT NULL, subject TEXT NOT NULL, buyer INTEGER UNIQUE NOT NULL REFERENCES buyers(id),
     PRIMARY KEY(issuer,subject)
   ) STRICT`)
-  const pending = new Map()
+  db.exec(`CREATE ${requestScoped ? '' : 'TEMP'} TABLE IF NOT EXISTS oidc_pending (
+    digest TEXT PRIMARY KEY, scope TEXT NOT NULL, state TEXT NOT NULL, nonce TEXT NOT NULL,
+    verifier TEXT NOT NULL, expires INTEGER NOT NULL
+  ) STRICT`)
+  const scope = JSON.stringify([issuer, id, callback])
+  const digest = key => createHash('sha256').update(key).digest('hex')
   let discovery
   async function discover(client) {
     const options = { timeout: 10, execute: [client.enableNonRepudiationChecks] }
@@ -46,6 +51,10 @@ export function createSocial({ db, transaction, env = process.env, transport }) 
     if (metadata.issuer !== issuer || ![metadata.authorization_endpoint, metadata.token_endpoint, metadata.jwks_uri]
       .every(endpoint => safe(URL.parse(endpoint)))) throw new Error('Некорректные метаданные OpenID.')
     return config
+  }
+
+  function configuration(client) {
+    return discovery ??= discover(client).catch(error => { discovery = undefined; throw error })
   }
 
   return async (req, res, url) => {
@@ -59,12 +68,10 @@ export function createSocial({ db, transaction, env = process.env, transport }) 
       return true
     }
     res.setHeader('Content-Type', 'text/html; charset=utf-8')
-    for (const [key, info] of pending) if (Date.now() >= info.until) pending.delete(key)
     try {
       const client = await import('openid-client')
       if (url.pathname === '/oidc/start') {
-        discovery ??= discover(client).catch(error => { discovery = undefined; throw error })
-        const config = await discovery
+        const config = await configuration(client)
         const pkceCodeVerifier = client.randomPKCECodeVerifier()
         const expectedNonce = client.randomNonce()
         const expectedState = client.randomState()
@@ -74,19 +81,26 @@ export function createSocial({ db, transaction, env = process.env, transport }) 
           code_challenge: await client.calculatePKCECodeChallenge(pkceCodeVerifier),
         })
         const key = random()
-        if (pending.size >= 1024) pending.delete(pending.keys().next().value)
-        pending.set(key, { pkceCodeVerifier, expectedNonce, expectedState, until: Date.now() + 300000 })
+        transaction(db, () => {
+          const now = Date.now()
+          db.prepare('DELETE FROM oidc_pending WHERE expires<=?').run(now)
+          db.exec('DELETE FROM oidc_pending WHERE rowid IN (SELECT rowid FROM oidc_pending ORDER BY rowid DESC LIMIT -1 OFFSET 1023)')
+          db.prepare('INSERT INTO oidc_pending VALUES(?,?,?,?,?,?)')
+            .run(digest(key), scope, expectedState, expectedNonce, pkceCodeVerifier, now + 300000)
+        })
         res.setHeader('Set-Cookie', cookie + '=' + key + '; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=300')
         res.writeHead(303, { Location: target.href })
         res.end()
         return true
       }
       const key = req.headers.cookie?.match(/(?:^|;\s*)__Host-shop-oidc=([a-f0-9]{64})(?:;|$)/)?.[1]
-      const info = pending.get(key)
-      if (!info || info.expectedState !== url.searchParams.get('state')) throw new Error()
-      pending.delete(key)
+      if (!key) throw new Error()
+      const info = db.prepare(`DELETE FROM oidc_pending WHERE digest=? AND scope=? AND state=? AND expires>?
+        RETURNING verifier AS pkceCodeVerifier, nonce AS expectedNonce, state AS expectedState`)
+        .get(digest(key), scope, url.searchParams.get('state'), Date.now())
+      if (!info) throw new Error()
       res.setHeader('Set-Cookie', cookie + '=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0')
-      const result = await client.authorizationCodeGrant(await discovery, new URL(callback + url.search), info)
+      const result = await client.authorizationCodeGrant(await configuration(client), new URL(callback + url.search), info)
       const subject = result.claims()?.sub
       if (typeof subject !== 'string' || !/^[\x21-\x7e]{1,255}$/.test(subject)) throw new Error()
       const token = transaction(db, () => login(db, issuer, subject))

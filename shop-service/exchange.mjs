@@ -1,3 +1,4 @@
+import { resolve } from 'node:path'
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { ensure, ExchangeError, limit, filename, jpeg, unpack, completeZip } from './cml-zip.mjs'
 import { validator, dimensions31 } from './xsd-host.mjs'
@@ -157,7 +158,7 @@ async function orders(db, session, crm, commerce, version, validate, directory) 
   const dataXml = declaration + `<КоммерческаяИнформация${ns} ВерсияСхемы="${version}" ДатаФормирования="${new Date().toISOString().slice(0, 19)}">
 ${data.join('\n')}</КоммерческаяИнформация>`
   await validate([{data:dataXml}])
-  if (session) session.pending = snapshots
+  if (session) session.pending = JSON.stringify([...snapshots])
   return dataXml
 }
 
@@ -193,14 +194,16 @@ function bitrixRows(db, order, detail) {
   return rows
 }
 
-function bitrix(db, commerce, transaction, updateOrder) {
-  const { SHOP_BITRIX24_WEBHOOK: hook, SHOP_BITRIX24_SOURCE: source } = process.env
+function bitrix(db, commerce, transaction, updateOrder, env, table) {
+  const { SHOP_BITRIX24_WEBHOOK: hook, SHOP_BITRIX24_SOURCE: source } = env
   if (!hook) return null
   if (!/^https:\/\/[a-z0-9-]+\.bitrix24\.(?:ru|com|kz|by|eu)\/rest\/[1-9]\d*\/[A-Za-z0-9_-]{8,128}\/$/.test(hook) ||
       !/^[A-Za-z0-9_-]{1,64}$/.test(source ?? '')) throw new Error('Проверьте SHOP_BITRIX24_WEBHOOK и SHOP_BITRIX24_SOURCE.')
   const portal = new URL(hook).hostname
   const scope = portal + '/' + source
-  const pending = new Set()
+  db.exec(`CREATE ${table} IF NOT EXISTS bitrix_pending (
+    scope TEXT NOT NULL, id INTEGER NOT NULL, expires INTEGER NOT NULL, PRIMARY KEY(scope,id)
+  ) STRICT`)
   db.exec(`CREATE TABLE IF NOT EXISTS bitrix_links (
     scope TEXT NOT NULL, kind INTEGER NOT NULL, external TEXT NOT NULL, remote INTEGER,
     PRIMARY KEY(scope,kind,external)
@@ -254,8 +257,12 @@ function bitrix(db, commerce, transaction, updateOrder) {
   }
 
   async function sync(id, action) {
-    ensure(!pending.has(id), 'Обмен по этому заказу уже выполняется.')
-    pending.add(id)
+    const expires = Date.now() + 300000
+    transaction(db, () => {
+      db.prepare('DELETE FROM bitrix_pending WHERE expires<=?').run(Date.now())
+      ensure(db.prepare('INSERT OR IGNORE INTO bitrix_pending VALUES(?,?,?)').run(scope, id, expires).changes,
+        'Обмен по этому заказу уже выполняется.')
+    })
     try {
       const read = db.prepare('SELECT id,name,phone,address,method,total,status,paid,items FROM orders WHERE id=?')
       const order = read.get(id)
@@ -300,14 +307,14 @@ function bitrix(db, commerce, transaction, updateOrder) {
         ? 'Сверьте адрес в магазине и комментарий сделки. Комментарий в CRM сохранён.' : undefined
       return { deal: deal.id, status: order.status, warning }
     } finally {
-      pending.delete(id)
+      db.prepare('DELETE FROM bitrix_pending WHERE scope=? AND id=? AND expires=?').run(scope, id, expires)
     }
   }
   return { portal, sync }
 }
 
 export function createExchange({ db, name, token, transaction, updateOrder, exchangeToken, baseUrl, commerce,
-  crmToken = process.env.SHOP_CRM_TOKEN }) {
+  env = process.env, requestScoped = false, cwd = process.cwd(), crmToken = env.SHOP_CRM_TOKEN }) {
   const owner = Buffer.from('Bearer ' + token)
   const origin = URL.parse(baseUrl)
   if (baseUrl && (!origin || origin.protocol !== 'https:' || origin.username || origin.password ||
@@ -329,40 +336,58 @@ export function createExchange({ db, name, token, transaction, updateOrder, exch
     CREATE TABLE IF NOT EXISTS cml_ack (id INTEGER PRIMARY KEY REFERENCES orders(id), hash TEXT NOT NULL) STRICT;
   `)
   initializeCatalog(db)
-  const priceType = process.env.SHOP_1C_PRICE_TYPE
-  const warehouse = process.env.SHOP_1C_WAREHOUSE
-  const directory = process.env.SHOP_1C_XSD
+  const priceType = env.SHOP_1C_PRICE_TYPE
+  const warehouse = env.SHOP_1C_WAREHOUSE
+  const directory = env.SHOP_1C_XSD?.trim() ? resolve(cwd, env.SHOP_1C_XSD) : env.SHOP_1C_XSD
   const validate = validator(directory)
-  const version = process.env.SHOP_1C_VERSION ?? (process.env.SHOP_1C_XSD != null ? '2.10' : '2.03')
-  const sessions = new Map()
-  const b24 = bitrix(db, commerce, transaction, updateOrder)
+  const version = env.SHOP_1C_VERSION ?? (directory != null ? '2.10' : '2.03')
+  const table = requestScoped ? 'TABLE' : 'TEMP TABLE'
+  const b24 = bitrix(db, commerce, transaction, updateOrder, env, table)
+  if (exchangeToken) db.exec(`
+    CREATE ${table} IF NOT EXISTS cml_sessions (
+      id TEXT PRIMARY KEY, type TEXT NOT NULL, expires INTEGER NOT NULL, busy INTEGER DEFAULT 0, pending TEXT
+    ) STRICT;
+    CREATE ${table} IF NOT EXISTS cml_chunks (
+      session TEXT NOT NULL REFERENCES cml_sessions(id) ON DELETE CASCADE, name TEXT NOT NULL,
+      part INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY(session,name,part)
+    ) STRICT;
+  `)
+  const sessionId = sid => digest(exchangeToken + ':' + sid)
 
   async function protocol(req, res, params) {
     const type = params.get('type')
     const mode = params.get('mode')
     ensure(type === 'catalog' || type === 'sale')
     ensure(req.method === (mode === 'file' ? 'POST' : 'GET'), 'Неверный метод.')
-    for (const [id, entry] of sessions) if (Date.now() >= entry.until) sessions.delete(id)
-    const id = req.headers.cookie?.match(/(?:^|;\s*)SHOP1C=([a-f0-9]{64})(?:;|$)/)?.[1]
-    const session = sessions.get(id)
-    if (mode === 'checkauth' ? !authorized(req, basic) : !session || session.type !== type) {
+    const value = req.headers.cookie?.match(/(?:^|;\s*)SHOP1C=([a-f0-9]{64})(?:;|$)/)?.[1]
+    const id = value && sessionId(value)
+    const session = id && mode !== 'checkauth' && transaction(db, () => {
+      const current = db.prepare('SELECT pending,busy FROM cml_sessions WHERE id=? AND type=? AND expires>?')
+        .get(id, type, Date.now())
+      if (!current) return
+      ensure(!current.busy, 'Дождитесь завершения предыдущего запроса.')
+      db.prepare('UPDATE cml_sessions SET busy=1 WHERE id=?').run(id)
+      return current
+    })
+    if (mode === 'checkauth' ? !authorized(req, basic) : !session) {
       res.statusCode = 401
       res.setHeader('WWW-Authenticate', 'Basic realm="1C"')
       return 'failure\nНужна авторизация.'
     }
     if (mode === 'checkauth') {
       const sid = randomBytes(32).toString('hex')
-      if (sessions.size >= 4) sessions.delete(sessions.keys().next().value)
-      sessions.set(sid, { type, until: Date.now() + 900000, files: new Map(), size: 0 })
+      transaction(db, () => {
+        const now = Date.now()
+        db.prepare('DELETE FROM cml_sessions WHERE expires<=?').run(now)
+        db.exec('DELETE FROM cml_sessions WHERE rowid IN (SELECT rowid FROM cml_sessions ORDER BY rowid DESC LIMIT -1 OFFSET 3)')
+        db.prepare('INSERT INTO cml_sessions(id,type,expires) VALUES(?,?,?)').run(sessionId(sid), type, now + 900000)
+      })
       return 'success\n' + cookie + '\n' + sid + '\n'
     }
-    ensure(!session.busy, 'Дождитесь завершения предыдущего запроса.')
-    session.busy = true
     try {
       if (mode === 'init') {
-        session.files.clear()
+        db.prepare('DELETE FROM cml_chunks WHERE session=?').run(id)
         session.pending = undefined
-        session.size = 0
         return 'zip=yes\nfile_limit=' + limit + '\n'
       }
       if (mode === 'query' && type === 'sale') {
@@ -373,41 +398,43 @@ export function createExchange({ db, name, token, transaction, updateOrder, exch
         ensure(session.pending)
         const ack = db.prepare('INSERT OR REPLACE INTO cml_ack (id, hash) VALUES (?,?)')
         transaction(db, () => {
-          for (const [order, hash] of session.pending) ack.run(order, hash)
+          for (const [order, hash] of JSON.parse(session.pending)) ack.run(order, hash)
         })
         session.pending = undefined
         return 'success'
       }
       if (type === 'catalog' && ['complete', 'success'].includes(mode)) {
         // Missing products are not tombstones. Only an explicit deletion hides an item.
-        session.files.clear()
-        session.size = 0
+        db.prepare('DELETE FROM cml_chunks WHERE session=?').run(id)
         return 'success'
       }
       const name = filename(params.get('filename') ?? '')
       ensure((type === 'catalog' ? /\.(xml|zip|jpe?g)$/i : /\.(xml|zip)$/i).test(name))
-      const files = session.files
+      const files = new Map(db.prepare(`SELECT name, count(*) parts, sum(length(data)) bytes
+        FROM cml_chunks WHERE session=? GROUP BY name`).all(id).map(file => [file.name, file]))
       if (mode === 'file') {
+        const size = [...files.values()].reduce((sum, file) => sum + file.bytes, 0)
         ensure(files.size < 256 || files.has(name))
         let length = 0
         const parts = []
         for await (const chunk of req.iterator({ destroyOnReturn: false })) {
           length += chunk.length
-          ensure(length <= limit && session.size + length <= 8 * limit, 'Превышен размер файла.')
+          ensure(length <= limit && size + length <= 8 * limit, 'Превышен размер файла.')
           parts.push(chunk)
         }
-        const chunks = files.get(name) ?? []
-        ensure(length && chunks.length < 1024)
-        chunks.push(Buffer.concat(parts))
-        session.size += length
-        files.set(name, chunks)
+        const part = files.get(name)?.parts ?? 0
+        ensure(length && part < 1024)
+        db.prepare('INSERT INTO cml_chunks VALUES(?,?,?,?)').run(id, name, part, Buffer.concat(parts))
+        files.set(name, { parts: part + 1 })
         if (type === 'catalog') return 'success'
       } else ensure(mode === 'import' && type === 'catalog')
 
       // 1С can ask to import the ZIP itself or one of its XML members.
       const selected = files.has(name) ? name : name.replace(/\.xml$/i, '.zip')
-      const parts = files.get(selected)
-      ensure(parts, 'Передайте файл перед импортом.')
+      ensure(files.has(selected), 'Передайте файл перед импортом.')
+      const read = db.prepare('SELECT data FROM cml_chunks WHERE session=? AND name=? ORDER BY part')
+      const chunks = path => read.all(id, path).map(row => row.data)
+      const parts = chunks(selected)
       const bytes = Buffer.concat(parts)
       const compressed = /\.zip$/i.test(selected) || bytes.subarray(0, 4).toString('hex') === '504b0304'
       if (type === 'sale' && parts.at(-1).length === limit) {
@@ -415,11 +442,10 @@ export function createExchange({ db, name, token, transaction, updateOrder, exch
           : /<\/(?:[\w.-]+:)?КоммерческаяИнформация\s*>\s*$/u.test(decodeXml(bytes, true))
         if (!complete) return 'success'
       }
-      files.delete(selected)
-      session.size -= bytes.length
+      db.prepare('DELETE FROM cml_chunks WHERE session=? AND name=?').run(id, selected)
       const entries = compressed ? unpack(bytes, 16 * limit) : new Map([[selected, bytes]])
       const images = new Map()
-      for (const [path, chunks] of files) if (/\.jpe?g$/i.test(path)) images.set(path, Buffer.concat(chunks))
+      for (const path of files.keys()) if (/\.jpe?g$/i.test(path)) images.set(path, Buffer.concat(chunks(path)))
       const docs = []
       for (const [path, data] of entries) {
         if (/\.xml$/i.test(path)) {
@@ -436,9 +462,9 @@ export function createExchange({ db, name, token, transaction, updateOrder, exch
       if (type === 'catalog') docs.sort((a, b) => priority(a.path) - priority(b.path))
       await validate(docs)
       const { SaxesParser } = await import('saxes')
-      ensure(sessions.get(id) === session && session.until > Date.now())
       const settings = { priceType, warehouse, uploaded: new Set(), bytesLeft: 64 * limit }
       transaction(db, () => {
+        ensure(db.prepare('SELECT 1 FROM cml_sessions WHERE id=? AND expires>?').get(id, Date.now()))
         for (const { path, data } of docs) {
           const root = parseXml(SaxesParser, decodeXml(data))
           if (type === 'sale') statuses(db, root, updateOrder)
@@ -447,7 +473,7 @@ export function createExchange({ db, name, token, transaction, updateOrder, exch
       })
       return 'success'
     } finally {
-      session.busy = false
+      db.prepare('UPDATE cml_sessions SET busy=0, pending=? WHERE id=?').run(session.pending ?? null, id)
     }
   }
 

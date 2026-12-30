@@ -5,6 +5,15 @@ import { createHash } from 'node:crypto'
 export function composite(db, { now = Date.now, limit = 16 * 1024 * 1024, enabled = true } = {}) {
   const revisions = ['pages','cms_sites','cms_comments','cms_votes','cms_lists','cms_records',
     'storefront_config','products','photos','attributes','commerce_settings','extensions','extension_packages']
+  if (!enabled) return {
+    stats:()=>({enabled:false,hits:0,misses:0,invalidations:0,bypassed:0,bytes:0,limit,entries:0}),
+    clear(){},
+    visit(req,url,res,build,mime='text/html'){
+      res.setHeader('X-Store-Cache','BYPASS')
+      res.setHeader('Content-Type',mime+'; charset=utf-8')
+      res.end(build())
+    }
+  }
   db.exec('CREATE TEMP TABLE public_epoch (n INTEGER); INSERT INTO public_epoch VALUES(0)')
   for (const table of revisions) {
     if (!db.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name=?").get(table)) continue

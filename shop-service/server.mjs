@@ -25,6 +25,33 @@ const assets = new Map([
   ['/style.css', ['style.css', 'text/css']],
 ])
 
+// Public shell and immutable process assets only. API responses are always private.
+const files = new Map()
+for (const [file] of assets.values()) {
+  if (!files.has(file)) files.set(file,readFileSync(join(import.meta.dirname,'public',file)))
+}
+function publicResponse(req,res,content) {
+  const tag = '"' + createHash('sha256').update(content).digest('base64url') + '"'
+  res.setHeader('ETag',tag)
+  res.setHeader('Cache-Control','public, no-cache')
+  if (req.headers['if-none-match'] === tag) {
+    res.writeHead(304)
+    return res.end()
+  }
+  return res.end(content)
+}
+
+export function serveAsset(req,res){
+  if(req.method!=='GET')return false
+  const asset=assets.get(req.url.split('?',1)[0])
+  if(!asset||asset[1]==='text/html')return false
+  res.setHeader('X-Content-Type-Options','nosniff')
+  res.setHeader('Cross-Origin-Resource-Policy','same-origin')
+  res.setHeader('Content-Type',asset[1]+'; charset=utf-8')
+  publicResponse(req,res,files.get(asset[0]))
+  return true
+}
+
 class RequestError extends Error {
   constructor(status, message) {
     super(message)
@@ -180,20 +207,21 @@ function editCatalog(db, type, id, data) {
     .run(name, description, price, stock, category, photo ?? null)
 }
 
-export function createShop({ demoLimit=false, cacheEnabled = process.env.SHOP_COMPOSITE !== '0', token, staff = {}, name = 'Магазин', database = ':memory:' }) {
+export function createShop({ requestScoped=false, env=process.env, demoLimit=false, cacheEnabled = env.SHOP_COMPOSITE !== '0', token, staff = {}, name = 'Магазин', database = ':memory:' }) {
   if (!/^[!-~]{24,256}$/.test(token ?? '')) throw new Error('Задайте SHOP_TOKEN (24–256 печатных ASCII-символов без пробелов).')
-  const rates = JSON.parse(process.env.SHOP_RATES || '{}')
+  const rates = JSON.parse(env.SHOP_RATES || '{}')
   if (!rates || Array.isArray(rates) || typeof rates !== 'object' ||
       Object.entries(rates).some(([code,value]) => !/^[A-Z]{3}$/.test(code) || code === 'RUB' ||
         !Number.isFinite(value) || value <= 0 || value > 1000000)) throw new Error('Проверьте курсы SHOP_RATES.')
   const roles = { owner: token, ...Object.fromEntries(['manager','editor','warehouse'].map(role => [role,staff[role]]).filter(([,key]) => key)) }
   if (new Set(Object.values(roles)).size !== Object.keys(roles).length ||
       Object.values(roles).some(k => !/^[!-~]{24,256}$/.test(k))) throw new Error('Нужны разные ключи сотрудников длиной 24–256 символов.')
-  for (const key of [process.env.SHOP_1C_TOKEN, process.env.SHOP_CRM_TOKEN]) {
+  for (const key of [env.SHOP_1C_TOKEN, env.SHOP_CRM_TOKEN]) {
     if (key && Object.values(roles).includes(key)) throw new Error('Ключи интеграций и сотрудников должны различаться.')
   }
   if (database !== ':memory:') mkdirSync(dirname(database), { recursive: true, mode: 0o700 })
   const db = new DatabaseSync(database)
+  try {
   db.exec(`
     PRAGMA busy_timeout=3000;
     CREATE TABLE IF NOT EXISTS pages (
@@ -211,20 +239,20 @@ export function createShop({ demoLimit=false, cacheEnabled = process.env.SHOP_CO
     ) STRICT;
   `)
 
-  if (demoLimit && database === ':memory:') db.exec('PRAGMA max_page_count=1024')
-  const settings = setup(db,{body,check})
-  const metrics = createMetrics(db,{check,body,transaction})
+  if (demoLimit) db.exec('PRAGMA max_page_count=1024')
+  const settings = setup(db,{body,check,requestScoped})
+  const metrics = createMetrics(db,{check,body,transaction,requestScoped})
   initCms(db, name)
-  const commerce = createCommerce(db, { check, body, transaction })
+  const commerce = createCommerce(db, { check, body, transaction, env })
   const changeOrder = (conn, id, data) => updateOrder(conn, id, data, ops, commerce, contacts)
-  const ops = operations(db, { check, body, transaction, updateOrder: changeOrder })
-  const social = createSocial({ db, transaction })
-  const contacts = clients(db, { check, body, commerce, transaction, session: ops.session })
-  const exchange = createExchange({ db, name, token, transaction, updateOrder: changeOrder, commerce,
-    exchangeToken: process.env.SHOP_1C_TOKEN, baseUrl: process.env.SHOP_URL })
+  const ops = operations(db, { check, body, transaction, requestScoped, updateOrder: changeOrder })
+  const social = createSocial({ db, transaction, env, requestScoped })
+  const contacts = clients(db, { check, body, commerce, transaction, env, session: ops.session })
+  const exchange = createExchange({ db, name, env, requestScoped, cwd:requestScoped ? dirname(database) : process.cwd(), token, transaction, updateOrder: changeOrder, commerce,
+    exchangeToken: env.SHOP_1C_TOKEN, baseUrl: env.SHOP_URL })
 
   const currency = createCurrency(db,{rates,check,transaction})
-  const modules = extensions(db,{body,check,transaction})
+  const modules = extensions(db,{body,check,transaction,env})
   const cache = composite(db,{enabled:cacheEnabled})
 
   async function api(req, { pathname, searchParams }) {
@@ -318,23 +346,8 @@ export function createShop({ demoLimit=false, cacheEnabled = process.env.SHOP_CO
     return { ok: true }
   }
 
-  // Public shell and immutable process assets only. API responses are always private.
-  const files = new Map()
-  for (const [file] of assets.values()) {
-    if (!files.has(file)) files.set(file,readFileSync(join(import.meta.dirname,'public',file)))
-  }
-  function publicResponse(req,res,content) {
-    const tag = '"' + createHash('sha256').update(content).digest('base64url') + '"'
-    res.setHeader('ETag',tag)
-    res.setHeader('Cache-Control','public, no-cache')
-    if (req.headers['if-none-match'] === tag) {
-      res.writeHead(304)
-      return res.end()
-    }
-    return res.end(content)
-  }
-  const origin = process.env.SHOP_URL && new URL(process.env.SHOP_URL).origin
-  const server = createServer(async (req, res) => {
+  const origin = env.SHOP_URL && new URL(env.SHOP_URL).origin
+  const handle = async (req, res) => {
     metrics.observe(req,res)
     settings.observe(res)
     res.setHeader('Referrer-Policy', 'same-origin')
@@ -390,9 +403,16 @@ export function createShop({ demoLimit=false, cacheEnabled = process.env.SHOP_CO
       if (!known) console.error('Shop request failed', error.code ?? error.name)
       res.end(JSON.stringify({ error: known ? error.message : 'Ошибка сервера.' }))
     }
-  })
-  server.once('close', () => { settings.close(); db.close() })
+  }
+  const dispose = () => { settings.close(); db.close() }
+  if(requestScoped) return {handle,dispose}
+  const server=createServer(handle)
+  server.once('close',dispose)
   return server
+  } catch(error) {
+    db.close()
+    throw error
+  }
 }
 
 if (import.meta.main) {

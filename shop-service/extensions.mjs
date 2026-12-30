@@ -34,12 +34,12 @@ function validate(pkg, check) {
   'Проверьте поля, тип и параметры пакета. Пространство shop зарезервировано.')
 }
 
-export function extensions(db, { body, check, transaction }) {
+export function extensions(db, { body, check, transaction, env=process.env }) {
   db.exec(`CREATE TABLE IF NOT EXISTS extensions(id TEXT PRIMARY KEY) STRICT;
     CREATE TABLE IF NOT EXISTS extension_packages(
       id TEXT PRIMARY KEY, releases TEXT NOT NULL, installation TEXT, revision TEXT NOT NULL
     ) STRICT`)
-  const sync = catalog(process.env)
+  const sync = catalog(env)
   const active = () => db.prepare('SELECT id FROM extensions').all().map(row=>row.id)
   function packages() {
     const groups = bundled.map(pkg => ({id:pkg.id, releases:[pkg], revision:'bundled'}))

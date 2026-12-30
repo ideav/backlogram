@@ -1,3 +1,5 @@
+import { Readable } from 'node:stream'
+import { DatabaseSync } from 'node:sqlite'
 import { crc32, deflateRawSync } from 'node:zlib'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -26,6 +28,49 @@ const offer = `<Предложение><Ид>code-a</Ид><Цены><Цена><�
 const priceList = xml('<ПакетПредложений><Предложения>' + offer + '</Предложения></ПакетПредложений>')
 const status = (id, value) => `<Документ><Ид>${id}</Ид><ЗначенияРеквизитов><ЗначениеРеквизита>
 <Наименование>Статус заказа</Наименование><Значение>${value}</Значение></ЗначениеРеквизита></ЗначенияРеквизитов></Документ>`
+
+test('#1278 — SQLite между запросами 1С сохраняет части, подтверждения и не более четырёх сессий', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'shop-exchange-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const database = join(dir, 'shop.sqlite')
+  const env = { SHOP_1C_TOKEN: key, SHOP_1C_VERSION: '2.10' }
+  let cookie
+  async function call(mode, body, type = 'catalog') {
+    const shop = createShop({ requestScoped: true, database, env, token })
+    const req = Readable.from(body ? [Buffer.from(body)] : [])
+    req.headers = { cookie, authorization: basic }
+    req.method = body ? 'POST' : 'GET'
+    req.url = '/1c_exchange.php?filename=import.xml&type=' + type + '&mode=' + mode
+    const res = { once() {}, setHeader() {}, end(text) { this.body = text } }
+    try {
+      await shop.handle(req, res)
+      if (mode === 'checkauth') cookie = 'SHOP1C=' + res.body.split('\n')[2]
+      return res.body
+    } finally {
+      shop.dispose()
+    }
+  }
+  assert.match(await call('checkauth'), /^success/)
+  const first = cookie
+  assert.equal(await call('file', catalog.slice(0, 50)), 'success')
+  assert.equal(await call('file', catalog.slice(50)), 'success')
+  assert.equal(await call('import'), 'success')
+  assert.equal(await call('file', priceList), 'success')
+  assert.match(await call('checkauth', null, 'sale'), /^success/)
+  assert.match(await call('query', null, 'sale'), /ВерсияСхемы="2.10"/)
+  assert.equal(await call('success', null, 'sale'), 'success')
+  assert.match(await call('success', null, 'sale'), /^failure/)
+  for (let i = 0; i < 3; i++) await call('checkauth')
+  cookie = first
+  assert.match(await call('init'), /^failure/)
+  const db = new DatabaseSync(database)
+  try {
+    assert.equal(db.prepare('SELECT count(*) n FROM cml_sessions').get().n, 4)
+    assert.equal(db.prepare('SELECT count(*) n FROM cml_chunks').get().n, 0)
+  } finally {
+    db.close()
+  }
+})
 
 async function fixture(t, extra = {}) {
   const previous = { ...process.env }
