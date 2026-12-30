@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 // experimentation state have separate endpoints and never enter the page key.
 export function composite(db, { now = Date.now, limit = 16 * 1024 * 1024, enabled = true } = {}) {
   const revisions = ['pages','cms_sites','cms_comments','cms_votes','cms_lists','cms_records',
-    'storefront_config','products','photos','attributes','commerce_settings','extensions','extension_packages']
+    'storefront_config','theme_selection','products','photos','attributes','commerce_settings','extensions','extension_packages']
   if (!enabled) return {
     stats:()=>({enabled:false,hits:0,misses:0,invalidations:0,bypassed:0,bytes:0,limit,entries:0}),
     clear(){},

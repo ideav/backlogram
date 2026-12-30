@@ -87,5 +87,6 @@ function exchangePanel(token) {
       button.disabled = false
     }
   })
+  panel.prepend(transferPanel(), migrationPanel(), historyPanel(), themePanel())
   return panel
 }

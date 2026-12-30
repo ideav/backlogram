@@ -1,0 +1,23 @@
+{
+  "site": "s1",
+  "host": "shop.example.org",
+  "catalog": [2],
+  "pages": [3],
+  "gallery": "MORE_PHOTO",
+  "customerGroup": null,
+  "guestUserIds": [],
+  "statuses": {"N": "new", "P": "processing", "F": "completed"},
+  "properties": {"name": "FIO", "phone": "PHONE", "email": "EMAIL", "address": "ADDRESS"},
+  "templates": {
+    "main": {
+      "name": "Основная витрина",
+      "header": "Мастерская света",
+      "footer": "Заказы принимаем каждый день",
+      "accent": "#06665a",
+      "background": "#f5fbfa",
+      "text": "#183434",
+      "font": "Arial",
+      "columns": 3
+    }
+  }
+}

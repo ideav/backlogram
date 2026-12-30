@@ -133,7 +133,15 @@ export function operations(db, { check, body, transaction, updateOrder, requestS
       let buyer = row?.id
       if (register) {
         check(!db.prepare('SELECT id FROM buyers WHERE login=?').get(login), 'Логин занят.', 409)
-        buyer = db.prepare('INSERT INTO buyers(login,salt,verifier) VALUES(?,?,?)').run(login, salt, key).lastInsertRowid
+        if (data.activation) {
+          const invite = db.prepare('SELECT buyer FROM buyer_invites WHERE hash=? AND expires>?')
+            .get(digest(text(data.activation, 48)), Date.now())
+          check(invite && db.prepare('UPDATE migrated_buyers SET activated=1 WHERE buyer=? AND activated=0')
+            .run(invite.buyer).changes, 'Код переноса недействителен или истёк.', 403)
+          buyer = invite.buyer
+          db.prepare('DELETE FROM buyer_invites WHERE buyer=?').run(buyer)
+          db.prepare('UPDATE buyers SET login=?,salt=?,verifier=? WHERE id=?').run(login, salt, key, buyer)
+        } else buyer = db.prepare('INSERT INTO buyers(login,salt,verifier) VALUES(?,?,?)').run(login, salt, key).lastInsertRowid
       } else check(row && timingSafeEqual(key, row.verifier), 'Проверьте логин и пароль.', 403)
       const token = randomBytes(32).toString('hex')
       db.prepare('DELETE FROM sessions WHERE expires<=?').run(now)
@@ -188,7 +196,7 @@ export function operations(db, { check, body, transaction, updateOrder, requestS
         check(order && (['new','processing'].includes(order.status) || (completed && kind === 'return')), 'Заказ закрыт или отсутствует.', 409)
         const line = JSON.parse(order.items).find(i => i.id === product)
         // Legacy completion without shipment documents means the whole order was handed over.
-        if (completed && !shipments(order.id).length) {
+        if (completed && !line?.importedClosed && !shipments(order.id).length) {
           for (const item of JSON.parse(order.items)) {
             db.prepare('INSERT INTO shipments(sale,product,qty,tracking,created,ref) VALUES(?,?,?,?,?,?)')
               .run(order.id,item.id,item.quantity,'Выдача при завершении',stamp(),'complete:'+order.id+':'+item.id)

@@ -335,6 +335,8 @@ export function statuses(db, root, updateOrder) {
     ensure(!operation || operation === 'Заказ товара', 'Ожидается заказ товара.')
     const id = optional(doc, 'ИдСайта') || field(doc, 'Ид')
     ensure(/^[1-9]\d{0,14}$/.test(id))
+    ensure(!db.prepare('SELECT 1 FROM migrated_orders WHERE sale=?').get(Number(id)),
+      'Статусы перенесённых заказов ведите в магазине.')
     const props = new Map()
     for (const fieldNode of list(one(doc, 'ЗначенияРеквизитов'), 'ЗначениеРеквизита')) {
       const key = field(fieldNode, 'Наименование')

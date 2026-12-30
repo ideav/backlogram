@@ -1,3 +1,7 @@
+import { transfer } from './transfer.mjs'
+import { initTheme } from './theme.mjs'
+import { initHistory } from './history.mjs'
+import { migrate } from './migration.mjs'
 import { extensions } from './extensions.mjs'
 import { createCurrency } from './currency.mjs'
 import { createSocial } from './social.mjs'
@@ -17,7 +21,7 @@ import { dirname, join } from 'node:path'
 import { createHash, timingSafeEqual } from 'node:crypto'
 
 const assets = new Map([
-  ...['social.js','extensions.js','extensions.css','currency.js','setup.js','metrics.js','clients.js','ops.js','exchange.js','cms.js','commerce.js','commerce.css','cms.css'].map(file =>
+  ...['history.js','theme.js','transfer.js','migration.js','social.js','extensions.js','extensions.css','currency.js','setup.js','metrics.js','clients.js','ops.js','exchange.js','cms.js','commerce.js','commerce.css','cms.css'].map(file =>
     ['/' + file, [file, file.endsWith('.js') ? 'text/javascript' : 'text/css']]),
   ['/', ['index.html', 'text/html']],
   ['/index.html', ['index.html', 'text/html']],
@@ -252,6 +256,8 @@ export function createShop({ requestScoped=false, env=process.env, demoLimit=fal
     exchangeToken: env.SHOP_1C_TOKEN, baseUrl: env.SHOP_URL })
 
   const currency = createCurrency(db,{rates,check,transaction})
+  const theme = initTheme(db, { check, transaction, body })
+  const history = initHistory(db, { check, transaction, body, requestScoped })
   const modules = extensions(db,{body,check,transaction,env})
   const cache = composite(db,{enabled:cacheEnabled})
 
@@ -277,7 +283,7 @@ export function createShop({ requestScoped=false, env=process.env, demoLimit=fal
       const products = db.prepare('SELECT id, name, description, price, stock, version, category, photo IS NOT NULL AS hasPhoto FROM products WHERE active=1 ORDER BY id').all()
         .filter(p => (p.name + ' ' + p.description).toLowerCase().includes(query))
       const config = settings.config()
-      return { name: config.heading || name, config, rates, pages, sites: publicSites(db),
+      return { name: config.heading || name, config, theme: theme.current(), rates, pages, sites: publicSites(db),
         lists: publicLists(db), extensions: modules.active(), widgets: modules.widgets(),
         products: currency.catalog(commerce.catalog(ops.enrich(products))), mail: contacts.mail, commerce: commerce.options() }
     }
@@ -303,6 +309,16 @@ export function createShop({ requestScoped=false, env=process.env, demoLimit=fal
       warehouse: /^\/api\/(products(?:\/[0-9]+)?|warehouse)$/,
     }
     check(role === 'owner' || allowed[role].test(pathname), 'Доступ ограничен ролью.', 403)
+    if (pathname === '/api/theme') return theme.api(req, pathname)
+    if (pathname.startsWith('/api/history/')) return history.api(req, pathname)
+    if (method === 'POST' && pathname === '/api/transfer') {
+      const data = await body(req, 20_000_000)
+      return transfer(db, data, { check, transaction, editCatalog, ops, history, theme })
+    }
+    if (method === 'POST' && pathname === '/api/migration') {
+      const data = await body(req, 5_000_000)
+      return migrate(db, data, { check, transaction, editCatalog })
+    }
     if (pathname === '/api/cache') {
       check(['GET','POST'].includes(method),'Метод недоступен.',405)
       if (method === 'POST') cache.clear()
@@ -367,6 +383,7 @@ export function createShop({ requestScoped=false, env=process.env, demoLimit=fal
         },'application/xml')
       }
       if (await exchange(req, res, url)) return
+      if (theme.asset(req, res, url)) return
       const gallery = /^\/gallery\/([1-9]\d{0,15})\.jpg$/.exec(url.pathname)
       if (gallery && req.method === 'GET') {
         const row = db.prepare('SELECT jpeg FROM photos JOIN products p ON product=p.id WHERE photos.id=? AND active=1').get(gallery[1])
