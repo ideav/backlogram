@@ -1,0 +1,21 @@
+.tracker { width:min(100%, 880px); margin:0 auto; font-variant-numeric:tabular-nums }
+.tracker .tracker-head { justify-content:space-between }
+.tracker-task { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 16px; align-items:center }
+.tracker-task h3 { font-size:1.1rem; line-height:1.35; margin:4px 0 }
+.tracker-task button { min-height:48px }
+.tracker-task details { grid-column:1/-1 }
+.tracker summary { cursor:pointer; padding:10px 0 }
+.tracker details + details { border-top:1px solid var(--line) }
+.tracker summary::marker { color:var(--primary) }
+.tracker textarea,.tracker progress { width:100%; accent-color:var(--primary) }
+.tracker progress { height:12px }
+.tracker ul { margin:0; padding-inline-start:1.3rem }
+.tracker li { padding:4px 0; white-space:pre-wrap }
+.tracker form { align-items:flex-end }
+.tracker form label { flex:1 1 160px }
+.tracker svg { width:100%; display:block; max-height:320px }
+@media (max-width:640px) {
+  .tracker-task { grid-template-columns:minmax(0,1fr) }
+  .tracker-task button { flex:auto; padding-inline:6px }
+  .tracker form label { flex-basis:100% }
+}
