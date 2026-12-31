@@ -10,11 +10,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { spawn, spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, writeFileSync, cpSync, rmSync, existsSync, mkdirSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import net from 'node:net'
+import { prepareTelegramWebroot } from './helpers/php.mjs'
 
 // fileURLToPath, а не url.pathname: pathname на Windows даёт «/C:/…» и ломает join.
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -104,24 +105,13 @@ test('e2e: multipart-заявка с файлом → sendMessage + sendDocument
   const workdir = mkdtempSync(join(tmpdir(), 'issue-399-e2e-'))
   const mockLog = join(workdir, 'mock.log')
 
-  // telegram-notify.php требует telegram-config.php рядом; public/ репозитория
-  // его не содержит (git-ignored) — собираем песочный вебрут с копиями.
-  const webroot = join(workdir, 'public')
-  mkdirSync(webroot, { recursive: true })
-  for (const f of ['telegram-notify.php', 'intake-shared.php']) {
-    cpSync(join(root, 'public', f), join(webroot, f))
-  }
-  writeFileSync(join(webroot, 'telegram-config.php'), `<?php
-define('TELEGRAM_BOT_TOKEN', 'bot:test');
-define('TELEGRAM_CHAT_ID', '123');
-define('TELEGRAM_API_BASE', 'http://127.0.0.1:${mockPort}');
-`)
+  const { webroot, env } = prepareTelegramWebroot(workdir, mockPort)
 
   const mockProc = spawn('php', ['-S', `127.0.0.1:${mockPort}`, join(root, 'tests/fixtures/intake-mock-api.php')], {
     env: { ...process.env, MOCK_LOG: mockLog },
     stdio: 'ignore',
   })
-  const appProc = spawn('php', ['-S', `127.0.0.1:${appPort}`, '-t', webroot], { stdio: 'ignore' })
+  const appProc = spawn('php', ['-S', `127.0.0.1:${appPort}`, '-t', webroot], { stdio: 'ignore', env })
 
   try {
     await waitForPort(mockPort)
@@ -142,15 +132,21 @@ define('TELEGRAM_API_BASE', 'http://127.0.0.1:${mockPort}');
     const json = await res.json()
     assert.equal(res.status, 200, JSON.stringify(json))
     assert.equal(json.ok, true, JSON.stringify(json))
-    assert.equal(json.files_sent, 2, JSON.stringify(json))
+    // С #598 ответ подтверждает приём в очередь. Доставку проверяем на моке.
+    assert.equal(json.message, 'Заявка принята.')
 
-    const log = existsSync(mockLog)
-      ? readFileSync(mockLog, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l))
-      : []
-    assert.ok(log.some((e) => e.path.includes('/sendMessage')), 'нет sendMessage')
-    const docs = log.filter((e) => e.path.includes('/sendDocument') && e.document)
+    const rawLog = readFileSync(mockLog, 'utf8')
+    const log = rawLog.trim().split('\n').map((line) => JSON.parse(line))
+    const messages = log.filter((e) => e.path.endsWith('/sendMessage'))
+    assert.equal(messages.length, 1, 'ожидалось одно сообщение')
+    assert.match(JSON.parse(messages[0].body).text, /Файлы:\* 2 шт/)
+    // Мок пишет запрос и отдельно разобранную multipart-часть каждого файла.
+    const uploads = log.filter((e) => e.path.endsWith('/sendDocument'))
+    assert.equal(uploads.filter((e) => 'body' in e).length, 2, 'ожидалось два запроса sendDocument')
+    const docs = uploads.filter((e) => 'document' in e)
     assert.deepEqual(docs.map((d) => d.document).sort(), ['notes.txt', 'заказы.csv'].sort())
     assert.ok(docs.every((d) => d.caption.includes('@ivan')), 'в подписи файла нет контакта')
+    assert.deepEqual(readdirSync(join(workdir, 'tg-spool-notify')), [], 'доставленная заявка осталась в очереди')
 
     // Запрещённое расширение отбивается с 400 до любых отправок.
     const bad = new FormData()
@@ -165,6 +161,7 @@ define('TELEGRAM_API_BASE', 'http://127.0.0.1:${mockPort}');
     assert.equal(badRes.status, 400)
     const badJson = await badRes.json()
     assert.equal(badJson.ok, false)
+    assert.equal(readFileSync(mockLog, 'utf8'), rawLog, 'отклонённая заявка дошла до Telegram')
   } finally {
     mockProc.kill()
     appProc.kill()

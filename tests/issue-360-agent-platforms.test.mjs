@@ -3,9 +3,10 @@ import { test } from 'node:test'
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, cpSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 
-const repo = new URL('..', import.meta.url).pathname
+const repo = fileURLToPath(new URL('..', import.meta.url))
 const read = (p) => readFileSync(resolve(repo, p), 'utf8')
 
 const pageSource = read('src/pages/AgentPlatforms.tsx')
@@ -30,7 +31,7 @@ function makeWorkspace(prefix) {
 }
 
 test('the /agent-platforms.html route is registered and renders AgentPlatforms', () => {
-  assert.match(routerSource, /import AgentPlatforms from '\.\/pages\/AgentPlatforms'/)
+  assert.match(routerSource, /const AgentPlatforms = lazy\(\(\) => import\('\.\/pages\/AgentPlatforms'\)\)/)
   assert.match(
     routerSource,
     /path:\s*'agent-platforms\.html',\s*\n\s*element:\s*<AgentPlatforms \/>/,

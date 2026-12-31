@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { robotsAllowed } from './helpers/robots.mjs'
 
 const kbPageSource = readFileSync(
   new URL('../src/pages/KnowledgeBase.tsx', import.meta.url),
@@ -64,6 +65,14 @@ test('knowledge base page shows a clear button when the query is non-empty', () 
 })
 
 test('robots.txt allows crawling of knowledge-base routes', () => {
-  assert.match(robotsSource, /User-agent: \*\nAllow: \//)
-  assert.doesNotMatch(robotsSource, /Disallow: \/knowledge-base/)
+  const sitemap = readFileSync(new URL('../public/sitemap.xml', import.meta.url), 'utf8')
+  const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)]
+    .map(([, url]) => new URL(url).pathname)
+    .filter((path) => path.startsWith('/knowledge-base/'))
+  assert.ok(paths.length > 0, 'статьи базы знаний есть в sitemap')
+  for (const agent of ['SomeOtherBot', 'Googlebot', 'GPTBot', 'ClaudeBot']) {
+    for (const path of ['/knowledge-base.html', '/knowledge-base/', ...paths]) {
+      assert.ok(robotsAllowed(robotsSource, agent, path), `${agent}: ${path}`)
+    }
+  }
 })

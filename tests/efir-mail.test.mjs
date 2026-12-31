@@ -4,11 +4,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { spawn, spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, writeFileSync, cpSync, rmSync, mkdirSync, existsSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import net from 'node:net'
+import { prepareTelegramWebroot } from './helpers/php.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const read = (p) => readFileSync(join(root, p), 'utf8')
@@ -156,19 +157,9 @@ test('e2e: регистрация → одно письмо с Bcc; повтор
   const mockPort = await getFreePort()
   const appPort = await getFreePort()
   const workdir = mkdtempSync(join(tmpdir(), 'efir-mail-e2e-'))
-  const webroot = join(workdir, 'public')
-  const mailFile = join(workdir, 'mail.jsonl')
-  mkdirSync(webroot, { recursive: true })
-  for (const f of ['telegram-notify.php', 'intake-shared.php', 'intake-mail.php', 'courses-register.php',
-    'efir-mail.php', 'efir-reminders.php']) {
-    cpSync(join(root, 'public', f), join(webroot, f))
-  }
-  writeFileSync(join(webroot, 'telegram-config.php'), `<?php
-define('TELEGRAM_BOT_TOKEN', 'bot:test');
-define('TELEGRAM_CHAT_ID', '123');
-define('TELEGRAM_API_BASE', 'http://127.0.0.1:${mockPort}');
-`)
-  const env = { ...process.env, INTAKE_MAIL_TRANSPORT: 'file', INTAKE_MAIL_FILE: mailFile, INTAKE_MAIL_BCC: 'copy@example.ru' }
+  const { webroot, env } = prepareTelegramWebroot(workdir, mockPort, ['efir-reminders.php'])
+  const mailFile = env.INTAKE_MAIL_FILE
+  env.INTAKE_MAIL_BCC = 'copy@example.ru'
   const mock = spawn('php', ['-S', `127.0.0.1:${mockPort}`, join(root, 'tests/fixtures/intake-mock-api.php')],
     { env: { ...process.env, MOCK_LOG: join(workdir, 'mock.log') }, stdio: 'ignore' })
   const app = spawn('php', ['-S', `127.0.0.1:${appPort}`, '-t', webroot], { env, stdio: 'ignore' })

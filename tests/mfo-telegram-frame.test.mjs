@@ -2,13 +2,14 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 // ideav/crm#6065: помощник https://ideav.ru/mfo/app — мини-приложение Telegram-бота @ideav_finhelp_bot.
 // Веб-клиенты Telegram открывают его во фрейме, а общие заголовки вебрута (python2node#1142) пускают во фрейм
 // только свой домен и Вебвизор — Telegram показывал «ideav.ru refused to connect». Исключение — только для
 // /mfo/app: остальной сайт по-прежнему не встраивается чужими доменами.
 
-const repo = new URL('..', import.meta.url).pathname
+const repo = fileURLToPath(new URL('..', import.meta.url))
 const htaccess = readFileSync(process.env.HTACCESS_PATH || resolve(repo, 'public/.htaccess'), 'utf8')
 
 /** Блоки <If "условие"> … </If> с директивами Header внутри. */

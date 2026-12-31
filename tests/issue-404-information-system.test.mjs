@@ -3,9 +3,10 @@ import { test } from 'node:test'
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, cpSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 
-const repo = new URL('..', import.meta.url).pathname
+const repo = fileURLToPath(new URL('..', import.meta.url))
 const read = (p) => readFileSync(resolve(repo, p), 'utf8')
 
 const pageSource = read('src/pages/InformationSystem.tsx')
@@ -31,7 +32,7 @@ function makeWorkspace(prefix) {
 }
 
 test('the /informatsionnaya-sistema route is registered and renders InformationSystem', () => {
-  assert.match(routerSource, /import InformationSystem from '\.\/pages\/InformationSystem'/)
+  assert.match(routerSource, /const InformationSystem = lazy\(\(\) => import\('\.\/pages\/InformationSystem'\)\)/)
   assert.match(
     routerSource,
     /path:\s*'informatsionnaya-sistema\.html',\s*\n\s*element:\s*<InformationSystem \/>/,

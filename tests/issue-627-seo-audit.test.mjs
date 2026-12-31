@@ -21,6 +21,7 @@ import { CM_META, CM_FORM } from '../src/data/catalogMatching.mjs'
 import { QUIZ_META, QUIZ_INTRO, QUESTIONS } from '../src/data/quintetsQuiz.mjs'
 import { HOME_FAQ } from '../src/data/home-faq.mjs'
 import { offerPath, PRICES_VALID_UNTIL, SERVICES } from '../src/data/services.mjs'
+import { SITE_SECTIONS, sectionHref } from '../src/data/siteSections.mjs'
 
 const repo = fileURLToPath(new URL('..', import.meta.url))
 const read = (p) => readFileSync(resolve(repo, p), 'utf8')
@@ -35,14 +36,22 @@ const W3C_DATETIME = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2})?$/
 
 const sitemapPaths = [...read('public/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)]
   .map((m) => new URL(m[1]).pathname)
+// #1157 directs links for replacement of Excel to the separate product site.
+// Legacy URLs remain available, but adding internal navigation to them would
+// contradict that decision. Only sections with an explicit external target qualify.
+const delegatedPaths = new Set(SITE_SECTIONS
+  .filter((section) => sectionHref(section).external)
+  .map((section) => `/${section.slug}.html`))
 
 test('каждый URL карты сайта достижим по ссылке из статической навигации', () => {
   // Статья базы знаний линкуется со своего раздела (/knowledge-base.html),
   // отраслевые лендинги и прочее — из блока staticNavLinks().
   const linked = new Set(staticNavLinks().map((l) => l.href))
+  assert.deepEqual([...delegatedPaths], ['/zamena-excel.html'], 'делегирование согласовано только в #1157')
+  assert.ok(!linked.has('/zamena-excel.html'), 'ссылки замены Excel ведут на отдельный сайт по #1157')
   const orphans = sitemapPaths.filter(
     // Разделы помощи /help/<id>.html линкуются с хаба /help.html (#961).
-    (p) => !linked.has(p) && !p.startsWith('/knowledge-base/') && !p.startsWith('/help/') && p !== '/',
+    (p) => !linked.has(p) && !delegatedPaths.has(p) && !p.startsWith('/knowledge-base/') && !p.startsWith('/help/') && p !== '/',
   )
   assert.deepEqual(
     orphans,

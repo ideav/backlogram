@@ -113,6 +113,8 @@ function LinkCard({ l }: { l: SectionLink }) {
 function CaseCard({ c, flip }: { c: SectionCase; flip: boolean }) {
   const shot = HOME_CASE_SCREENSHOTS[c.shot]
   const imageUrl = `${import.meta.env.BASE_URL}${shot.file}`
+  const viewer = useRef<HTMLDialogElement>(null)
+  const openImage = () => viewer.current?.showModal()
   return (
     <article className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
       <div className={flip ? 'lg:order-last' : ''}>
@@ -133,10 +135,12 @@ function CaseCard({ c, flip }: { c: SectionCase; flip: boolean }) {
             </div>
           ))}
         </dl>
-        <SmartLink href={c.href} external={c.external} className={MORE_LINK}>{c.linkText} <ArrowRight size={15} /></SmartLink>
+        {c.href === imageUrl
+          ? <button type="button" className={MORE_LINK} onClick={openImage} aria-haspopup="dialog">{c.linkText} <ArrowRight size={15} /></button>
+          : <SmartLink href={c.href} external={c.external} className={MORE_LINK}>{c.linkText} <ArrowRight size={15} /></SmartLink>}
       </div>
-      <a href={imageUrl} target="_blank" rel="noopener noreferrer"
-        aria-label={`Увеличить изображение: ${c.title} (в новой вкладке)`}
+      <button type="button" onClick={openImage} aria-haspopup="dialog"
+        aria-label={`Увеличить изображение: ${c.title}`}
         className={`block cursor-zoom-in p-2 rounded-[1.5rem] bg-gradient-to-br from-slate-200 dark:from-slate-800 to-slate-100 dark:to-slate-950 border border-slate-200 dark:border-slate-800 shadow-xl focus-visible:ring-2 focus-visible:ring-blue-500 ${shot.height > shot.width ? 'max-w-xs mx-auto' : ''}`}>
         <img
           src={imageUrl}
@@ -147,7 +151,13 @@ function CaseCard({ c, flip }: { c: SectionCase; flip: boolean }) {
           decoding="async"
           className="w-full block rounded-[1.1rem]"
         />
-      </a>
+      </button>
+      <dialog ref={viewer} aria-label={c.title} onClick={() => viewer.current?.close()}
+        className="m-auto max-w-[96vw] max-h-[96dvh] p-0 rounded-xl bg-white backdrop:bg-slate-950/90 cursor-zoom-out">
+        <img src={imageUrl} alt={shot.alt} loading="lazy" className="max-w-[96vw] max-h-[96dvh] object-contain" />
+        <button type="button" aria-label="Закрыть изображение"
+          className="fixed top-3 right-3 w-11 h-11 rounded-full bg-white text-slate-900 shadow-lg text-3xl">×</button>
+      </dialog>
     </article>
   )
 }

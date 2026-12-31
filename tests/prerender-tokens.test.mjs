@@ -3,9 +3,10 @@ import { test } from 'node:test'
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, cpSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 
-const repo = new URL('..', import.meta.url).pathname
+const repo = fileURLToPath(new URL('..', import.meta.url))
 const scriptSrc = readFileSync(resolve(repo, 'scripts/prerender-tokens.mjs'), 'utf8')
 const indexHtml = readFileSync(resolve(repo, 'index.html'), 'utf8')
 const landingScript = resolve(repo, 'scripts/prerender-landing.mjs')

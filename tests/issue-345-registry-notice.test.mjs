@@ -3,9 +3,10 @@ import { execFileSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 
-const repo = new URL('..', import.meta.url).pathname
+const repo = fileURLToPath(new URL('..', import.meta.url))
 const footerSource = readFileSync(resolve(repo, 'src/components/Footer.tsx'), 'utf8')
 const indexHtml = readFileSync(resolve(repo, 'index.html'), 'utf8')
 const noticeLine = 'В реестре отечественного ПО'

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { isPublished } from '../blog-v2/src/lib/published.mjs'
 
 const postsDir = new URL('../blog-v2/src/content/posts/', import.meta.url)
 const postFile = 'excel-v-prilozhenie-za-45-minut-kak-rabotaet-ii-agent-integrama.md'
@@ -76,7 +77,7 @@ test('Excel to app article incorporates the issue 351 editorial improvements', (
   assert.match(post, /мы вернём не «нет», а разбор/)
 })
 
-test('Excel to app AI-agent article is issue 65 in the chronological blog archive', () => {
+test('Excel to app AI-agent article is issue 64 in the chronological blog archive', () => {
   assert.ok(existsSync(postPath), `expected ${postFile} to exist`)
 
   const posts = readdirSync(postsDir)
@@ -89,8 +90,9 @@ test('Excel to app AI-agent article is issue 65 in the chronological blog archiv
         draft: frontmatterValue(source, 'draft') === 'true',
       }
     })
-    .filter((post) => !post.draft)
-    .sort((a, b) => a.pubDate.localeCompare(b.pubDate) || a.file.localeCompare(b.file))
+    .filter((post) => isPublished(post, '2026-06-12'))
+    .sort((a, b) => new Date(a.pubDate) - new Date(b.pubDate))
 
-  assert.equal(posts.findIndex((post) => post.file === postFile) + 1, 65)
+  // Removing the 2024 retail case (37d8750) moved later archive entries back one.
+  assert.equal(posts.findIndex((post) => post.file === postFile) + 1, 64)
 })

@@ -168,6 +168,24 @@ export const footerLegalLinks = [
  * был путь к каждому URL из `sitemap.xml`, а не только к половине.
  */
 export const staticExtraLinks = [
+  // #1313: страницы карты сайта должны оставаться доступны без JavaScript.
+  { name: 'Демо Битрикс24: как это работает', href: '/bitrix24-demo/kak-eto-rabotaet.html' },
+  { name: 'Битрикс24: типовое ТЗ', href: '/bitrix24/tipovoe-tz.html' },
+  { name: 'Битрикс24: ограничения', href: '/bitrix24/pochemu-nelzya.html' },
+  { name: 'Квинтеты: тест', href: '/quiz.html' },
+  { name: 'Курсы Интеграма', href: '/kurs/' },
+  { name: 'Мини-курс', href: '/kurs/mini.html' },
+  { name: 'Курс для адептов', href: '/kurs/adept.html' },
+  { name: 'Курс для партнёров', href: '/kurs/partner.html' },
+  { name: 'Курс по ИИ-агентам', href: '/kurs/agents.html' },
+  { name: 'Интеграторам Битрикс24', href: '/integratoram-bitrix24.html' },
+  { name: 'Согласие на обработку данных', href: '/soglasie.html' },
+  { name: 'Оферта для партнёров', href: '/partner-offer.html' },
+  { name: 'Оферта для адептов', href: '/adept-offer.html' },
+  { name: 'Разработка MVP', href: '/mvp.html' },
+  { name: 'Интернет-магазин', href: '/internet-magazin.html' },
+  { name: 'Миграция магазина', href: '/migraciya-magazina.html' },
+  { name: 'Перенос интернет-магазина', href: '/internet-magazin/perenos.html' },
   { name: 'База заявок', href: '/baza-zayavok.html' },
   { name: 'Управление проектами', href: '/upravlenie-proektami.html' },
   { name: 'Планирование производства', href: '/planirovanie-proizvodstva.html' },

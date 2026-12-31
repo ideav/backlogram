@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, cpSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 
 // Issue #542: https://ideav.ru/privacy отдавал ошибку движка Интеграма —
@@ -16,7 +17,7 @@ import { execFileSync } from 'node:child_process'
 // а статический снапшот содержит текст политики (для краулеров и клиентов
 // без JS).
 
-const repo = new URL('..', import.meta.url).pathname
+const repo = fileURLToPath(new URL('..', import.meta.url))
 const indexHtml = readFileSync(resolve(repo, 'index.html'), 'utf8')
 const htaccess = readFileSync(resolve(repo, 'public/.htaccess'), 'utf8')
 const router = readFileSync(resolve(repo, 'src/router.tsx'), 'utf8')
