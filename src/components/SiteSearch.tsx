@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Search, X, ArrowUpRight } from 'lucide-react'
-import { SITE_SEARCH_URL, prepareSiteSearch, searchSite } from '../lib/siteSearch.mjs'
-import { fetchQueryVector } from '../lib/helpVectors'
+import { SITE_SEARCH_URL, prepareSiteSearch, searchSite, fetchSiteQueryVector } from '../lib/siteSearch.mjs'
 
 let cached: Promise<ReturnType<typeof prepareSiteSearch>> | null = null
 function loadIndex() {
@@ -47,7 +46,7 @@ export function SiteSearch({ onClose }: { onClose: () => void }) {
         const lexical = searchSite(data, q)
         setHits(lexical)
         setStatus('Уточняем результаты по смыслу…')
-        const vec = await fetchQueryVector(q)
+        const vec = await fetchSiteQueryVector(q)
         if (!active) return
         const results = vec ? searchSite(data, q, vec) : lexical
         setHits(results)

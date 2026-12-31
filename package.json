@@ -31,7 +31,8 @@
     "direct-images": "node scripts/generate-direct-images.mjs",
     "search:embed": "node scripts/build-site-search.mjs --embed",
     "search:check": "node scripts/build-site-search.mjs --check",
-    "search:sync": "node scripts/sync-site-search-extra.mjs"
+    "search:sync": "node scripts/sync-site-search-extra.mjs",
+    "search:eval": "node scripts/evaluate-site-search.mjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.2.4",

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { htmlDocument, chunks, collectDocuments } from '../scripts/lib/site-search-index.mjs'
-import { prepareSiteSearch, searchSite, missingVectors, siteVectorHash, siteVectorText, mergeVectorCaches } from '../src/lib/siteSearch.mjs'
+import { prepareSiteSearch, searchSite, missingVectors, siteVectorHash, siteVectorText, mergeVectorCaches, SITE_SEARCH_MODEL, SITE_SEARCH_DIMS, SITE_EMBED_ENDPOINT, fetchSiteQueryVector } from '../src/lib/siteSearch.mjs'
 import { packVector, embedText, textHash } from '../src/lib/helpVectors.mjs'
 import { headerNavLinks } from '../src/data/nav.mjs'
 import { fileURLToPath } from 'node:url'
@@ -32,9 +32,10 @@ const docs = [
   { id: 'b0', url: '/b.html', title: 'Доступ', summary: 'Права сотрудников' },
   ...Array.from({ length: 12 }, (_, i) => ({ id: `noise${i}`, url: `/noise${i}.html`, title: 'Производство', summary: 'План станков' })),
 ]
+const vec = (x, y) => [x, y, ...Array(382).fill(0)]
 function fixture() {
-  const items = Object.fromEntries(docs.map((a) => [a.id, [siteVectorHash(a), packVector(a.id.startsWith('a') ? [1, 0] : [0, 1])]]))
-  return { model: 'Xenova/bge-m3', dims: 2, documents: docs, items }
+  const items = Object.fromEntries(docs.map((a) => [a.id, [siteVectorHash(a), packVector(a.id.startsWith('a') ? vec(1, 0) : vec(0, 1))]]))
+  return { model: 'Xenova/paraphrase-multilingual-MiniLM-L12-v2', dims: 384, documents: docs, items }
 }
 test('лексический резерв, пустой запрос и один результат на адрес', () => {
   const index = prepareSiteSearch(fixture())
@@ -42,13 +43,13 @@ test('лексический резерв, пустой запрос и один
   assert.equal(searchSite(index, 'Excel')[0].article.url, '/a.html')
   const hits = searchSite(index, 'Excel')
   assert.equal(hits.filter((h) => h.article.url === '/a.html').length, 1)
-  for (const vec of [{ model: 'other', vec: [1, 0] }, { model: 'Xenova/bge-m3', vec: [1] }, { model: 'Xenova/bge-m3', vec: [NaN, 0] }]) assert.deepEqual(searchSite(index, 'Excel', vec), hits)
+  for (const queryVector of [{ model: 'other', vec: vec(1, 0) }, { model: 'Xenova/paraphrase-multilingual-MiniLM-L12-v2', vec: [1] }, { model: 'Xenova/paraphrase-multilingual-MiniLM-L12-v2', vec: [NaN, 0] }]) assert.deepEqual(searchSite(index, 'Excel', queryVector), hits)
 })
 test('совместимый вектор находит перефразировку без общих слов; устаревший вектор исключается', () => {
   const json = fixture()
   const index = prepareSiteSearch(json)
   assert.deepEqual(searchSite(index, 'абракадабра'), [])
-  assert.equal(searchSite(index, 'абракадабра', { model: 'Xenova/bge-m3', vec: [1, 0] })[0].article.url, '/a.html')
+  assert.equal(searchSite(index, 'абракадабра', { model: 'Xenova/paraphrase-multilingual-MiniLM-L12-v2', vec: vec(1, 0) })[0].article.url, '/a.html')
   json.documents = json.documents.map((a) => a.id === 'a0' ? { ...a, summary: 'Обновлено' } : a)
   assert.equal(prepareSiteSearch(json).vectors.has('a0'), false)
   assert.deepEqual(missingVectors(json).map((a) => a.id), ['a0'])
@@ -92,9 +93,47 @@ test('точное название раздела обгоняет длинны
 })
 test('устаревшая справка не перекрывает её пересчитанный вектор в кэше', () => {
   const article = { id: 'help', url: '/help/topic.html#help', title: 'Новая редакция', summary: 'Новый текст' }
-  const fresh = { model: 'Xenova/bge-m3', dims: 2, items: { help: [siteVectorHash(article), packVector([1, 0])] } }
-  const stale = { ...fresh, items: { help: [textHash('Старая редакция'), packVector([0, 1])] } }
-  const json = mergeVectorCaches([article], [fresh, stale], 2)
+  const fresh = { model: 'Xenova/paraphrase-multilingual-MiniLM-L12-v2', dims: 384, items: { help: [siteVectorHash(article), packVector(vec(1, 0))] } }
+  const stale = { ...fresh, items: { help: [textHash('Старая редакция'), packVector(vec(0, 1))] } }
+  const json = mergeVectorCaches([article], [fresh, stale])
   assert.deepEqual(missingVectors(json), [])
   assert.deepEqual(json.items.help, fresh.items.help)
+})
+test('переход на MiniLM исключает весь кэш bge-m3 и чужую размерность', () => {
+  const old = fixture()
+  old.model = 'Xenova/bge-m3'
+  old.dims = 1024
+  const json = mergeVectorCaches(docs, [old])
+  assert.equal(json.model, SITE_SEARCH_MODEL)
+  assert.equal(json.dims, SITE_SEARCH_DIMS)
+  assert.deepEqual(json.items, {})
+  assert.equal(missingVectors(json).length, docs.length)
+  const corrupt = fixture()
+  corrupt.dims = 1024
+  assert.equal(prepareSiteSearch(corrupt).vectors.size, 0)
+})
+test('запрос посетителя использует endpoint MiniLM; неверный ответ даёт текстовый резерв', async () => {
+  let calls = 0
+  const good = { model: SITE_SEARCH_MODEL, vec: vec(1, 0) }
+  const fetchImpl = async (url, options) => {
+    calls++
+    assert.equal(url, SITE_EMBED_ENDPOINT)
+    assert.equal(options.headers['Content-Type'], 'text/plain')
+    assert.deepEqual(JSON.parse(options.body), { q: 'перенос таблицы' })
+    return { ok: true, json: async () => good }
+  }
+  assert.deepEqual(await fetchSiteQueryVector('перенос таблицы', { fetchImpl }), good)
+  assert.equal(await fetchSiteQueryVector('', { fetchImpl }), null)
+  assert.equal(await fetchSiteQueryVector('а'.repeat(301), { fetchImpl }), null)
+  assert.equal(calls, 1)
+  for (const result of [{ model: 'Xenova/bge-m3', vec: vec(1, 0) }, { ...good, vec: [1, 0] }, { ...good, vec: Array(384).fill(0) }, { ...good, vec: [...Array(383).fill(0), NaN] }]) {
+    assert.equal(await fetchSiteQueryVector('вопрос', { fetchImpl: async () => ({ ok: true, json: async () => result }) }), null)
+  }
+})
+test('метка учитывает точный вход модели при одинаковом нормализованном тексте', () => {
+  const first = { title: 'test', ask: ['Подсказка 1', 'Подсказка 2', 'Подсказка 3'], summary: 'Как восстановить файл' }
+  const second = { title: 'test', ask: ['Подсказка 1', 'Подсказка 2'], summary: 'Подсказка 3. Как восстановить файл' }
+  assert.equal(embedText(first), embedText(second))
+  assert.notEqual(siteVectorText(first), siteVectorText(second))
+  assert.notEqual(siteVectorHash(first), siteVectorHash(second))
 })

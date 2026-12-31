@@ -4,18 +4,17 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { join, resolve } from 'node:path'
 import { collectDocuments } from './lib/site-search-index.mjs'
 import { packVector } from '../src/lib/helpVectors.mjs'
-import { mergeVectorCaches, missingVectors, validSiteVector, siteVectorHash, siteVectorText } from '../src/lib/siteSearch.mjs'
+import { SITE_SEARCH_MODEL, SITE_SEARCH_DIMS, mergeVectorCaches, missingVectors, validSiteVector, siteVectorHash, siteVectorText } from '../src/lib/siteSearch.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const cacheFile = join(root, 'src/data/siteSearchVectors.json')
 const output = join(root, 'dist/site-search.json')
-const MODEL = 'Xenova/bge-m3'
-const read = (file) => existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { model: MODEL, dims: 1024, items: {} }
+const MODEL = SITE_SEARCH_MODEL
+const read = (file) => existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { model: MODEL, dims: SITE_SEARCH_DIMS, items: {} }
 export async function main() {
   const documents = collectDocuments(root)
   const cache = read(cacheFile)
-  const help = read(join(root, 'public/help-vectors.json'))
-  const json = mergeVectorCaches(documents, [cache, help])
+  const json = mergeVectorCaches(documents, [cache])
   const items = json.items
   const stale = missingVectors(json)
   console.log(`Индекс: ${new Set(documents.map((a) => a.url)).size} адресов, ${documents.length} фрагментов; без актуальных векторов: ${stale.length}`)
@@ -23,7 +22,7 @@ export async function main() {
   if (process.argv.includes('--embed')) {
     const shimAt = process.argv.indexOf('--shim')
     const shim = shimAt >= 0 ? process.argv[shimAt + 1] : process.env.HELP_EMBED_SHIM
-    if (!shim) throw new Error('Нужен --shim <OpenAI-совместимый адрес>/v1 или HELP_EMBED_SHIM. Публичный endpoint вопросов ограничен 300 символами.')
+    if (!shim) throw new Error('Нужен --shim <OpenAI-совместимый адрес>/v1 или HELP_EMBED_SHIM. Документы рассчитываются прямым вызовом MiniLM.')
     const batchAt = process.argv.indexOf('--batch-size')
     const batchSize = batchAt >= 0 ? Number(process.argv[batchAt + 1]) : 1
     if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 16) throw new Error('--batch-size должен быть от 1 до 16')
@@ -36,13 +35,13 @@ export async function main() {
       if (body.model !== MODEL || values?.length !== batch.length) throw new Error('Несовместимый ответ векторизатора')
       batch.forEach((a, offset) => {
         const vec = values[offset]?.embedding
-        if (values[offset]?.index !== offset || vec?.length !== json.dims || !vec.every(Number.isFinite)) throw new Error(`Нет совместимого вектора для ${a.id}`)
+        if (values[offset]?.index !== offset || !Array.isArray(vec) || vec.length !== json.dims || !vec.every(Number.isFinite) || !vec.some((x) => x !== 0)) throw new Error(`Нет совместимого вектора для ${a.id}`)
         items[a.id] = [siteVectorHash(a), packVector(vec)]
       })
       // Сохраняем прогресс: при недоступности модели повторный запуск продолжает работу.
       {
         const known = new Set(documents.map((d) => d.id))
-        const lines = Object.entries(items).filter(([id, value]) => known.has(id) && help.items?.[id]?.[0] !== value[0]).sort(([a], [b]) => a.localeCompare(b)).map(([id, value]) => `    ${JSON.stringify(id)}: ${JSON.stringify(value)}`)
+        const lines = Object.entries(items).filter(([id]) => known.has(id)).sort(([a], [b]) => a.localeCompare(b)).map(([id, value]) => `    ${JSON.stringify(id)}: ${JSON.stringify(value)}`)
         writeFileSync(cacheFile + '.tmp', `{\n  "model": "${MODEL}",\n  "dims": ${json.dims},\n  "items": {\n${lines.join(',\n')}\n  }\n}\n`)
         renameSync(cacheFile + '.tmp', cacheFile)
         console.log(`Векторы: ${Math.min(i + batch.length, stale.length)}/${stale.length}`)

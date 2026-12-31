@@ -1,27 +1,30 @@
 import { buildIndex, normalize } from './helpSearch.mjs'
-import { hybridSearch, loadVectors, embedText, textHash } from './helpVectors.mjs'
+import { hybridSearch, loadVectors, embedText, textHash, fetchQueryVector } from './helpVectors.mjs'
 
 export const SITE_SEARCH_URL = '/site-search.json'
-const isHelp = (a) => a.url?.startsWith('/help/')
-export function siteVectorHash(a) { return textHash((isHelp(a) ? '' : 'site-compact-v1\n') + embedText(a)) }
+export const SITE_SEARCH_MODEL = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2'
+export const SITE_SEARCH_DIMS = 384
+export const SITE_EMBED_ENDPOINT = 'https://ai2o.ru/site-search/embed'
+export function siteVectorHash(a) { return textHash('site-minilm-compact-v2\n' + JSON.stringify([embedText(a), siteVectorText(a)])) }
 export function siteVectorText(a) {
-  if (isHelp(a)) return embedText(a)
+  if (a.ask?.length) return [a.title, ...a.ask.slice(0, 2), a.summary].join('. ').slice(0, 300)
   const s = a.summary ?? ''
   // Представление всего фрагмента: начало, середина и конец, а не только лид.
   return [a.title.slice(0, 90), s.slice(0, 70), s.slice(Math.max(0, Math.floor(s.length / 2) - 30), Math.floor(s.length / 2) + 30), s.slice(-70)].join('. ').slice(0, 300)
 }
 export function validSiteVector(json, a) {
   const item = json.items?.[a.id]
-  if (json.model !== 'Xenova/bge-m3') return false
-  if (!Number.isInteger(json.dims) || json.dims <= 0 || !item || item[0] !== siteVectorHash(a)) return false
+  if (json.model !== SITE_SEARCH_MODEL || json.dims !== SITE_SEARCH_DIMS) return false
+  if (!item || item[0] !== siteVectorHash(a)) return false
   if (typeof item[1] !== 'string' || !/^[A-Za-z0-9+/]*={0,2}$/.test(item[1])) return false
+  if (/^A+={0,2}$/.test(item[1])) return false
   const bytes = item[1].length * 3 / 4 - (item[1].endsWith('==') ? 2 : item[1].endsWith('=') ? 1 : 0)
   return bytes === json.dims
 }
-export function mergeVectorCaches(documents, caches, dims = 1024) {
-  const json = { model: 'Xenova/bge-m3', dims, documents, items: {} }
+export function mergeVectorCaches(documents, caches) {
+  const json = { model: SITE_SEARCH_MODEL, dims: SITE_SEARCH_DIMS, documents, items: {} }
   for (const cache of caches) {
-    if (cache.model !== json.model || cache.dims !== dims) continue
+    if (cache.model !== json.model || cache.dims !== json.dims) continue
     for (const article of documents) if (validSiteVector(cache, article)) json.items[article.id] = cache.items[article.id]
   }
   return json
@@ -36,7 +39,7 @@ export function prepareSiteSearch(json) {
 }
 export function searchSite(data, query, vector = null, limit = 20) {
   if (!query.trim()) return []
-  const valid = vector?.model === data.model && vector.vec.length === data.dims && vector.vec.every(Number.isFinite)
+  const valid = vector?.model === data.model && Array.isArray(vector.vec) && vector.vec.length === data.dims && vector.vec.every(Number.isFinite) && vector.vec.some((x) => x !== 0)
   const hits = hybridSearch(data.index, query, valid ? vector.vec : null, data.vectors, data.index.N)
   const top = hits[0]?.score ?? 0
   const phrase = normalize(query).trim()
@@ -51,4 +54,9 @@ export function searchSite(data, query, vector = null, limit = 20) {
 }
 export function missingVectors(json) {
   return json.documents.filter((a) => !validSiteVector(json, a))
+}
+export async function fetchSiteQueryVector(query, options = {}) {
+  if (!query.trim() || query.length > 300) return null
+  const result = await fetchQueryVector(query, { endpoint: SITE_EMBED_ENDPOINT, timeoutMs: 5000, ...options })
+  return result?.model === SITE_SEARCH_MODEL && result.vec.length === SITE_SEARCH_DIMS && result.vec.every(Number.isFinite) && result.vec.some((x) => x !== 0) ? result : null
 }
