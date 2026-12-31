@@ -135,9 +135,7 @@ function CaseCard({ c, flip }: { c: SectionCase; flip: boolean }) {
             </div>
           ))}
         </dl>
-        {c.href === imageUrl
-          ? <button type="button" className={MORE_LINK} onClick={openImage} aria-haspopup="dialog">{c.linkText} <ArrowRight size={15} /></button>
-          : <SmartLink href={c.href} external={c.external} className={MORE_LINK}>{c.linkText} <ArrowRight size={15} /></SmartLink>}
+        <SmartLink href={c.href} external={c.external} className={MORE_LINK}>{c.linkText} <ArrowRight size={15} /></SmartLink>
       </div>
       <button type="button" onClick={openImage} aria-haspopup="dialog"
         aria-label={`Увеличить изображение: ${c.title}`}

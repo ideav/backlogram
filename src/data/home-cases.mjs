@@ -30,11 +30,11 @@
 
 export const HOME_CASE_SCREENSHOTS = {
   cutting: {
-    file: 'case-cutting.webp',
-    width: 1424,
-    height: 615,
-    alt: 'Рабочее место оператора станка с картой резки, показаниями счётчиков и журналом смены',
-    caption: 'Резка рулона: задание, выработка и брак за смену',
+    file: 'case-production-plan.webp',
+    width: 1068,
+    height: 788,
+    alt: 'Диспетчерский план резки рулонов по станкам, калькулятор раскроя и доступные партии сырья',
+    caption: 'Планирование производства в цехе резки рулонов',
   },
   finance: {
     file: 'case-finance.webp',
