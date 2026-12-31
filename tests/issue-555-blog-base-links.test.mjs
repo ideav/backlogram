@@ -17,8 +17,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const repo = new URL('..', import.meta.url).pathname
+const repo = fileURLToPath(new URL('..', import.meta.url))
 const blogSrc = join(repo, 'blog-v2/src')
 const read = (path) => readFileSync(join(repo, path), 'utf8')
 

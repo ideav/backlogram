@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { isPublished } from '../blog-v2/src/lib/published.mjs'
 
 const postsDir = new URL('../blog-v2/src/content/posts/', import.meta.url)
 const postFile = 'promyshlennaya-avtomatizaciya-i-zhivoe-tz.md'
@@ -72,7 +73,7 @@ test('blog publishes the industrial automation / Living TZ article (issue 286)',
   assert.doesNotMatch(post, /риббон/i, 'article should describe an abstract production task, not ribbons')
 })
 
-test('industrial automation article remains issue 57 in the chronological archive', () => {
+test('industrial automation article is issue 56 in the chronological archive', () => {
   assert.ok(existsSync(postPath), `expected ${postFile} to exist`)
 
   const posts = readdirSync(postsDir)
@@ -85,11 +86,12 @@ test('industrial automation article remains issue 57 in the chronological archiv
         draft: frontmatterValue(source, 'draft') === 'true',
       }
     })
-    .filter((post) => !post.draft)
-    .sort((a, b) => a.pubDate.localeCompare(b.pubDate) || a.file.localeCompare(b.file))
+    .filter((post) => isPublished(post, '2026-05-30'))
+    .sort((a, b) => new Date(a.pubDate) - new Date(b.pubDate))
 
   const position = posts.findIndex((post) => post.file === postFile) + 1
-  assert.equal(position, 57, 'published article should keep its historical archive position')
+  // Removing the 2024 retail case (37d8750) moved later archive entries back one.
+  assert.equal(position, 56, 'published article should keep its chronological archive position')
 })
 
 test('industrial automation article uses the colorful V-Tech hero screenshot (issue 288)', () => {

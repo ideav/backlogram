@@ -14,7 +14,8 @@ if (!process.argv[2] || !fs.existsSync(dir)) {
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const allowlist = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'en-guard-allowlist.json'), 'utf8'))
 
-// Release paths are relative to the engine root, allowlist paths carry the engine/ prefix (as in en-engine.test.mjs): check both.
+// An assembled release has both engine and built-site files at its root.
+// Preserve their source labels for precisely scoped allowlist entries.
 const problems = []
 ;(function walk(d) {
   for (const e of fs.readdirSync(d, { withFileTypes: true })) {
@@ -23,8 +24,11 @@ const problems = []
     const rel = path.relative(dir, f).split(path.sep).join('/')
     const buf = fs.readFileSync(f)
     if (!looksLikeText(rel, buf)) continue
-    for (const x of scanText(buf.toString('utf8'))) {
-      if (!isAllowed(allowlist, rel, x) && !isAllowed(allowlist, 'engine/' + rel, x)) problems.push(`${rel}:${x.line}:${x.col} [${x.rule}] ${x.match}`)
+    const text = buf.toString('utf8')
+    const lines = text.split(/\r?\n/)
+    for (const x of scanText(text)) {
+      const context = lines[x.line - 1]
+      if (!isAllowed(allowlist, rel, x) && !isAllowed(allowlist, 'engine/' + rel, x) && !isAllowed(allowlist, 'dist-en/' + rel, x, context)) problems.push(`${rel}:${x.line}:${x.col} [${x.rule}] ${x.match}`)
     }
   }
 })(dir)

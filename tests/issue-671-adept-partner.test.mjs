@@ -68,11 +68,16 @@ test('тема письма кодируется — в mailto не уходит
 
 test('свой hero в стиле главной: акцент заголовка и визуальная карточка', () => {
   assert.match(page, /hero=\{<ProgramHero/)
-  assert.match(page, /className="text-gradient">\{program\.titleAccent\}/)
+  const accentExpression = page.match(/<span className="text-gradient">\{(program\.titleAccent[^\n]+)\}<\/span>/)?.[1]
+  assert.ok(accentExpression, 'акцент заголовка отображается в span')
+  const renderAccent = new Function('program', `return ${accentExpression}`)
   assert.match(content, /titleAccent: 'учите других применять ИИ'/)
   assert.match(content, /titleAccent: '15–40% с выручки'/)
   // Акцент обязан быть подстрокой заголовка — иначе split не разрежет h1.
   const pairs = [...content.matchAll(/title: '([^']+)',\n  crumb: '[^']+',\n(?:  \/\*\*[^\n]*\n)?  titleAccent: '([^']+)'/g)]
   assert.equal(pairs.length, 2, 'обе страницы')
-  for (const [, title, accent] of pairs) assert.ok(title.includes(accent), `${accent} ⊂ ${title}`)
+  for (const [, title, accent] of pairs) {
+    assert.ok(title.includes(accent), `${accent} ⊂ ${title}`)
+    assert.equal(renderAccent({ titleAccent: accent }), accent.replace(/(\d)–(?=\d)/g, '$1–\u2060'), 'текст сохраняется, к числовому диапазону добавляется WORD JOINER (#675)')
+  }
 })

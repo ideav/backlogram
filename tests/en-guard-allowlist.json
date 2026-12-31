@@ -5,5 +5,13 @@
   { "path": "engine/js/moment.min.js", "rule": "phone-ru", "match": "+7-", "reason": "moment.js vendor: timezone offset parsing token, not a phone number" },
   { "path": "engine/js/moment2.29.4.min.js", "rule": "phone-ru", "match": "+7-", "reason": "moment.js vendor: timezone offset parsing token, not a phone number" },
   { "path": "engine/js/plotly.min.js", "rule": "phone-ru", "match": "+7-", "reason": "plotly vendor bundle: numeric literal, not a phone number" },
-  { "path": "engine/ace/emmet.js", "rule": "*", "reason": "Emmet vendor library for the Ace code editor: lorem-ipsum dictionaries in several languages and author URLs" }
+  { "path": "engine/ace/emmet.js", "rule": "*", "reason": "Emmet vendor library for the Ace code editor: lorem-ipsum dictionaries in several languages and author URLs" },
+  {
+    "path": "dist-en/order.php", "exactPath": true, "rule": "ru-host", "match": "mail.ru",
+    "lineText": [
+      "/** Mail recipients: ORDER_EMAIL_TO plus the ORDER_EMAIL_DUPLICATE copy (default drynny@mail.ru, issue #1050). */",
+      "$list = array_filter(array_map('trim', explode(',', $to . ',' . order_config('ORDER_EMAIL_DUPLICATE', 'drynny@mail.ru'))));"
+    ],
+    "reason": "Exact server-side operator copy configuration required by #1050/#1051 (fe11c5d); never applies to a live response, another recipient or public content; #1313"
+  }
 ]

@@ -5,6 +5,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
+import { tmpdir } from 'node:os'
+import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { scanText, isAllowed, looksLikeText } from '../scripts/lib/en-guard-rules.mjs'
 
@@ -43,9 +45,11 @@ function scanTree(base, label) {
     const buf = fs.readFileSync(file)
     const r = rel(base, file)
     if (!looksLikeText(r, buf)) continue
-    for (const f of scanText(buf.toString('utf8'))) {
+    const text = buf.toString('utf8')
+    const lines = text.split(/\r?\n/)
+    for (const f of scanText(text)) {
       const id = `${label}/${r}`
-      if (isAllowed(allowlist, id, f) || isAllowed(allowlist, r, f)) continue
+      if (isAllowed(allowlist, id, f, lines[f.line - 1]) || isAllowed(allowlist, r, f)) continue
       problems.push(`${id}:${f.line}:${f.col} [${f.rule}] ${JSON.stringify(f.match)}`)
     }
   }
@@ -55,6 +59,51 @@ function scanTree(base, label) {
 test('dist-en has no Russian traces (text files)', { skip: hasDist ? false : NO_DIST }, () => {
   const problems = scanTree(DIST_EN, 'dist-en')
   assert.deepEqual(problems.slice(0, 40), [], `${problems.length} Russian trace(s) in dist-en`)
+})
+
+test('operator mailbox exception does not allow Russian hosts in other files or other hosts in the handler', () => {
+  const source = fs.readFileSync(path.join(ROOT, 'site-en/public/order.php'), 'utf8')
+  const lines = source.split(/\r?\n/)
+  const mailboxes = scanText(source).filter((finding) => finding.rule === 'ru-host' && finding.match === 'mail.ru')
+  assert.equal(mailboxes.length, 2, 'comment and operator copy configuration')
+  for (const mailbox of mailboxes) {
+    const line = lines[mailbox.line - 1]
+    assert.equal(isAllowed(allowlist, 'dist-en/order.php', mailbox, line), true)
+    assert.equal(isAllowed(allowlist, 'dist-en/order.php', mailbox), false, 'live audit has no source context')
+    for (const file of ['dist-en/index.html', 'dist-en/assets/order.js', 'engine/order.php', 'dist-en/order.php/test.html', 'engine/dist-en/order.php']) {
+      assert.equal(isAllowed(allowlist, file, mailbox, line), false, file)
+    }
+  }
+  for (const line of [
+    "order_respond(500, ['error' => 'Email help@mail.ru']);",
+    "order_config('ORDER_CONTACT_EMAIL', 'help@mail.ru');",
+    "order_config('ORDER_EMAIL_DUPLICATE', 'other@mail.ru');",
+    "echo '<a href=\"https://mail.ru\">Mail</a>';",
+  ]) {
+    const mailbox = scanText(line).find((finding) => finding.rule === 'ru-host')
+    assert.ok(mailbox)
+    assert.equal(isAllowed(allowlist, 'dist-en/order.php', mailbox, line), false, line)
+  }
+  assert.equal(isAllowed(allowlist, 'dist-en/order.php', { rule: 'ru-host', match: 'ideav.ru' }), false)
+  assert.equal(isAllowed(allowlist, 'dist-en/order.php', { rule: 'cyrillic', match: 'Текст' }), false)
+})
+
+test('local and release scanners reject nested copies of the operator handler', () => {
+  const approved = allowlist.find((entry) => entry.path === 'dist-en/order.php').lineText.join('\n')
+  for (const rel of ['order.php', 'dist-en/order.php', 'engine/order.php']) {
+    const work = fs.mkdtempSync(path.join(tmpdir(), 'en-source-guard-'))
+    try {
+      const file = path.join(work, rel)
+      fs.mkdirSync(path.dirname(file), { recursive: true })
+      fs.writeFileSync(file, approved)
+      assert.equal(scanTree(work, 'dist-en').length, rel === 'order.php' ? 0 : 2, `dist: ${rel}`)
+      assert.equal(scanTree(work, 'engine').length, 2, `engine: ${rel}`)
+      const result = spawnSync(process.execPath, [path.join(ROOT, 'scripts/en-release-dir-check.mjs'), work], { encoding: 'utf8' })
+      assert.equal(result.status, rel === 'order.php' ? 0 : 1, `release: ${rel}: ${result.stderr}`)
+    } finally {
+      fs.rmSync(work, { recursive: true, force: true })
+    }
+  }
 })
 
 test('site-en/engine has no Russian traces (text files)', { skip: hasEngine ? false : 'site-en/engine/ not present yet' }, () => {

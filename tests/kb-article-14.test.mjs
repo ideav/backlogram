@@ -108,7 +108,13 @@ test('split article #14 series declares relatedSlugs to neighbouring knowledge-b
 
   assert.match(reports, /relatedSlugs:\s*\[[\s\S]*'14-forms'[\s\S]*'14b-dashboards'/)
   assert.match(reports, /'13-api-json-export'/)
-  assert.match(reports, /'02-excel-row-limit'/)
+  assert.match(reports, /'27-text-to-sql-russian'/)
+  for (const block of [forms, reports, dashboards]) {
+    const related = block.match(/relatedSlugs:\s*\[([\s\S]*?)\]/)[1]
+    for (const [, slug] of related.matchAll(/'([^']+)'/g)) {
+      assert.ok(kbDataSource.includes(`slug: '${slug}'`), `неизвестная связанная статья: ${slug}`)
+    }
+  }
 
   assert.match(dashboards, /relatedSlugs:\s*\[[\s\S]*'14-forms'[\s\S]*'14a-reports'/)
   assert.match(dashboards, /'13-api-json-export'/)
@@ -118,6 +124,6 @@ test('split article #14 series declares relatedSlugs to neighbouring knowledge-b
 test('article page renders sources and related sections used by article #14 series', () => {
   assert.match(kbArticlePage, /Источники/)
   assert.match(kbArticlePage, /Смежные статьи/)
-  assert.match(kbArticlePage, /article\.sourceUrl/)
+  assert.match(kbArticlePage, /article\.sources\.map/)
   assert.match(kbArticlePage, /article\.relatedSlugs/)
 })

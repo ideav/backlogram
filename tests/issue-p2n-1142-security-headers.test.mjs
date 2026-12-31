@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 // ideav/python2node#1142 (аудит #872 A8): ответы вебрута ideav.ru — лендинг, блог и
 // движок Интеграма (index.php) — шли без защитных заголовков. Вебрут обслуживает
@@ -11,7 +12,7 @@ import { resolve } from 'node:path'
 // Тест разбирает директивы `Header always set` (вне FilesMatch: они должны
 // действовать на ВСЕ ответы, в том числе на ответы PHP) и сверяет значения.
 
-const repo = new URL('..', import.meta.url).pathname
+const repo = fileURLToPath(new URL('..', import.meta.url))
 const htaccess = readFileSync(process.env.HTACCESS_PATH || resolve(repo, 'public/.htaccess'), 'utf8')
 
 /** Header always set <имя> "<значение>" [условие] — только вне <FilesMatch>/<Files>. */

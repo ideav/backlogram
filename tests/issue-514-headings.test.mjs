@@ -18,9 +18,10 @@ import { execFileSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { AD_FAQ } from '../src/data/adLandings.mjs'
 
-const repo = new URL('..', import.meta.url).pathname
+const repo = fileURLToPath(new URL('..', import.meta.url))
 const read = (path) => readFileSync(resolve(repo, path), 'utf8')
 
 /** Все теги-заголовки файла целиком, включая многострочные и <motion.h1>. */
