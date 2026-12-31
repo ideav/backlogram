@@ -34,6 +34,22 @@ function direction(code) {
   return { id: crypto.randomUUID(), name: entry?.name || '', actions: eight(i => action(items[i])) }
 }
 
+const blankGoal = () => ({title:'', metric:'', unit:'', start:'', target:'', date:''})
+export function newDraft() {
+  return {step:1, goal:blankGoal(), topic:'', template:'', context:[], dirs:[], created:day(),
+    marks:{}, measurements:{}, reviews:{}, archive:[], view:'grid', palette:1}
+}
+
+export function selectGoal(state, entry, topic = '') {
+  state.topic = entry ? catalog.spheres.find(s => s.code === entry.sphere).name : topic
+  state.template = entry?.code || ''
+  state.goal = blankGoal()
+  if (entry) Object.assign(state.goal, {title:entry.title, metric:entry.unit, unit:entry.unit, start:0})
+  state.dirs = []
+  state.cursor = 0
+  state.confirmed = []
+}
+
 export function example(state) {
   const g = catalog.goals[0]
   state.template = g.code
@@ -163,27 +179,46 @@ export function wizard(state, { save, refresh, build, suggest }) {
   }
 
   function catalogPicker() {
-    return h('label', {}, 'Пример из каталога', h('select', {
-      onChange: e => {
-        const entry = catalog.goals.find(g => g.code === e.target.value)
-        if (dirs.length && !confirm('Заменить направления и действия в черновике?')) return refresh()
-        if (entry) Object.assign(goal, { title: entry.title, unit: entry.unit, metric: entry.unit, start: 0 })
-        state.template = entry?.code || ''
-        state.dirs = []
-        state.confirmed = []
-        refresh()
-      },
-    }, h('option', { value: '' }, 'Своя цель'), catalog.spheres.map(s =>
-      h('optgroup', { label: s.name }, catalog.goals.filter(g => g.sphere === s.code)
-        .map(g => h('option', { value: g.code, selected: g === template }, g.title))))))
+    const sphere = !state.customTopic && catalog.spheres.find(s => s.code === template?.sphere || s.name === state.topic)
+    const custom = !sphere && (state.customTopic || state.topic)
+    const goals = sphere ? catalog.goals.filter(g => g.sphere === sphere.code) : catalog.goals
+    const change = (entry, topic, own = false) => {
+      if ((dirs.length || Object.values(goal).some(v => v !== '')) &&
+          !confirm('Заменить цель, показатель, срок, направления и действия в черновике?')) return refresh()
+      selectGoal(state, entry, topic)
+      state.customTopic = own
+      refresh()
+    }
+    return stack(
+      h('label', {}, 'Тематика', choice('Тематика', [['', 'Все темы'],
+        ...catalog.spheres.map(s => [s.code, s.name]), ['custom', 'Своя тема']],
+        sphere?.code || (custom ? 'custom' : ''), code => {
+          const topic = catalog.spheres.find(s => s.code === code)?.name || ''
+          if (template) return change(null, topic, code === 'custom')
+          state.topic = topic
+          state.customTopic = code === 'custom'
+          refresh()
+        })),
+      custom ? field('Своя тема', state.topic, value => { state.topic = value; live() }, { maxlength: 80 }) :
+        h('label', {}, 'Цель из каталога', choice('Цель из каталога',
+          [['', 'Напишу свою'], ...goals.map(g => [g.code, g.title])], template?.code || '',
+          code => change(goals.find(g => g.code === code), sphere?.name || ''))))
+  }
+
+  function palettePicker() {
+    return row(...palettes.map((text, i) => button(text, () => { state.palette = i; refresh() },
+      { class: state.palette === i ? 'active' : '', 'aria-pressed': String(state.palette === i),
+        'data-palette': i, style: '--swatch:' + colors[i][2] })))
   }
 
   function goalFields() {
     const options = h('div', { class: 'row', 'aria-live': 'polite' })
     function search() {
-      const found = matches(goal.title)
+      const found = matches(goal.title).filter(({goal}) => !state.topic || catalog.spheres.some(s => s.name === state.topic && s.code === goal.sphere))
       options.replaceChildren(...found.map(({ goal: item }) => button(item.title, () => {
         state.template = item.code
+        state.topic = catalog.spheres.find(s => s.code === item.sphere).name
+        state.customTopic = false
         goal.metric ||= item.unit
         goal.unit ||= item.unit
         if (goal.start === '') goal.start = 0
@@ -197,15 +232,16 @@ export function wizard(state, { save, refresh, build, suggest }) {
     }, { required: true, maxlength: 120, ...attrs })
     return [
       chat('Чего хотите добиться? Напишите своими словами или выберите пример.'),
-      input('title', 'Ваша цель', { placeholder: 'Получить новых клиентов' }),
-      !dirs.length && !template ? stack(button('Подобрать пример по цели', search), options) : null,
+      input('title', 'Ваша цель'),
       catalogPicker(),
+      !dirs.length && !template && !state.customTopic ? stack(button('Подобрать пример по цели', search), options) : null,
+      h('strong', {}, 'Палитра карты'), palettePicker(),
       propose('goal', result => Object.assign(goal, result)),
       chat('Как поймёте, что достигли цели? Укажите показатель, числа и срок.'),
-      input('metric', 'Показатель', { placeholder: 'Новые клиенты' }),
+      input('metric', 'Показатель'),
       h('div', { class: 'w-pair' }, input('start', 'Сейчас', { type: 'number', step: 'any' }),
         input('target', 'Хочу', { type: 'number', step: 'any' }),
-        input('unit', 'Единица', { placeholder: 'клиенты', maxlength: 80 }), input('date', 'Срок', { type: 'date', min: day() })),
+        input('unit', 'Единица', { maxlength: 80 }), input('date', 'Срок', { type: 'date', min: day() })),
     ]
   }
 
@@ -327,14 +363,13 @@ export function wizard(state, { save, refresh, build, suggest }) {
       h('div', { class: 'w-pair' }, Object.entries(views).map(([view, text]) =>
         h('div', { class: 'stack' }, h('div', { inert: true, class: 'w-mini' }, map(state, { view, mini: true })),
           button(text, () => { state.view = view; refresh() }, { class: state.view === view ? 'active' : '' })))),
-      row(...palettes.map((text, i) => button(text, () => { state.palette = i; refresh() },
-        { class: state.palette === i ? 'active' : '', 'data-palette': i, style: '--swatch:' + colors[i][2] })))]
+      palettePicker()]
   }
 
   function review() {
     const blanks = dirs.filter(d => !d.name.trim()).length + dirs.flatMap(d => d.actions).filter(a => !a.text.trim()).length
     return [chat('Проверьте план. После сборки вы сможете отмечать действия, следить за показателем и подводить итоги недели.'),
-      h('strong', {}, goal.title), metric(), h('ol', {}, dirs.map(d => h('li', {}, d.name || 'Пусто'))),
+      state.topic && note(state.topic), h('strong', {}, goal.title), metric(), h('ol', {}, dirs.map(d => h('li', {}, d.name || 'Пусто'))),
       views[state.view] + ' · ' + palettes[state.palette],
       h('strong', {}, 'В фокусе — ' + focus().length), h('ul', {}, focus().map(a => h('li', {}, a.text))),
       blanks ? h('label', { class: 'w-check' }, h('input', { type: 'checkbox', required: true }),
@@ -347,7 +382,7 @@ export function wizard(state, { save, refresh, build, suggest }) {
   }
 
   function metric() {
-    return row(...[goal.metric, [goal.start, goal.target].join(' → ') + ' ' + goal.unit,
+    return row(...[goal.metric, goal.start !== '' && goal.target !== '' && [goal.start, goal.target].join(' → ') + ' ' + goal.unit,
       goal.date && 'до ' + goal.date.split('-').reverse().join('.')].filter(Boolean).map(text => h('span', { class: 'w-pill' }, text)))
   }
 
