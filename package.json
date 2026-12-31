@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite",
     "test": "node --test tests/*.test.mjs",
-    "build": "node scripts/generate-blog-posts.mjs && node scripts/generate-og-images.mjs && node scripts/sync-kb-sitemap.mjs && vite build && node scripts/prerender-knowledge-base.mjs && node scripts/prerender-excel-to-app.mjs && node scripts/prerender-agent-platforms.mjs && node scripts/prerender-catalog-matching.mjs && node scripts/prerender-information-system.mjs && node scripts/prerender-sravnenie.mjs && node scripts/prerender-konstruktor-prilozhenij.mjs && node scripts/prerender-usecases.mjs && node scripts/prerender-loss-landings.mjs && node scripts/prerender-pereezd.mjs && node scripts/prerender-mvp.mjs && node scripts/prerender-focus-landing.mjs && node scripts/prerender-ad-landings.mjs && node scripts/prerender-tokens.mjs && node scripts/prerender-alexey-semenov.mjs && node scripts/prerender-privacy.mjs && node scripts/prerender-terms.mjs && node scripts/prerender-partner-docs.mjs && node scripts/prerender-api.mjs && node scripts/prerender-triggers.mjs && node scripts/prerender-procedures.mjs && node scripts/prerender-queries.mjs && node scripts/prerender-templater.mjs && node scripts/prerender-help.mjs && node scripts/prerender-glossary.mjs && node scripts/prerender-db-templates.mjs && node scripts/prerender-uslugi.mjs && node scripts/prerender-kvintety-ili-tablicy.mjs && node scripts/prerender-quiz.mjs && node scripts/prerender-put-adepta.mjs && node scripts/prerender-erp-sistema.mjs && node scripts/prerender-partners.mjs && node scripts/prerender-ai-pages.mjs && node scripts/prerender-site-sections.mjs && node scripts/prerender-landing.mjs && node scripts/inject-static-nav.mjs && node scripts/apply-typography.mjs && node scripts/preload-page-chunks.mjs && node scripts/verify-htaccess.mjs",
+    "build": "node scripts/generate-blog-posts.mjs && node scripts/generate-og-images.mjs && node scripts/sync-kb-sitemap.mjs && vite build && node scripts/prerender-knowledge-base.mjs && node scripts/prerender-excel-to-app.mjs && node scripts/prerender-agent-platforms.mjs && node scripts/prerender-catalog-matching.mjs && node scripts/prerender-information-system.mjs && node scripts/prerender-sravnenie.mjs && node scripts/prerender-konstruktor-prilozhenij.mjs && node scripts/prerender-usecases.mjs && node scripts/prerender-loss-landings.mjs && node scripts/prerender-pereezd.mjs && node scripts/prerender-mvp.mjs && node scripts/prerender-focus-landing.mjs && node scripts/prerender-ad-landings.mjs && node scripts/prerender-tokens.mjs && node scripts/prerender-alexey-semenov.mjs && node scripts/prerender-privacy.mjs && node scripts/prerender-terms.mjs && node scripts/prerender-partner-docs.mjs && node scripts/prerender-api.mjs && node scripts/prerender-triggers.mjs && node scripts/prerender-procedures.mjs && node scripts/prerender-queries.mjs && node scripts/prerender-templater.mjs && node scripts/prerender-help.mjs && node scripts/prerender-glossary.mjs && node scripts/prerender-db-templates.mjs && node scripts/prerender-uslugi.mjs && node scripts/prerender-kvintety-ili-tablicy.mjs && node scripts/prerender-quiz.mjs && node scripts/prerender-put-adepta.mjs && node scripts/prerender-erp-sistema.mjs && node scripts/prerender-partners.mjs && node scripts/prerender-ai-pages.mjs && node scripts/prerender-site-sections.mjs && node scripts/prerender-landing.mjs && node scripts/inject-static-nav.mjs && node scripts/apply-typography.mjs && node scripts/preload-page-chunks.mjs && node scripts/verify-htaccess.mjs && node scripts/build-site-search.mjs",
     "dev:en": "vite --config site-en/vite.config.ts",
     "build:en": "vite build --config site-en/vite.config.ts",
     "test:en": "npm run build:en && node --test tests/en-*.test.mjs",
@@ -28,7 +28,11 @@
     "blog-figures": "node scripts/render-blog-figures.mjs",
     "kb-sitemap": "node scripts/sync-kb-sitemap.mjs",
     "preview": "vite preview",
-    "direct-images": "node scripts/generate-direct-images.mjs"
+    "direct-images": "node scripts/generate-direct-images.mjs",
+    "search:embed": "node scripts/build-site-search.mjs --embed",
+    "search:check": "node scripts/build-site-search.mjs --check",
+    "search:sync": "node scripts/sync-site-search-extra.mjs",
+    "search:eval": "node scripts/evaluate-site-search.mjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.2.4",
@@ -49,6 +53,7 @@
     "@vitejs/plugin-react": "^4.7.0",
     "esbuild": "^0.28.0",
     "exceljs": "^4.4.0",
+    "parse5": "^8.1.1",
     "satori": "^0.26.0",
     "tailwindcss": "^4.2.2",
     "typescript": "^5.9.3",
