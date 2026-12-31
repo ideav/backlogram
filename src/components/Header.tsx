@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Menu, X, Sun, Moon, ChevronDown } from 'lucide-react'
+import { Menu, X, Sun, Moon, ChevronDown, Search } from 'lucide-react'
 import { useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { Logo } from './Logo'
 import { headerNavLinks, headerMoreLinks, externalLinkAttrs } from '../data/nav'
+import { SiteSearch } from './SiteSearch'
 
 // Пометка «New» у пункта меню. Одна на десктопный выпадающий список и на
 // мобильный — чтобы метка не разъехалась между ними.
@@ -31,6 +32,8 @@ function NewBadge() {
 export function Header() {
   const [isOpen, setIsOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const openSearch = () => { setIsOpen(false); setMoreOpen(false); setSearchOpen(true) }
   const { theme, toggleTheme } = useTheme()
 
   // Сами ссылки живут в src/data/nav.mjs: тот же список уезжает в статический
@@ -99,6 +102,9 @@ export function Header() {
               </div>
             </div>
 
+            <button type="button" onClick={openSearch} aria-label="Поиск по сайту" aria-haspopup="dialog" className="p-2 rounded-lg text-slate-700 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400">
+              <Search size={20} />
+            </button>
             <button
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему'}
@@ -118,6 +124,9 @@ export function Header() {
 
           {/* Mobile menu button */}
           <div className="lg:hidden flex items-center gap-2">
+            <button type="button" onClick={openSearch} aria-label="Поиск по сайту" aria-haspopup="dialog" className="p-2 rounded-lg text-slate-700 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400">
+              <Search size={20} />
+            </button>
             <button
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему'}
@@ -214,6 +223,7 @@ export function Header() {
           </div>
         </motion.div>
       )}
+      {searchOpen && <SiteSearch onClose={() => setSearchOpen(false)} />}
     </header>
   )
 }

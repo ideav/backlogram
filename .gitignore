@@ -14,6 +14,7 @@ dist-excel
 dist-mvp
 dist-finmo
 dist-ssr
+public/site-search.json
 *.local
 
 # Editor directories and files
