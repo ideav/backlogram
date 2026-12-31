@@ -67,6 +67,10 @@ test('кейсы со скриншотами — в разделе «Автом�
   const auto = SITE_SECTIONS.find((s) => s.slug === 'avtomatizaciya-biznesa')
   const cases = auto.blocks.find((b) => b.type === 'cases')
   assert.equal(cases.id, 'cases')
+  const production = cases.cases[0]
+  assert.match(production.title, /Планирование производства/)
+  assert.match(production.context, /13 станков трёх видов.*десятки видов сырья и готовой продукции.*сотни артикулов/)
+  assert.ok(out['avtomatizaciya-biznesa'].includes('href="/blog/posts/keis-masterskaya-rezki-rulonov-perestala-teryat-zakazy/"'))
   // #1310 — новые примеры идут первыми, прежние остаются на странице.
   assert.deepEqual(cases.cases.map((c) => c.shot), ['cutting', 'finance', 'floorPlan', 'orbita', 'sovereignty', 'pdn'])
   assert.deepEqual(cases.cases.map((c) => c.shot), Object.keys(HOME_CASE_SCREENSHOTS))

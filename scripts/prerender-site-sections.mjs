@@ -128,7 +128,7 @@ function renderBlock(b) {
       <p>${c.stats.map((st) => `${escape(st.v)} ${escape(st.l)}`).join(' · ')}</p>
       <figure><button ${open} aria-label="Увеличить изображение: ${escape(c.title)}"><img src="/${escape(shot.file)}" alt="${escape(shot.alt)}" width="${shot.width}" height="${shot.height}" loading="lazy" decoding="async" /></button><figcaption>${escape(shot.caption)}</figcaption></figure>
       <dialog id="${viewer}" aria-label="${escape(c.title)}"><form method="dialog"><button>Закрыть</button></form><img src="/${escape(shot.file)}" alt="${escape(shot.alt)}" loading="lazy" style="max-width:90vw;max-height:80vh"></dialog>
-      <p>${c.href === '/' + shot.file ? `<button ${open}>${escape(c.linkText)}</button>` : link({ href: c.href, title: c.linkText, external: c.external })}</p>
+      <p>${link({ href: c.href, title: c.linkText, external: c.external })}</p>
     </article>`
       }).join(NL)
       break
