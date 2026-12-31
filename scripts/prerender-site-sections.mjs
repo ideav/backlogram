@@ -116,6 +116,8 @@ function renderBlock(b) {
       // тянул бы картинки до загрузки бандла.
       body = b.cases.map((c) => {
         const shot = HOME_CASE_SCREENSHOTS[c.shot]
+      const viewer = `case-${c.shot}`
+      const open = `type="button" commandfor="${viewer}" command="show-modal"`
         return `<article class="section-case">
       <h3>${escape(c.title)}</h3>
       <p>${escape(c.context)}</p>
@@ -124,8 +126,9 @@ function renderBlock(b) {
       <p><strong>Задача:</strong> ${escape(c.task)}</p>
       <p><strong>Реализация:</strong> ${escape(c.impl)}</p>
       <p>${c.stats.map((st) => `${escape(st.v)} ${escape(st.l)}`).join(' · ')}</p>
-      <figure><a href="/${escape(shot.file)}" target="_blank" rel="noopener noreferrer"><img src="/${escape(shot.file)}" alt="${escape(shot.alt)}" width="${shot.width}" height="${shot.height}" loading="lazy" decoding="async" /></a><figcaption>${escape(shot.caption)}</figcaption></figure>
-      <p>${link({ href: c.href, title: c.linkText, external: c.external })}</p>
+      <figure><button ${open} aria-label="Увеличить изображение: ${escape(c.title)}"><img src="/${escape(shot.file)}" alt="${escape(shot.alt)}" width="${shot.width}" height="${shot.height}" loading="lazy" decoding="async" /></button><figcaption>${escape(shot.caption)}</figcaption></figure>
+      <dialog id="${viewer}" aria-label="${escape(c.title)}"><form method="dialog"><button>Закрыть</button></form><img src="/${escape(shot.file)}" alt="${escape(shot.alt)}" loading="lazy" style="max-width:90vw;max-height:80vh"></dialog>
+      <p>${c.href === '/' + shot.file ? `<button ${open}>${escape(c.linkText)}</button>` : link({ href: c.href, title: c.linkText, external: c.external })}</p>
     </article>`
       }).join(NL)
       break
