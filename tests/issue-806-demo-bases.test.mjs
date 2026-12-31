@@ -44,7 +44,11 @@ test('UTM к «Открыть онлайн» не уводит ссылку с i
   const cta = mk('/', 'data-cta')
   const document = { querySelectorAll: (q) => [demo, cta].filter((a) => q.includes(a.attr)), querySelector: () => null }
   const location = { search: '?utm_source=yandex&yclid=7', href: 'https://excel-to-app.ru/tabel-ucheta-rabochego-vremeni/?utm_source=yandex&yclid=7' }
-  vm.runInNewContext(code, { document, location, URL, URLSearchParams, Date, ym() {} })
+  const listeners = new Map()
+  vm.runInNewContext(code, { document, location, URL, URLSearchParams, Date, ym() {},
+    addEventListener(event, handler) { listeners.set(event, handler) },
+  })
+  assert.ok(listeners.has('pointerdown'), 'защита событий от автоматических кликов зарегистрирована')
   assert.equal(demo.h, 'https://ideav.ru/tabelt13/table/471?utm_source=yandex&yclid=7')
   assert.equal(new URL(cta.h, location.href).href, 'https://excel-to-app.ru/?utm_source=yandex&yclid=7')
 })

@@ -16,11 +16,12 @@ import { execFileSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { HOME_FAQ } from '../src/data/home-faq.mjs'
 import { footerNavGroups, staticNavLinks } from '../src/data/nav.mjs'
 import { SITE_SECTIONS } from '../src/data/siteSections.mjs'
 
-const repo = new URL('..', import.meta.url).pathname
+const repo = fileURLToPath(new URL('..', import.meta.url))
 const read = (path) => readFileSync(resolve(repo, path), 'utf8')
 // #1157: главная — AdLanding (home) + карточки выбора HomeRoutes.
 const homeTsx = read('src/pages/AdLanding.tsx') + read('src/components/HomeRoutes.tsx')

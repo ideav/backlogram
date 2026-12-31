@@ -13,10 +13,11 @@ import { execFileSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { readBlogPosts, SLIDER_LIMIT } from '../scripts/lib/blog-posts.mjs'
 import { BLOG_URL, BLOG_POSTS, BLOG_POSTS_AS_OF, visibleBlogPosts } from '../src/data/blogPosts.mjs'
 
-const repo = new URL('..', import.meta.url).pathname
+const repo = fileURLToPath(new URL('..', import.meta.url))
 const read = (path) => readFileSync(resolve(repo, path), 'utf8')
 
 test('src/data/blogPosts.mjs совпадает с контентом блога', () => {

@@ -171,3 +171,24 @@
 - Публичные сайты с высоким трафиком — Интеграм для внутренних/полу-внутренних систем.
 - Игровая графика, интерактивные сложные UI с анимациями — здесь подходит обычная разработка или вайб-кодинг.
 - Мобильные приложения как нативные — есть веб-версия, но не нативный iOS/Android.
+
+## Документация, обучение и решения
+
+- [Битрикс24: типовое ТЗ](https://ideav.ru/bitrix24/tipovoe-tz.html)
+- [Битрикс24: ограничения](https://ideav.ru/bitrix24/pochemu-nelzya.html)
+- [Курсы Интеграма](https://ideav.ru/kurs/)
+- [Мини-курс](https://ideav.ru/kurs/mini.html)
+- [Курс для адептов](https://ideav.ru/kurs/adept.html)
+- [Курс для партнёров](https://ideav.ru/kurs/partner.html)
+- [Курс по ИИ-агентам](https://ideav.ru/kurs/agents.html)
+- [Триггеры кнопок](https://ideav.ru/triggers.html)
+- [Шаблонизатор](https://ideav.ru/templater.html)
+- [Запросы и отчёты](https://ideav.ru/queries.html)
+- [Интеграторам Битрикс24](https://ideav.ru/integratoram-bitrix24.html)
+- [Условия для партнёров и адептов](https://ideav.ru/partner-adept.html)
+- [Оферта для партнёров](https://ideav.ru/partner-offer.html)
+- [Оферта для адептов](https://ideav.ru/adept-offer.html)
+- [Разработка MVP](https://ideav.ru/mvp.html)
+- [Интернет-магазин](https://ideav.ru/internet-magazin.html)
+- [Миграция магазина](https://ideav.ru/migraciya-magazina.html)
+- [Перенос интернет-магазина](https://ideav.ru/internet-magazin/perenos.html)

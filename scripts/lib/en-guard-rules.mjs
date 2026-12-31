@@ -38,16 +38,20 @@ export function scanText(text) {
 /**
  * Allowlist entries: { "path": "<posix path or suffix>", "rule": "<rule name or *>",
  * "match": "<optional exact matched text>", "reason": "<why>" }.
+ * exactPath disables suffix/prefix matching. lineText limits a source-only
+ * exception to exact trimmed lines supplied by local file scanners. Live
+ * response audits deliberately do not supply that context.
  */
-export function isAllowed(allowlist, relPath, finding) {
+export function isAllowed(allowlist, relPath, finding, sourceLine) {
   const p = relPath.replace(/\\/g, '/')
   return allowlist.some((e) => {
     if (!e || typeof e.path !== 'string') return false
     const ep = e.path.replace(/\\/g, '/')
-    const pathOk = p === ep || p.endsWith('/' + ep) || p.startsWith(ep.endsWith('/') ? ep : ep + '/')
+    const pathOk = e.exactPath ? p === ep : p === ep || p.endsWith('/' + ep) || p.startsWith(ep.endsWith('/') ? ep : ep + '/')
     const ruleOk = !e.rule || e.rule === '*' || e.rule === finding.rule
     const matchOk = !e.match || e.match === finding.match
-    return pathOk && ruleOk && matchOk
+    const contextOk = !e.lineText || (typeof sourceLine === 'string' && [].concat(e.lineText).includes(sourceLine.trim()))
+    return pathOk && ruleOk && matchOk && contextOk
   })
 }
 

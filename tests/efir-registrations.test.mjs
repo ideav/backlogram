@@ -8,11 +8,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { spawn, spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, writeFileSync, cpSync, rmSync, mkdirSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import net from 'node:net'
+import { prepareTelegramWebroot } from './helpers/php.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const read = (p) => readFileSync(join(root, p), 'utf8')
@@ -66,21 +67,12 @@ test('e2e: регистрация → список участников → CSV'
   const appPort = await getFreePort()
   const workdir = mkdtempSync(join(tmpdir(), 'efir-e2e-'))
   const mockLog = join(workdir, 'mock.log')
-  const webroot = join(workdir, 'public')
-  mkdirSync(webroot, { recursive: true })
-  for (const f of ['telegram-notify.php', 'intake-shared.php', 'courses-register.php', 'registrations-export.php', 'efir-mail.php', 'intake-mail.php']) {
-    cpSync(join(root, 'public', f), join(webroot, f))
-  }
-  writeFileSync(join(webroot, 'telegram-config.php'), `<?php
-define('TELEGRAM_BOT_TOKEN', 'bot:test');
-define('TELEGRAM_CHAT_ID', '123');
-define('TELEGRAM_API_BASE', 'http://127.0.0.1:${mockPort}');
-`)
+  const { webroot, env } = prepareTelegramWebroot(workdir, mockPort, ['registrations-export.php'])
   const mockProc = spawn('php', ['-S', `127.0.0.1:${mockPort}`, join(root, 'tests/fixtures/intake-mock-api.php')], {
     env: { ...process.env, MOCK_LOG: mockLog },
     stdio: 'ignore',
   })
-  const appProc = spawn('php', ['-S', `127.0.0.1:${appPort}`, '-t', webroot], { stdio: 'ignore', env: { ...process.env, INTAKE_MAIL_TRANSPORT: 'file', INTAKE_MAIL_FILE: join(workdir, 'mail.jsonl') } })
+  const appProc = spawn('php', ['-S', `127.0.0.1:${appPort}`, '-t', webroot], { stdio: 'ignore', env })
   const post = (body) => fetch(`http://127.0.0.1:${appPort}/telegram-notify.php`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Referer: `http://127.0.0.1:${appPort}/ai-transform/efir.html` },
@@ -106,7 +98,7 @@ define('TELEGRAM_API_BASE', 'http://127.0.0.1:${mockPort}');
     assert.ok(msgs[0].includes('Телефон:') && msgs[0].includes('Отрасль:'), msgs[0])
     assert.ok(!msgs[0].includes('Задача'), 'поля регистрации ушли под «Задачей»')
 
-    const out = spawnSync('php', [join(webroot, 'registrations-export.php'), 'efir'], { encoding: 'utf8' })
+    const out = spawnSync('php', [join(webroot, 'registrations-export.php'), 'efir'], { encoding: 'utf8', env })
     assert.equal(out.status, 0, out.stderr)
     assert.ok(out.stdout.startsWith('﻿'), 'нет BOM для Excel')
     const rows = out.stdout.slice(1).trim().split('\n')

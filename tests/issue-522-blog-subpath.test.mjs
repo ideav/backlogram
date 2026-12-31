@@ -17,8 +17,9 @@ import { test } from 'node:test'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const repo = new URL('..', import.meta.url).pathname
+const repo = fileURLToPath(new URL('..', import.meta.url))
 const read = (path) => readFileSync(resolve(repo, path), 'utf8')
 
 const BLOG_URL = 'https://ideav.ru/blog'

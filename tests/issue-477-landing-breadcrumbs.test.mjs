@@ -3,13 +3,14 @@ import { test } from 'node:test'
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, cpSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 
 // #477 (SEO-структура): у продуктовых и use-case лендингов появились хлебные
 // крошки. Видимая цепочка — общий React-компонент Breadcrumbs; структурированные
 // данные (BreadcrumbList JSON-LD) живут в пререндер-снапшотах, чтобы их видели и
 // краулеры без JS (Яндекс).
-const repo = new URL('..', import.meta.url).pathname
+const repo = fileURLToPath(new URL('..', import.meta.url))
 const read = (p) => readFileSync(resolve(repo, p), 'utf8')
 
 test('Breadcrumbs component renders an accessible nav with a current page', () => {

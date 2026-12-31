@@ -35,8 +35,16 @@ test('CTA статьи ведёт на разбор данных, а не на �
   assert.match(read('src/content.config.ts'), /cta: z\s*\.object/)
 })
 
-test('даты блога форматируются в UTC', () => {
-  for (const p of ['src/pages/posts/[...slug].astro', 'src/pages/index.astro', 'src/pages/category/[slug].astro', 'src/pages/tag/[slug].astro']) {
-    assert.match(read(p), /toLocaleDateString\('ru-RU', \{[^}]*timeZone: 'UTC' \}\)/, p)
+test('страницы блога показывают дату публикации через общий московский форматтер (#905)', () => {
+  const postPage = read('src/pages/posts/[...slug].astro')
+  assert.match(postPage, /import \{ humanDate, machineDate \} from '\.\.\/\.\.\/lib\/dates\.mjs'/)
+  assert.match(postPage, /const formattedDate = humanDate\(post\.data\.pubDate\)/)
+  assert.match(postPage, /<time datetime=\{published\}[^>]*>\{formattedDate\}<\/time>/)
+
+  for (const page of ['index.astro', 'category/[slug].astro', 'tag/[slug].astro']) {
+    const source = read(`src/pages/${page}`)
+    assert.match(source, /import \{ humanDate \} from '(?:\.\.\/)+lib\/dates\.mjs'/, page)
+    assert.match(source, /function formatDate\(d: Date\): string \{\s*return humanDate\(d\)\s*\}/, page)
+    assert.match(source, /\{formatDate\(post\.data\.pubDate\)\}/, page)
   }
 })

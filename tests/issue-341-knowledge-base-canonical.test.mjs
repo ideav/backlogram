@@ -11,6 +11,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 
 /**
@@ -32,7 +33,7 @@ import { execFileSync } from 'node:child_process'
  * page exists and declares that same URL as its canonical.
  */
 
-const repo = new URL('..', import.meta.url).pathname
+const repo = fileURLToPath(new URL('..', import.meta.url))
 const SITE = 'https://ideav.ru'
 
 /**
@@ -79,6 +80,7 @@ before(() => {
   )
   // Скрипт собирает статьи из src/data/knowledgeBase.ts через esbuild.
   cpSync(resolve(repo, 'src/data'), resolve(work, 'src/data'), { recursive: true })
+  cpSync(resolve(repo, 'src/lib/dates.mjs'), resolve(work, 'src/lib/dates.mjs'))
   // The prerender patches dist/index.html (the built SPA shell). For the test
   // we seed it from the source template, which carries the same #root div and
   // meta tags the script rewrites.

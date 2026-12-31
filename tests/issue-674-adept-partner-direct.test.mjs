@@ -28,6 +28,13 @@ const SLUGS = {
   partner: ['affiliate', 'referral', 'integrator', 'consultant'],
 }
 
+function assertNoNegativeConflicts(keywords, negatives) {
+  for (const minus of negatives) {
+    const hit = keywords.find(keyword => keyword.split(/\s+/).includes(minus))
+    assert.ok(!hit, 'минус-слово «' + minus + '» есть во фразе «' + hit + '»')
+  }
+}
+
 for (const [name, slugs] of Object.entries(SLUGS)) {
   const P = PROFILES[name]
   const groups = groupsFor(P)
@@ -72,10 +79,7 @@ for (const [name, slugs] of Object.entries(SLUGS)) {
     const all = groups.flatMap(g => g.keywords)
     for (const g of groups) assert.ok(g.keywords.length >= 30 && g.keywords.length <= 200, `${g.name}: ${g.keywords.length}`)
     assert.equal(new Set(all).size, all.length)
-    for (const minus of negativesFor(P)) {
-      const hit = all.find(k => k.split(/\s+/).includes(minus))
-      assert.ok(!hit, `минус-слово «${minus}» есть во фразе «${hit}»`)
-    }
+    assertNoNegativeConflicts(all, negativesFor(P))
   })
 
   test(`${name}: быстрые ссылки ведут на якоря страницы, уточнения в лимите`, () => {
@@ -104,6 +108,23 @@ test('адептам подработка и обучение не минусу�
   assert.ok(negativesFor(PROFILES.excel).includes('процент'))
 })
 
+test('исключения для запросов о заработке действуют только на целевых посадочных рекрутинга', () => {
+  const recruitingProfiles = new Set(['adept', 'partner', 'put-adepta'])
+  for (const [name, profile] of Object.entries(PROFILES)) {
+    if (profile.noNegatives || profile.negativesFile) continue
+    const negatives = negativesFor(profile)
+    for (const word of ['заработок', 'заработать']) {
+      assert.equal(negatives.includes(word), !recruitingProfiles.has(name), name + ': ' + word)
+    }
+  }
+})
+
+test('у «Пути адепта» минус-слова также не пересекаются с общим ядром адептов', () => {
+  const profile = PROFILES['put-adepta']
+  const keywords = groupsFor(profile).flatMap(group => group.keywords)
+  assertNoNegativeConflicts(keywords, negativesFor(profile))
+})
+
 test('цель: ссылки заявки помечены, пререндер шлёт <slug>_click или <slug>_blocked', () => {
   assert.ok(programPage.includes("data-program-go={tracked ? 'telegram' : undefined}"))
   assert.ok(programPage.includes("data-program-go={tracked ? 'mail' : undefined}"))
@@ -117,10 +138,10 @@ test('цель: ссылки заявки помечены, пререндер �
 test('ссылки заявки — второй этап: в <template>, до клика их в разметке нет', () => {
   const cta = programPage.slice(programPage.indexOf('function ProgramCta'), programPage.indexOf('function ContactLinks'))
   assert.match(cta, /data-program-open="" hidden/)
-  assert.match(cta, /id="program-step2-tpl"[sS]*?<ContactLinks mailto={mailto} tracked />/)
-  assert.match(cta, /<noscript>s*<ContactLinks mailto={mailto} />/)
+  assert.match(cta, /<template\s+id="program-step2-tpl"\s+dangerouslySetInnerHTML=\{\{\s*__html: renderToStaticMarkup\(<ContactLinks mailto=\{mailto\} tracked\s*\/>\)/)
+  assert.match(cta, /<noscript>\s*<ContactLinks mailto=\{mailto\}\s*\/>\s*<\/noscript>/)
   assert.equal(cta.split('<ContactLinks').length - 1, 2, 'кроме шаблона и noscript, ссылок заявки быть не должно')
   const script = prerender.slice(prerender.indexOf('function programScript'))
   assert.match(script, /tpl.content.cloneNode/)
-  assert.match(script, /[data-program-open]/)
+  assert.match(script, /querySelectorAll\('\[data-program-open\]'\)/)
 })

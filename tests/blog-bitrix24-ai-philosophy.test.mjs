@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { isPublished } from '../blog-v2/src/lib/published.mjs'
 
 const postsDir = new URL('../blog-v2/src/content/posts/', import.meta.url)
 const postFile = 'bitrix24-ai-vibecode-i-sistemnaya-prostota.md'
@@ -40,7 +41,7 @@ test('blog ships the Bitrix24 AI philosophy article requested in issue 257', () 
   assert.match(post, /https:\/\/apidocs\.bitrix24\.ru\/ai-tools\/vibecode\.html/)
 })
 
-test('Bitrix24 AI philosophy article is issue 54 in the chronological blog archive', () => {
+test('Bitrix24 AI philosophy article is issue 53 in the chronological blog archive', () => {
   assert.ok(existsSync(postPath), `expected ${postFile} to exist`)
 
   const posts = readdirSync(postsDir)
@@ -53,8 +54,9 @@ test('Bitrix24 AI philosophy article is issue 54 in the chronological blog archi
         draft: frontmatterValue(source, 'draft') === 'true',
       }
     })
-    .filter((post) => !post.draft)
-    .sort((a, b) => a.pubDate.localeCompare(b.pubDate) || a.file.localeCompare(b.file))
+    .filter((post) => isPublished(post, '2026-05-18'))
+    .sort((a, b) => new Date(a.pubDate) - new Date(b.pubDate))
 
-  assert.equal(posts.findIndex((post) => post.file === postFile) + 1, 54)
+  // Removing the 2024 retail case (37d8750) moved later archive entries back one.
+  assert.equal(posts.findIndex((post) => post.file === postFile) + 1, 53)
 })

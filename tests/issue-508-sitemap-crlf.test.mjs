@@ -11,9 +11,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { detectEol, splitUrlBlocks } from '../scripts/lib/sitemap-urls.mjs'
 
-const repo = new URL('..', import.meta.url).pathname
+const repo = fileURLToPath(new URL('..', import.meta.url))
 const read = (p) => readFileSync(resolve(repo, p), 'utf8')
 
 const sitemapLf = read('public/sitemap.xml').replace(/\r\n/g, '\n')

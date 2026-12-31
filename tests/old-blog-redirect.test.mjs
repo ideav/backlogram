@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
+import { isPublished } from '../blog-v2/src/lib/published.mjs'
+import { tagSlug } from '../blog-v2/src/lib/tag-slug.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const POSTS_DIR = join(__dirname, '..', 'blog-v2', 'src', 'content', 'posts')
@@ -26,24 +28,6 @@ const HTACCESS = join(__dirname, '..', 'old-blog-redirect', '.htaccess')
  * asset-path/extension heuristic — Apache decides it for real, we only assert
  * that asset-looking requests are never turned into redirects.
  */
-
-// Cyrillic -> Latin slug, identical to blog-v2/src/lib/tags.ts (tagSlug).
-const CYR_MAP = {
-  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e',
-  ж: 'zh', з: 'z', и: 'i', й: 'i', к: 'k', л: 'l', м: 'm',
-  н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u',
-  ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sh',
-  ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya',
-}
-function tagSlug(tag) {
-  let out = ''
-  for (const ch of tag.toLowerCase()) {
-    if (CYR_MAP[ch] !== undefined) out += CYR_MAP[ch]
-    else if (/[a-z0-9-]/.test(ch)) out += ch
-    else out += '-'
-  }
-  return out.replace(/-+/g, '-').replace(/^-|-$/g, '')
-}
 
 function extractFrontmatter(source) {
   const m = source.match(/^---\r?\n([\s\S]*?)\r?\n---/)
@@ -70,17 +54,28 @@ function readList(fm, key) {
 }
 
 const postFiles = readdirSync(POSTS_DIR).filter((f) => f.endsWith('.md'))
-const postSlugs = new Set(postFiles.map((f) => f.replace(/\.md$/, '')))
 const posts = postFiles.map((f) => ({
   slug: f.replace(/\.md$/, ''),
   fm: extractFrontmatter(readFileSync(join(POSTS_DIR, f), 'utf8')),
 }))
+const published = posts.filter(({ fm }) => isPublished({
+  pubDate: readScalar(fm, 'pubDate'),
+  draft: readScalar(fm, 'draft'),
+}))
+const postSlugs = new Set(published.map(({ slug }) => slug))
 
 const htaccess = readFileSync(HTACCESS, 'utf8')
 const catRule = htaccess.match(/\^category\/\(([^)]+)\)/)
 const tagRule = htaccess.match(/\^tag\/\(([^)]+)\)/)
 const htCats = new Set(catRule ? catRule[1].split('|') : [])
 const htTags = new Set(tagRule ? tagRule[1].split('|') : [])
+const rewriteRules = [...htaccess.matchAll(/^\s*RewriteRule (\S+) (\S+) \[([^\]]+)\]/gm)]
+  .filter(([, , target]) => target !== '-') // the conditional asset rule is simulated below
+  .map(([, pattern, target, flags]) => ({
+    pattern: new RegExp(pattern),
+    target,
+    redirectFlag: flags.split(',').find((flag) => flag === 'R' || flag.startsWith('R=')),
+  }))
 
 // Minimal, order-faithful simulator of the .htaccess.
 function isAsset(path) {
@@ -92,21 +87,13 @@ function isAsset(path) {
 function redirect(path) {
   const p = path.replace(/^\/+/, '').split('?')[0]
   if (isAsset('/' + p)) return null // served as-is
-  if (/^(robots\.txt|sitemap\.xml)$/.test(p)) return null
-  if (/^(admin|login|logout|add|edit|api)(\/|$)/.test(p)) return null
-  let m
-  if ((m = p.match(/^[0-9]{4}\/[0-9]{2}\/([^/]+)\/?$/)))
-    return `https://ideav.ru/blog/posts/${m[1]}/`
-  if ((m = p.match(/^post\/([^/]+)\/?$/)))
-    return `https://ideav.ru/blog/posts/${m[1]}/`
-  if (/^tag\/yandeks\.direkt\/?$/.test(p))
-    return 'https://ideav.ru/blog/tag/yandeks-direkt/'
-  if ((m = p.match(/^category\/([^/]+)\/?$/)) && htCats.has(m[1]))
-    return `https://ideav.ru/blog/category/${m[1]}/`
-  if ((m = p.match(/^tag\/([^/]+)\/?$/)) && htTags.has(m[1]))
-    return `https://ideav.ru/blog/tag/${m[1]}/`
-  if (/^feed(\/(rss|opml))?\/?$/.test(p)) return 'https://ideav.ru/blog/rss.xml'
-  return 'https://ideav.ru/blog/' // catch-all
+  for (const { pattern, target, redirectFlag } of rewriteRules) {
+    const match = p.match(pattern)
+    if (!match) continue
+    if (!redirectFlag) return null
+    assert.equal(redirectFlag, 'R=301', `/${p} must redirect permanently`)
+    return target.replace(/\$(\d)/g, (_, i) => match[i])
+  }
 }
 
 test('.htaccess exists with the core post + catch-all rules', () => {
@@ -129,28 +116,43 @@ test('every migrated post old URL 301s to an existing /posts/<slug>/ (no 301 -> 
       continue
     }
     const target = redirect(path)
-    const targetSlug = target?.replace('https://ideav.ru/blog/posts/', '').replace(/\/$/, '')
-    if (!target || !postSlugs.has(targetSlug)) {
-      offenders.push(`${slug}: ${path} -> ${target} (target post missing)`)
+    const expected = `https://ideav.ru/blog/posts/${slug}/`
+    if (target !== expected || !postSlugs.has(slug)) {
+      offenders.push(`${slug}: ${path} -> ${target} (expected published post ${expected})`)
     }
   }
   assert.ok(migrated >= 40, `expected the migrated post set, saw ${migrated}`)
   assert.equal(offenders.length, 0, offenders.join('\n'))
 })
 
-test('every category the new blog serves is covered by a redirect rule', () => {
+test('category redirects cover exactly the categories the new blog serves', () => {
   const blogCats = new Set(
-    posts.map((p) => readScalar(p.fm, 'category')).filter(Boolean).map(tagSlug),
+    published.map((p) => readScalar(p.fm, 'category')).filter(Boolean).map(tagSlug),
   )
-  const missing = [...blogCats].filter((c) => !htCats.has(c))
-  assert.equal(missing.length, 0, `categories not in .htaccess: ${missing.join(', ')}`)
+  assert.deepEqual(htCats, blogCats)
+  for (const category of blogCats) {
+    assert.equal(redirect(`/category/${category}`), `https://ideav.ru/blog/category/${category}/`)
+  }
 })
 
-test('every tag the new blog serves is covered by a redirect rule', () => {
+test('tag redirects cover exactly the tags the new blog serves', () => {
   const blogTags = new Set()
-  for (const p of posts) for (const t of readList(p.fm, 'tags')) blogTags.add(tagSlug(t))
-  const missing = [...blogTags].filter((t) => !htTags.has(t))
-  assert.equal(missing.length, 0, `tags not in .htaccess: ${missing.join(', ')}`)
+  for (const p of published) for (const t of readList(p.fm, 'tags')) blogTags.add(tagSlug(t))
+  assert.deepEqual(htTags, blogTags)
+  for (const tag of blogTags) {
+    assert.equal(redirect(`/tag/${tag}`), `https://ideav.ru/blog/tag/${tag}/`)
+  }
+})
+
+test('both old URLs for the retired retail case lead directly to its published replacement', () => {
+  const replacement = 'skladskoi-uchet-i-inventarizaciya'
+  assert.ok(postSlugs.has(replacement))
+  for (const prefix of ['2024/05', 'post']) {
+    assert.equal(
+      redirect(`/${prefix}/uproshennyi-analog-1c-dlya-riteila`),
+      `https://ideav.ru/blog/posts/${replacement}/`,
+    )
+  }
 })
 
 test('the renamed-slug tag points at a tag the new blog actually serves', () => {
@@ -168,6 +170,7 @@ test('representative URLs route as intended', () => {
     ['/feed/rss', 'https://ideav.ru/blog/rss.xml'],
     ['/', 'https://ideav.ru/blog/'],
     ['/category/uncategorized', 'https://ideav.ru/blog/'],
+    ['/tag/unknown-tag', 'https://ideav.ru/blog/'],
     ['/archive/2024', 'https://ideav.ru/blog/'],
     ['/category/proekty?page=2', 'https://ideav.ru/blog/category/proekty/'],
   ]

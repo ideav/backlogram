@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, cpSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 
 // Соглашение об использовании перенесено на ideav.ru: раньше подвал уводил на
@@ -14,7 +15,7 @@ import { execFileSync } from 'node:child_process'
 // Тест держит перенос: текст пунктов дословный, ссылка в подвале внутренняя,
 // снапшот отдаёт документ без JS, канонический адрес на месте.
 
-const repo = new URL('..', import.meta.url).pathname
+const repo = fileURLToPath(new URL('..', import.meta.url))
 const indexHtml = readFileSync(resolve(repo, 'index.html'), 'utf8')
 const footer = readFileSync(resolve(repo, 'src/components/Footer.tsx'), 'utf8')
 const router = readFileSync(resolve(repo, 'src/router.tsx'), 'utf8')
@@ -82,7 +83,7 @@ test('текст соглашения перенесён дословно: 16 п
   // Пункт 11 с 04.11.2026 (#864) публикует изменения на ideav.ru; адрес из 15 — как в оригинале.
   assert.match(termsData, /https:\/\/ideav\.ru\/terms\.html/)
   assert.doesNotMatch(termsData, /href: 'https:\/\/integram\.io\/terms\.html'/)
-  assert.match(termsData, /mailto:support@integram\.io/)
+  assert.match(termsData, /mailto:welcome@ideav\.ru/)
 })
 
 test('prerender-terms пишет crawlable dist/terms.html с текстом соглашения', () => {
@@ -114,7 +115,7 @@ test('prerender-terms пишет crawlable dist/terms.html с текстом с�
   // Все 16 пунктов на месте, ссылки из 11-го и 15-го развёрнуты.
   assert.equal((out.match(/<li id="p\d+">/g) ?? []).length, 16)
   assert.match(out, /<a href="https:\/\/ideav\.ru\/terms\.html">ideav\.ru\/terms\.html<\/a>/)
-  assert.match(out, /<a href="mailto:support@integram\.io">support@integram\.io<\/a>/)
+  assert.match(out, /<a href="mailto:welcome@ideav\.ru">welcome@ideav\.ru<\/a>/)
   assert.match(out, /Политика обработки персональных данных/)
 })
 
