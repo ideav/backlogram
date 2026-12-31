@@ -37,7 +37,7 @@ test('article #16 keeps the service company scenario and seat-count contrast', (
   assert.match(block, /5 руководителей/)
   assert.match(block, /2 аудитора/)
   assert.match(block, /132 человека/)
-  assert.match(block, /14-forms-reports-dashboards/)
+  assert.match(block, /14-forms/)
 })
 
 test('article #16 records the published Integram cloud tariff facts', () => {
@@ -83,7 +83,7 @@ test('article #16 has SEO copy, official pricing sources and related article lin
   assert.match(block, /https:\/\/www\.notion\.com\/pricing/)
   assert.match(block, /https:\/\/workspace\.google\.com\/pricing/)
   assert.match(block, /relatedSlugs:/)
-  assert.match(block, /'14-forms-reports-dashboards'/)
+  assert.match(block, /'14-forms'/)
   assert.match(block, /'15-local-control-files'/)
   assert.match(block, /'06-airtable-control'/)
   assert.match(block, /'13-api-json-export'/)
