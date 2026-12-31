@@ -124,7 +124,7 @@ function renderBlock(b) {
       <p><strong>Задача:</strong> ${escape(c.task)}</p>
       <p><strong>Реализация:</strong> ${escape(c.impl)}</p>
       <p>${c.stats.map((st) => `${escape(st.v)} ${escape(st.l)}`).join(' · ')}</p>
-      <figure><img src="/${escape(shot.file)}" alt="${escape(shot.alt)}" width="${shot.width}" height="${shot.height}" loading="lazy" decoding="async" /><figcaption>${escape(shot.caption)}</figcaption></figure>
+      <figure><a href="/${escape(shot.file)}" target="_blank" rel="noopener noreferrer"><img src="/${escape(shot.file)}" alt="${escape(shot.alt)}" width="${shot.width}" height="${shot.height}" loading="lazy" decoding="async" /></a><figcaption>${escape(shot.caption)}</figcaption></figure>
       <p>${link({ href: c.href, title: c.linkText })}</p>
     </article>`
       }).join(NL)
