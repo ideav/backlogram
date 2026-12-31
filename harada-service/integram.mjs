@@ -195,7 +195,7 @@ export async function buildIntegram({
     const origin = new URL(env.HARADA_INTEGRAM_URL)
     check(origin.protocol === 'https:' && !origin.username && !origin.password)
     const credentials = admin || { login: env.HARADA_INTEGRAM_LOGIN, pwd: env.HARADA_INTEGRAM_PASSWORD }
-    check(ready || credentials.token || (credentials.login && credentials.pwd))
+    check(ready || credentials.cabinet || credentials.token || (credentials.login && credentials.pwd))
     check(!cp.origin || cp.origin === origin.origin)
     check(!db || !cp.db || cp.db === db)
     if (!cp.db) Object.assign(cp, {
@@ -209,10 +209,10 @@ export async function buildIntegram({
       check(rows.every(r => Object.values(r.fields).every(s => !/^:id\d*$/.test(s.trim()))))
     })
     const connect = token => client(cp.origin, cp.db, fetchImpl, token)
-    const api = connect(credentials.token)
+    let api = connect(credentials.token)
     phase = 'База'
     if (!cp.external && !cp.databaseId) {
-      const cabinet = client(cp.origin, 'my', fetchImpl, credentials.token)
+      const cabinet = client(cp.origin, 'my', fetchImpl, credentials.cabinet || credentials.token)
       await cabinet.enter(credentials)
       if (cp.creating) {
         const list = await cabinet.request('report/313?JSON_KV=1')
@@ -221,11 +221,21 @@ export async function buildIntegram({
       if (!cp.databaseId) {
         cp.creating = true
         await persist()
-        const created = await cabinet.request('_new_db/?JSON=1&db=' + cp.db + '&template=RU')
+        const created = await cabinet.request('_new_db/?JSON=1&db=' + cp.db + '&template=RU',{descr:'Метод Харады'})
         check(created.status === 'Ok' && id(created.id))
         cp.databaseId = created.id
         await persist()
       }
+    }
+    if (!ready && credentials.cabinet) {
+      // Cabinet SSO is only available on the HTML route, before following reenter.
+      const session=await fetchImpl(cp.origin+'/'+cp.db+'/',{
+        headers:{Cookie:'idb_my='+credentials.cabinet},redirect:'manual',signal:AbortSignal.timeout(8000)
+      })
+      const cookie=session.headers.get('set-cookie')||''
+      const matched=cookie.match(new RegExp('(?:^|, *)idb_'+cp.db+'=([a-zA-Z0-9._-]{20,256})'))
+      check(matched)
+      api=connect(matched[1])
     }
     if (!ready) await api.enter(credentials, 'admin')
     await stage('База', async () => check(cp.external || id(cp.databaseId)))

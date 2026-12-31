@@ -78,6 +78,35 @@ function fixture() {
   return options
 }
 
+test('#1316. Вход через кабинет создаёт одну базу без пароля',async()=>{
+  const options=fixture()
+  delete options.db
+  options.admin={cabinet:'cabinet-session'}
+  const original=options.fetchImpl
+  let databases=0
+  options.fetchImpl=async(url,opts)=>{
+    const request=new URL(url)
+    if(request.pathname==='/my/xsrf')return Response.json({_xsrf:'cabinet-xsrf'})
+    if(request.pathname==='/my/_new_db/'){
+      assert.equal(opts.body.get('_xsrf'),'cabinet-xsrf')
+      assert.equal(request.searchParams.get('template'),'RU')
+      databases++
+      return Response.json({status:'Ok',id:123})
+    }
+    if(opts.headers.Cookie==='idb_my=cabinet-session'){
+      assert.equal(request.pathname,'/'+options.checkpoint.db+'/')
+      assert.equal(request.search,'')
+      return new Response('',{headers:{'set-cookie':'idb_'+options.checkpoint.db+'=session-for-owner-123456; HttpOnly'}})
+    }
+    if(opts.headers['X-Authorization']==='session-for-owner-123456')opts.headers['X-Authorization']='server'
+    return original(url,opts)
+  }
+  await buildIntegram(options)
+  await syncIntegram(options)
+  assert.equal(databases,1)
+  assert.ok(!JSON.stringify(options.checkpoint).includes('cabinet-session'))
+})
+
 test('#1316. Карта, частичный отказ, повтор только одной операции и одна отметка за дату', async () => {
   const options = fixture()
   options.fail = true

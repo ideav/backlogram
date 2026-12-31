@@ -6,6 +6,13 @@ import {validate} from './model.mjs'
 
 const main=document.querySelector('main'), status=document.querySelector('#status')
 const key='harada.v1'
+const cabinet=location.pathname==='/harada.php'
+let signedIn=false,pendingSync=false,binding
+function accountLinks(){
+  return row(h('a',{class:'primary link',href:'/start.html#reg',target:'_blank',rel:'noopener'},'Зарегистрироваться'),
+    h('a',{class:'link',href:'/start.html',target:'_blank',rel:'noopener'},'Войти'),
+    button('Я вошёл · обновить',()=>location.reload()))
+}
 const mentor=location.hash.startsWith('#mentor=')?location.hash.slice(8):''
 const readonly=!!mentor
 let state={step:1,goal:{title:'',metric:'',start:0,target:'',date:'',unit:''},
@@ -15,7 +22,7 @@ const row=(...children)=>h('div',{class:'row'},children)
 const card=(...children)=>h('section',{class:'card stack'},children)
 const message=text=>status.textContent=text
 async function api(path,body){
-  const res=await fetch('./api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})})
+  const res=await fetch(cabinet?'?op='+path:'./api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,binding})})
   const data=await res.json()
   if(!res.ok)throw Error(data.error||'Не удалось сохранить изменения')
   return data
@@ -32,7 +39,8 @@ function save(){
   queue=queue.then(async()=>{
     const result=await api('save',{state:snapshot,revision})
     revision=result.revision
-    message('Сохранено')
+    pendingSync=result.pending
+    message(pendingSync?'Карта сохранена · синхронизация не завершена':'Сохранено')
   }).catch(error=>message('Не сохранено · '+error.message))
 }
 function refresh(){save();render()}
@@ -57,7 +65,8 @@ function build(){
       pending=true
       stages.append('Создаём личную копию…')
       try{
-        result=await api('create',{state:{...state,step:9},login:email.value,pwd:password.value})
+        result=await api('create',{state:{...state,step:9},...(!cabinet&&connected?{login:email.value,pwd:password.value}:{})})
+        pendingSync=result.pending
         owner=true;revision=result.revision
         stages.append('✓ Копия создана')
         localStorage.removeItem(key)
@@ -67,17 +76,19 @@ function build(){
     if(!owner)save()
     dialog.close()
     render()
-    modal('Готово',h('p',{},remote?'Сохраните адрес приложения и секретный ключ для повторного входа. Ключ показывается один раз.':'Карта хранится в этом браузере.'),
-      remote&&h('input',{readOnly:true,value:result.recovery,'aria-label':'Ключ владельца',onClick:e=>e.target.select()}),
+    modal('Карта создана',h('p',{},remote?cabinet?'Чтобы вернуться, откройте эту страницу после входа в Интеграм.':'Сохраните адрес приложения и секретный ключ для повторного входа. Ключ показывается один раз.':'Карта хранится в этом браузере.'),
+      pendingSync&&h('p',{},result.stage,' Карта доступна в конструкторе. Повторить синхронизацию можно в настройках.'),
+      result?.recovery&&h('input',{readOnly:true,value:result.recovery,'aria-label':'Ключ владельца',onClick:e=>e.target.select()}),
       result?.url&&h('a',{href:result.url,target:'_blank',rel:'noopener'},'База Интеграма'),
       h('a',{class:'link',href:location.href},'Моя карта · '+state.goal.title),
       button('Перейти к первой отметке',()=>{document.querySelector('dialog').close();navigate('Сегодня')},'primary'))
   }
-  const dialog=modal('Сборка',stages,connected?[
+  const dialog=modal('Сборка',stages,cabinet?(signedIn?'В вашем кабинете будет создана отдельная база Интеграма.':
+    ['Войдите или зарегистрируйтесь в новой вкладке. После подтверждения почты вернитесь сюда и обновите страницу. Черновик сохранён.',accountLinks()]):connected?[
     h('a',{href:'https://ideav.ru/start.html#reg',target:'_blank',rel:'noopener'},'Зарегистрироваться в Интеграме'),
     h('label',{},'Почта кабинета Интеграма',email),h('label',{},'Пароль кабинета',password),
     'В вашем кабинете будет создана отдельная база. Пароль нужен только для сборки.'
-  ]:null,service?button('Создать личную копию',()=>start(true),'primary'):null,
+  ]:null,service&&(!cabinet||signedIn)?button('Создать личную копию',()=>start(true),'primary'):null,
     button('Сохранить на этом устройстве',()=>start(false),service?'':'primary'))
 }
 function printMap(){
@@ -131,6 +142,15 @@ function settings(){
           'Расписание 2.3 1,3,5','Фокус 2.3 да','Вид Цветок','Палитра Ночь','Пригласи наставника'].map(t=>h('p',{},t)))),
     card(h('h2',{},'Данные и доступ'),owner?row(button('Пригласить наставника',()=>share()),button('Отозвать доступ',()=>share(true))):
       h('p',{},'Локальная карта хранится только в этом браузере. Для наставника нужна серверная копия.'),
+      cabinet&&owner&&button('Синхронизировать с базой',async()=>{
+        await queue
+        try{
+          const result=await api('sync',{revision})
+          revision=result.revision
+          pendingSync=result.pending
+          message(result.stage||'Синхронизировано')
+        }catch(e){message(e.message)}
+      }),
       service&&!owner&&button('Создать личную копию',build),
       owner&&connected&&'Удаление копии здесь не затрагивает отдельную базу. Её можно удалить в кабинете Интеграма.',
       row(button('Выгрузить JSON',download),button('Удалить карту',async()=>{
@@ -153,7 +173,9 @@ function render(){
       example(state)
       refresh()
     }))
-    if(service)main.prepend(button('Войти по ключу',()=>{
+    if(cabinet&&!signedIn)main.prepend(card(h('h1',{},'Создайте личную карту цели'),
+      'Для сохранения в Интеграме зарегистрируйтесь или войдите. Затем вернитесь на эту вкладку. Пример можно открыть без входа.',accountLinks()))
+    if(service&&!cabinet)main.prepend(button('Войти по ключу',()=>{
       const input=h('input',{type:'password','aria-label':'Ключ владельца'})
       modal('Ключ владельца',input,button('Войти',async()=>{
         try{await api('login',{token:input.value.trim()});location.reload()}catch(e){alert(e.message)}
@@ -173,13 +195,16 @@ async function init(){
   theme(document.documentElement,1)
   if(location.protocol!=='file:'){
     try{
-      const res=await fetch('./api/status',{cache:'no-store'})
-      if(res.headers.get('content-type')?.includes('application/json')){
-        const info=await res.json()
+      const res=cabinet?null:await fetch('./api/status',{cache:'no-store'})
+      if(cabinet||res.headers.get('content-type')?.includes('application/json')){
+        const info=cabinet?await api('status'):await res.json()
+        signedIn=info.signedIn
+        binding=info.binding
+        pendingSync=info.pending
         service=info.harada===true
         connected=service&&info.connected
         if(service&&info.owner&&!readonly){
-          owner=true;state=info.state;revision=info.revision;message('Личная копия')
+          owner=true;state=info.state;revision=info.revision;message(pendingSync?'Карта сохранена · синхронизация не завершена':'Личная копия')
         }
       }
     }catch{message('Сервис недоступен')}
@@ -189,7 +214,7 @@ async function init(){
     catch{return main.replaceChildren('Ссылка недействительна или доступ отозван.')}
   }else if(!owner){
     try{state=JSON.parse(localStorage.getItem(key))||state}catch{message('Хранилище недоступно')}
-    message('На этом устройстве')
+    message(signedIn?'Вы вошли в Интеграм':'На этом устройстве')
   }
   if(state.view!=='today'||readonly)page='Карта'
   render()
