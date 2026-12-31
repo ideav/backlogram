@@ -30,6 +30,7 @@ export interface SectionCase {
   impl: string
   stats: { v: string; l: string }[]
   href: string
+  external?: boolean
   linkText: string
 }
 

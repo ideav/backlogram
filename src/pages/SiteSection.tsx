@@ -133,7 +133,7 @@ function CaseCard({ c, flip }: { c: SectionCase; flip: boolean }) {
             </div>
           ))}
         </dl>
-        <SmartLink href={c.href} external={c.href.startsWith('/blog/') || c.href.endsWith('.webp')} className={MORE_LINK}>{c.linkText} <ArrowRight size={15} /></SmartLink>
+        <SmartLink href={c.href} external={c.external} className={MORE_LINK}>{c.linkText} <ArrowRight size={15} /></SmartLink>
       </div>
       <a href={imageUrl} target="_blank" rel="noopener noreferrer"
         aria-label={`Увеличить изображение: ${c.title} (в новой вкладке)`}

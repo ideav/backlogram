@@ -273,6 +273,7 @@ export const SITE_SECTIONS = [
             impl: 'На экране станка собрали карту резки и счётчики. Оператор отмечает переналадку, брак и перерывы в журнале смены.',
             stats: [{ v: '4', l: 'статуса задания' }],
             href: '/case-cutting.webp',
+            external: true,
             linkText: 'Открыть экран оператора',
           },
           {
@@ -285,6 +286,7 @@ export const SITE_SECTIONS = [
             impl: 'ИИ-агент собрал анкету с ветвлением, расчёт долговой нагрузки и Telegram-бота. План можно скачать в PDF.',
             stats: [{ v: '2 часа', l: 'на разработку' }],
             href: '/blog/posts/ii-agent-sobral-finansovogo-pomoshchnika-za-2-chasa/',
+            external: true,
             linkText: 'Как создавали помощника',
           },
           {
@@ -297,6 +299,7 @@ export const SITE_SECTIONS = [
             impl: 'Редактор принимает ZIP или отдельные PDF, проверяет XML по схеме и собирает архив с чертежом и приложениями.',
             stats: [{ v: '6', l: 'помещений в примере' }, { v: '12', l: 'размеров' }],
             href: '/blog/posts/tehplan-kvartiry/',
+            external: true,
             linkText: 'Посмотреть пример техплана',
           },
           {
@@ -584,7 +587,7 @@ export function sectionLinks(section) {
   for (const b of section.blocks) {
     for (const it of b.items ?? []) if (it.href) out.push(it)
     for (const l of b.links ?? []) out.push(l)
-    for (const c of b.cases ?? []) out.push({ href: c.href })
+    for (const c of b.cases ?? []) out.push({ href: c.href, external: c.external })
     if (b.more) out.push(b.more)
   }
   return out
