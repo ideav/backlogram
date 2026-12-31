@@ -1,5 +1,5 @@
 import {h,day,map,theme,views,palettes} from './ui.mjs'
-import {wizard,example} from './wizard.mjs'
+import {wizard,example,newDraft} from './wizard.mjs'
 import {tracker} from './tracker.mjs'
 import {edit,modal,button,proposal} from './edit.mjs'
 import {validate} from './model.mjs'
@@ -15,8 +15,7 @@ function accountLinks(){
 }
 const mentor=location.hash.startsWith('#mentor=')?location.hash.slice(8):''
 const readonly=!!mentor
-let state={step:1,goal:{title:'',metric:'',start:0,target:'',date:'',unit:''},
-  context:[],dirs:[],created:day(),marks:{},measurements:{},reviews:{},archive:[],view:'grid',palette:1}
+let state=newDraft(),resumeDraft=false
 let page='Сегодня',undo,service=false,connected=false,owner=false,revision=0,queue=Promise.resolve()
 const row=(...children)=>h('div',{class:'row'},children)
 const card=(...children)=>h('section',{class:'card stack'},children)
@@ -99,7 +98,7 @@ function printMap(){
 }
 function mapPage(){
   const onOpen=i=>edit(state,commit,i,readonly)
-  return h('div',{class:'stack'},row(h('h1',{},state.goal.title),
+  return h('div',{class:'stack'},state.topic&&h('small',{},state.topic),row(h('h1',{},state.goal.title),
     !readonly&&button('Изменить цель',()=>edit(state,commit)),button('Печать А4 / А3',printMap)),
     row(Object.entries(views).map(([v,t])=>button(t,()=>{
       if(readonly){state.view=v;render()}else commit({...state,view:v})
@@ -168,13 +167,33 @@ function settings(){
 function render(){
   theme(document.documentElement,state.palette)
   if(state.step<9){
+    if(resumeDraft){
+      main.replaceChildren(card(h('h1',{},'Личная карта цели'),
+        'На этом устройстве есть черновик. Можно продолжить его или выбрать новую цель.',
+        row(button('Продолжить черновик',()=>{resumeDraft=false;render()},'primary'),
+          button('Начать с чистого листа',()=>{
+            if(!confirm('Заменить сохранённый черновик пустой картой?'))return
+            state=newDraft()
+            resumeDraft=false
+            refresh()
+          }))))
+      return
+    }
     main.replaceChildren(wizard(state,{save,refresh,build,suggest:null}))
-    if(state.step===1&&!state.goal.title&&!state.dirs.length)main.prepend(button('Посмотреть заполненный пример',()=>{
-      example(state)
-      refresh()
-    }))
-    if(cabinet&&!signedIn)main.prepend(card(h('h1',{},'Создайте личную карту цели'),
-      'Для сохранения в Интеграме зарегистрируйтесь или войдите. Затем вернитесь на эту вкладку. Пример можно открыть без входа.',accountLinks()))
+    if(state.step===1){
+      main.append(button('Посмотреть заполненный пример',()=>{
+        const demo=newDraft()
+        example(demo)
+        demo.palette=state.palette
+        modal('Пример карты', 'Пример не меняет ваш черновик. Откройте направление, чтобы увидеть действия.',
+          map(demo,{onOpen:i=>{
+            const dir=demo.dirs[i]
+            modal(dir.name,h('ol',{},dir.actions.map(a=>h('li',{},a.text))))
+          }}))
+      }))
+    }
+    if(cabinet&&!signedIn)main.append(card(h('h2',{},'Сохранение в Интеграме'),
+      'Можно составить карту без входа. Для сохранения в кабинете войдите и вернитесь на эту вкладку.',accountLinks()))
     if(service&&!cabinet)main.prepend(button('Войти по ключу',()=>{
       const input=h('input',{type:'password','aria-label':'Ключ владельца'})
       modal('Ключ владельца',input,button('Войти',async()=>{
@@ -213,7 +232,13 @@ async function init(){
     try{state=(await api('read',{token:mentor})).state;message('Наставник · только чтение')}
     catch{return main.replaceChildren('Ссылка недействительна или доступ отозван.')}
   }else if(!owner){
-    try{state=JSON.parse(localStorage.getItem(key))||state}catch{message('Хранилище недоступно')}
+    try{
+      const saved=JSON.parse(localStorage.getItem(key))
+      if(saved){
+        state=saved
+        resumeDraft=state.step<9 && (state.step>1 || !!state.topic || Object.values(state.goal).some(v=>v!==''))
+      }
+    }catch{message('Хранилище недоступно')}
     message(signedIn?'Вы вошли в Интеграм':'На этом устройстве')
   }
   if(state.view!=='today'||readonly)page='Карта'
