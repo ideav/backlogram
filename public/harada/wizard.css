@@ -1,0 +1,85 @@
+.w-layout {
+  display: grid;
+  grid-template-columns: minmax(370px, 39%) minmax(0, 1fr);
+  gap: clamp(16px, 3vw, 48px);
+  align-items: start;
+}
+.w-progress {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 32px)) auto;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+}
+.w-progress span { font-size: .875rem; margin-left: 12px; color: var(--muted); white-space: nowrap }
+.w-progress button { min-height: 32px; border: 0; background: transparent; padding: 0 }
+.w-progress button::after { content: ''; display: block; height: 6px; background: var(--line); border-radius: 8px }
+.w-progress button.w-done::after { background: var(--primary) }
+.w-progress button:disabled { opacity: 1 }
+.w-progress button:enabled:hover::after { height: 10px }
+.w-tabs, .w-error:empty { display: none }
+.w-preview { position: sticky; top: 12px; padding-block: 16px }
+.w-editor h2 { outline: none }
+.w-chat, .w-pill {
+  background: color-mix(in srgb, var(--accent) 20%, var(--surface));
+  padding: 12px 14px;
+  border-radius: 16px 16px 16px 4px;
+  font-size: .94rem;
+}
+.w-pill { border: 1px solid var(--primary); border-radius: 28px; padding: 8px 14px }
+.w-square {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 7px;
+  width: min(100%, 480px);
+  container-type: inline-size;
+}
+.w-square > * {
+  display: grid;
+  align-items: center;
+  padding: 8px;
+  min-height: 32cqw;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--surface);
+  font-size: clamp(13px, 3.6cqw, 17px);
+  text-align: center;
+}
+.w-square strong { background: var(--primary); color: var(--on-primary) }
+.w-item, .w-pair, .w-schedule, .w-week { display: grid; gap: 8px; align-items: end }
+.w-item { grid-template-columns: minmax(0, 1fr) auto auto }
+.w-pair { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.w-schedule { grid-template-columns: minmax(0, 1fr) 88px }
+.w-week { grid-template-columns: repeat(7, 1fr); gap: 3px }
+.w-week button { padding: 0 }
+.w-week [aria-pressed=true] { background: var(--primary); color: var(--on-primary) }
+.w-action, .w-editor details { border-top: 1px solid var(--line); padding-top: 12px }
+.w-action .w-schedule { margin-top: -5px }
+.w-editor summary { cursor: pointer; font-weight: 600; padding-block: 6px }
+.w-check { display: flex; align-items: center; padding-block: 6px }
+.w-check input { flex-shrink: 0 }
+.w-mini { height: 150px; overflow: hidden; display: grid; align-items: center }
+.w-mini .hmap.mini { max-height: 150px }
+.w-mini .hmap.mini.flower { max-width: 150px }
+.w-editor [data-palette]::before {
+  display: inline-block;
+  content: '';
+  margin-right: 7px;
+  background: var(--swatch);
+  width: .9em;
+  height: .9em;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+.w-error { border-left: 4px solid var(--primary); padding: 8px 12px; font-weight: 600 }
+@media (max-width: 760px) {
+  .w-layout { display: block }
+  .w-preview { position: static; padding-top: 0 }
+  .w-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+  .w-layout .w-hide { display: none }
+  .w-editor input, .w-editor select { width: 100%; padding-inline: 7px }
+  .w-editor .w-check input { width: 21px }
+  .w-square { margin-inline: auto }
+  .w-square > * { padding: 5px }
+}
