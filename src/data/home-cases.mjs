@@ -29,6 +29,27 @@
 // человек. Синхронность проверяет tests/issue-557-image-seo.test.mjs.
 
 export const HOME_CASE_SCREENSHOTS = {
+  cutting: {
+    file: 'case-cutting.webp',
+    width: 1424,
+    height: 615,
+    alt: 'Рабочее место оператора станка с картой резки, показаниями счётчиков и журналом смены',
+    caption: 'Резка рулона: задание, выработка и брак за смену',
+  },
+  finance: {
+    file: 'case-finance.webp',
+    width: 500,
+    height: 905,
+    alt: 'Финансовый помощник показывает ежемесячный платёж, переплату и предложения банков',
+    caption: 'Расчёт долговой нагрузки и сравнение кредитов',
+  },
+  floorPlan: {
+    file: 'case-floor-plan.webp',
+    width: 1440,
+    height: 810,
+    alt: 'Чертёж учебной квартиры с номерами помещений, размерами перегородок и проёмами',
+    caption: 'Технический план квартиры после перепланировки',
+  },
   orbita: {
     file: 'case-orbita-planner.webp',
     width: 2006,
