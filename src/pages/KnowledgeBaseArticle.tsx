@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { humanDate } from '../lib/dates.mjs'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
@@ -221,6 +222,9 @@ export default function KnowledgeBaseArticle() {
             <h1 className="text-3xl md:text-4xl font-bold leading-tight mb-6">
               {article.title}
             </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
+              {article.updatedAt ? 'Обновлено' : 'Опубликовано'}: <time dateTime={article.updatedAt || article.publishedAt}>{humanDate(article.updatedAt || article.publishedAt)}</time>
+            </p>
             <p className="text-lg text-slate-500 dark:text-slate-400 leading-relaxed">
               {article.summary}
             </p>

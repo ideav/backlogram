@@ -239,7 +239,8 @@ const groupsHtml = groups
           <li class="kb-prerender__item">
             <a href="/knowledge-base/${escape(a.slug)}.html">
               <h3>${escape(a.shortTitle || a.title)}</h3>
-              <p>${escape(a.compare || trim(a.summary, 220))}</p>
+              <p>${escape(a.compare)}</p>
+              <p>${escape(a.summary)}</p>
             </a>
           </li>`
       )
@@ -264,6 +265,7 @@ const indexBody = `
       команда Интеграма рассказывает, в каких сценариях наш конструктор заменяет
       или дополняет привычные инструменты — и где у него есть ограничения.
     </p>
+    <p>Сравнения здесь обновляются по мере изменения продукта и условий сервисов. Кейсы и новости публикуем в <a href="/blog/">блоге</a>.</p>
     <p class="kb-prerender__updated">Обновлено ${collectionModifiedHuman}</p>
   </header>
   ${groupsHtml}
@@ -486,6 +488,7 @@ for (const article of knowledgeBaseArticles) {
         <h2>Контекст</h2>
         ${article.scenario.intro ? `<p>${escape(article.scenario.intro)}</p>` : ''}
         <ul>${article.scenario.symptoms.map((s) => `<li>${escape(s)}</li>`).join('')}</ul>
+        ${article.scenario.note ? `<p>${escape(article.scenario.note)}</p>` : ''}
       </section>`
     : ''
 
@@ -496,6 +499,31 @@ for (const article of knowledgeBaseArticles) {
         <ol>${article.integramScenario.steps.map((s) => `<li>${escape(s)}</li>`).join('')}</ol>
       </section>`
     : ''
+
+  // Keep the complete editorial answer in the no-JS response (#1290).
+  // The detailed list replaces the short list, exactly as in the SPA.
+  const differences = article.integramDifferenceDetailed?.length
+    ? article.integramDifferenceDetailed.map((item) =>
+        `<li><h3>${escape(item.title)}</h3><p>${escape(item.body)}</p></li>`)
+    : article.integramDifference.map((item) => `<li>${escape(item)}</li>`)
+  const differencesHtml = `<section class="kb-article__differences">
+    <h2>Что делает Интеграм иначе</h2><ul>${differences.join('')}</ul>
+  </section>`
+  const flow = article.flowDiagram
+  const flowHtml = flow ? `<section class="kb-article__flow">
+    <h2>${escape(flow.title)}</h2>
+    ${flow.description ? `<p>${escape(flow.description)}</p>` : ''}
+    <ol>${flow.steps.map((step) => `<li><h3>${escape(step.title)}</h3><p>${escape(step.body)}</p></li>`).join('')}</ol>
+  </section>` : ''
+  const limitationsHtml = `<section class="kb-article__limitations">
+    <h2>Ограничения Интеграма в этом сценарии</h2>
+    <p>${escape(article.limitations)}</p>
+    ${article.limitationsList?.length ? `<ul>${article.limitationsList.map((item) => `<li>${escape(item)}</li>`).join('')}</ul>` : ''}
+    ${article.limitationsNote ? `<p>${escape(article.limitationsNote)}</p>` : ''}
+  </section>`
+  const conclusionHtml = `<section class="kb-article__conclusion">
+    <h2>Вывод</h2><p>${escape(article.conclusion)}</p>
+  </section>`
 
   // Lateral interlinking: surface the editorially-curated related articles so
   // crawlers (and no-JS readers) get the same in-cluster links the SPA renders.
@@ -530,6 +558,7 @@ for (const article of knowledgeBaseArticles) {
   <header>
     <p class="kb-prerender__eyebrow">${escape(article.compare ? `Сравнение с ${article.compare}` : 'База знаний')}</p>
     <h1 itemprop="headline">${escape(article.title)}</h1>
+    <p>${article.updatedAt ? 'Обновлено' : 'Опубликовано'}: <time datetime="${escape(article.updatedAt || article.publishedAt)}">${humanDate(article.updatedAt || article.publishedAt)}</time></p>
     <p class="kb-prerender__lead" itemprop="description">${escape(article.compare || trim(article.summary, 220))}</p>
     <figure class="kb-prerender__cover">
       <img src="${articleImage}" alt="${escape(articleImageAlt)}" width="1200" height="630" loading="eager" />
@@ -537,9 +566,13 @@ for (const article of knowledgeBaseArticles) {
   </header>
   <section class="kb-article__summary"><p>${escape(article.summary)}</p></section>
   ${contextHtml}
-  ${tableHtml}
   ${scenarioHtml}
   ${integramHtml}
+  ${flowHtml}
+  ${tableHtml}
+  ${differencesHtml}
+  ${limitationsHtml}
+  ${conclusionHtml}
   ${faqHtml}
   ${sourcesHtml}
   ${ctaHtml}
