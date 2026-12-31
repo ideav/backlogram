@@ -21,7 +21,7 @@ export interface SectionItem {
 }
 
 export interface SectionCase {
-  shot: 'orbita' | 'sovereignty' | 'pdn'
+  shot: keyof typeof import('./home-cases').HOME_CASE_SCREENSHOTS
   title: string
   context: string
   before: string
@@ -30,6 +30,7 @@ export interface SectionCase {
   impl: string
   stats: { v: string; l: string }[]
   href: string
+  external?: boolean
   linkText: string
 }
 

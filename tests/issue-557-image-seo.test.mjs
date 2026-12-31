@@ -12,10 +12,11 @@ import { test } from 'node:test'
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, cpSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { HOME_CASE_SCREENSHOTS } from '../src/data/home-cases.mjs'
 
-const repo = new URL('..', import.meta.url).pathname
+const repo = fileURLToPath(new URL('..', import.meta.url))
 // #1157: главная — AdLanding (home) + карточки выбора HomeRoutes.
 const homeSource = readFileSync(resolve(repo, 'src/pages/AdLanding.tsx'), 'utf8')
 const routesSource = readFileSync(resolve(repo, 'src/components/HomeRoutes.tsx'), 'utf8')
@@ -129,7 +130,7 @@ test('prerendered snapshot ships the case screenshots crawlers cannot get from R
   }
 })
 
-test('SoftwareApplication marks up all three screenshots as ImageObject', () => {
+test('SoftwareApplication marks up all case screenshots as ImageObject', () => {
   const work = mkdtempSync(resolve(tmpdir(), 'lp-images-ld-'))
   mkdirSync(resolve(work, 'dist'), { recursive: true })
   mkdirSync(resolve(work, 'scripts'), { recursive: true })

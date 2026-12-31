@@ -112,6 +112,7 @@ function LinkCard({ l }: { l: SectionLink }) {
 
 function CaseCard({ c, flip }: { c: SectionCase; flip: boolean }) {
   const shot = HOME_CASE_SCREENSHOTS[c.shot]
+  const imageUrl = `${import.meta.env.BASE_URL}${shot.file}`
   return (
     <article className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
       <div className={flip ? 'lg:order-last' : ''}>
@@ -132,11 +133,13 @@ function CaseCard({ c, flip }: { c: SectionCase; flip: boolean }) {
             </div>
           ))}
         </dl>
-        <SmartLink href={c.href} className={MORE_LINK}>{c.linkText} <ArrowRight size={15} /></SmartLink>
+        <SmartLink href={c.href} external={c.external} className={MORE_LINK}>{c.linkText} <ArrowRight size={15} /></SmartLink>
       </div>
-      <div className="p-2 rounded-[1.5rem] bg-gradient-to-br from-slate-200 dark:from-slate-800 to-slate-100 dark:to-slate-950 border border-slate-200 dark:border-slate-800 shadow-xl">
+      <a href={imageUrl} target="_blank" rel="noopener noreferrer"
+        aria-label={`Увеличить изображение: ${c.title} (в новой вкладке)`}
+        className={`block cursor-zoom-in p-2 rounded-[1.5rem] bg-gradient-to-br from-slate-200 dark:from-slate-800 to-slate-100 dark:to-slate-950 border border-slate-200 dark:border-slate-800 shadow-xl focus-visible:ring-2 focus-visible:ring-blue-500 ${shot.height > shot.width ? 'max-w-xs mx-auto' : ''}`}>
         <img
-          src={`${import.meta.env.BASE_URL}${shot.file}`}
+          src={imageUrl}
           alt={shot.alt}
           width={shot.width}
           height={shot.height}
@@ -144,7 +147,7 @@ function CaseCard({ c, flip }: { c: SectionCase; flip: boolean }) {
           decoding="async"
           className="w-full block rounded-[1.1rem]"
         />
-      </div>
+      </a>
     </article>
   )
 }

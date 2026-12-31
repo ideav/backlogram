@@ -13,4 +13,4 @@ export interface CaseScreenshot {
   caption: string
 }
 
-export declare const HOME_CASE_SCREENSHOTS: Record<'orbita' | 'sovereignty' | 'pdn', CaseScreenshot>
+export declare const HOME_CASE_SCREENSHOTS: Record<'cutting' | 'finance' | 'floorPlan' | 'orbita' | 'sovereignty' | 'pdn', CaseScreenshot>

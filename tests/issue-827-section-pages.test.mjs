@@ -67,8 +67,11 @@ test('кейсы со скриншотами — в разделе «Автом�
   const auto = SITE_SECTIONS.find((s) => s.slug === 'avtomatizaciya-biznesa')
   const cases = auto.blocks.find((b) => b.type === 'cases')
   assert.equal(cases.id, 'cases')
+  // #1310 — новые примеры идут первыми, прежние остаются на странице.
+  assert.deepEqual(cases.cases.map((c) => c.shot), ['cutting', 'finance', 'floorPlan', 'orbita', 'sovereignty', 'pdn'])
   assert.deepEqual(cases.cases.map((c) => c.shot), Object.keys(HOME_CASE_SCREENSHOTS))
   for (const shot of Object.values(HOME_CASE_SCREENSHOTS)) {
+    assert.ok(out['avtomatizaciya-biznesa'].includes(`<a href="/${shot.file}" target="_blank" rel="noopener noreferrer"><img src="/${shot.file}"`))
     assert.ok(out['avtomatizaciya-biznesa'].includes(`<img src="/${shot.file}" alt="${shot.alt}"`), `нет скриншота ${shot.file}`)
   }
   // Ключи, ушедшие с главной (#518), стоят в H2 сырого HTML раздела.
