@@ -72,3 +72,13 @@ test('#1329: показываем по 20 адресов без повторов
     }
   }
 })
+
+test('#1329: фильтры закреплены между поиском и прокручиваемой выдачей', () => {
+  const ui = readFileSync(new URL('../src/components/SiteSearch.tsx', import.meta.url), 'utf8')
+  const formEnd = ui.indexOf('</form>')
+  const filters = ui.indexOf('role="group" aria-label="Тип ресурса"')
+  const pane = ui.indexOf('ref={resultsPane}')
+  assert.ok(formEnd > 0 && formEnd < filters && filters < pane)
+  assert.match(ui.slice(pane), /overflow-y-auto[\s\S]*<ul ref=\{list\}[\s\S]*Показать ещё/)
+  assert.match(ui, /function toggleType[^}]*resultsPane\.current\?\.scrollTo\(0, 0\)/)
+})
