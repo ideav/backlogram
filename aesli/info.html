@@ -460,9 +460,32 @@ summary{cursor:pointer}
     }
     // The cabinet reads both r and uri. Keep amounts only in this tab.
     const cabinetUrl = "/start.html?db=my&r=InvalidToken&uri=%2Faesli%2F";
-    function loginButtons() {
+    // The analytics flag "changed" records the first input even if it is undone.
+    // Decide from the current calculation instead. Keep the DB snapshot format intact.
+    function hasDraft(item) {
       return (
-        '<a data-cabinet href="' +
+        item.custom === true ||
+        item.m !== 0 ||
+        Object.entries(fields).some(([key, field]) => item.v[key] !== field[1])
+      );
+    }
+    function transfer(item, fromHistory) {
+      if (!hasDraft(item)) return fromHistory ? "mine" : "card:" + item.i;
+      return (item.custom ? "question:" : "") + encode(item);
+    }
+    function transferredDraft(raw, now) {
+      // Earlier releases transferred every card, including untouched examples.
+      if (!raw) return null;
+      const item = decode(raw.replace(/^question:/, ""));
+      if (!item || item.date > now || now - item.date >= 3600000) return null;
+      item.custom = raw.startsWith("question:");
+      return hasDraft(item) ? item : null;
+    }
+    function loginButtons(fromHistory = false) {
+      return (
+        '<a data-cabinet="' +
+        (fromHistory ? "mine" : "card") +
+        '" href="' +
         cabinetUrl +
         '" target="_blank" rel="noopener">Войти или зарегистрироваться</a>'
       );
@@ -479,9 +502,14 @@ summary{cursor:pointer}
     }
     let waiting = false;
     root.addEventListener("click", (event) => {
-      if (!event.target.closest("[data-cabinet]")) return;
+      const link = event.target.closest("[data-cabinet]");
+      if (!link) return;
+      const item = snap();
       try {
-        sessionStorage.setItem(pendingKey, encode(snap()));
+        sessionStorage.setItem(
+          pendingKey,
+          transfer(item, link.dataset.cabinet === "mine"),
+        );
         document.cookie =
           "sso_back=aesli; Max-Age=86400; Path=/; SameSite=Lax; Secure";
         if (
@@ -506,7 +534,10 @@ summary{cursor:pointer}
         if (!waiting) return;
         open(
           "Вход через Интеграм",
-          "<p>В новой вкладке войдите в кабинет или выберите «Регистрация». Для нового аккаунта подтвердите почту в этом браузере. Доступ к приложению откроется автоматически.</p><p>Чтобы сохранить текущий расчёт, вернитесь в эту вкладку.</p>" +
+          "<p>В новой вкладке войдите в кабинет или выберите «Регистрация». Для нового аккаунта подтвердите почту в этом браузере. Доступ к приложению откроется автоматически.</p>" +
+            (hasDraft(item)
+              ? "<p>Чтобы сохранить текущий расчёт, вернитесь в эту вкладку.</p>"
+              : "") +
             btn("resume", "Я вошёл, продолжить") +
             btn("cancelLogin", "Отменить"),
         );
@@ -534,12 +565,13 @@ summary{cursor:pointer}
     }
     document.addEventListener("visibilitychange", () => resume(false));
     window.addEventListener("focus", () => resume(false));
-    dialog.addEventListener("close", () => {
-      if (waiting) {
-        waiting = false;
-        clearReturn();
-      }
-    });
+    function cancelLogin() {
+      if (!waiting) return;
+      waiting = false;
+      clearReturn();
+      if (!signed) rememberDraft();
+    }
+    dialog.addEventListener("close", cancelLogin);
     // One random marker per tab. No cross-device or account identifier.
     let visit = "";
     const sent = new Set();
@@ -666,6 +698,7 @@ summary{cursor:pointer}
       i,
       m,
       parent,
+      custom,
       v: Object.assign({}, v),
       date: Date.now(),
     });
@@ -691,15 +724,22 @@ summary{cursor:pointer}
     function btn(a, t) {
       return `<button data-a="${(a)}">${(t)}</button>`;
     }
-    function goto(n, mask = 0, values = defaults()) {
+    function goto(n, mask = 0, values = defaults(), source = null) {
       i = n;
       m = mask;
       v = Object.assign({}, values);
       before = null;
-      custom = false;
+      custom = source?.custom === true;
       changed = false;
       metric("открыл");
-      parent = online.includes(code()) ? m : null;
+      parent =
+        Number.isInteger(source?.parent) &&
+        source.parent >= 0 &&
+        source.parent <= 7
+          ? source.parent
+          : online.includes(code())
+            ? m
+            : null;
       dialog.close();
       render();
       window.scrollTo(0, 0);
@@ -721,7 +761,16 @@ summary{cursor:pointer}
           : m || before
             ? `Было ${fmt(calc(old.i, old.m, old.v), old.i, old.m)}   →   Теперь ${fmt(result)}`
             : "";
-      if (!signed) write("draft", snap());
+      if (!signed) rememberDraft();
+    }
+    function rememberDraft() {
+      const item = snap();
+      if (hasDraft(item)) write("draft", item);
+      else if (changed || before) {
+        try {
+          localStorage.removeItem(storage + "draft");
+        } catch {}
+      }
     }
     function feed() {
       const mine = online.filter((s) => +s[3] === i && s !== code());
@@ -1035,9 +1084,7 @@ summary{cursor:pointer}
       } else if (a.startsWith("tool")) goto(+a.slice(4));
       else if (a.startsWith("saved")) {
         const s = history[+a.slice(5)];
-        goto(s.i, s.m, s.v);
-        if (Number.isInteger(s.parent) && s.parent >= 0 && s.parent <= 7)
-          parent = s.parent;
+        goto(s.i, s.m, s.v, s);
         track("вернулся");
       } else
         switch (a) {
@@ -1077,8 +1124,7 @@ summary{cursor:pointer}
             await resume(true);
             break;
           case "cancelLogin":
-            waiting = false;
-            clearReturn();
+            cancelLogin();
             dialog.close();
             break;
           case "logout":
@@ -1141,7 +1187,7 @@ summary{cursor:pointer}
                     : "Здесь появятся сохранённые расчёты.") +
                   "</p>"
                 : "<p>Гостевая история доступна только на этом устройстве. Откройте расчёт и войдите, чтобы сохранить его в базе.</p>" +
-                  loginButtons()) +
+                  loginButtons(true)) +
                 '<div class="list">' +
                 history
                   .map((s, k) =>
@@ -1242,23 +1288,27 @@ summary{cursor:pointer}
       if (valid(h)) {
         goto(+h[3], +h[5]);
         window.history.replaceState(null, "", location.pathname);
-      } else if (d) goto(d.i, d.m, d.v);
+      } else if (d) goto(d.i, d.m, d.v, d);
       else goto(0);
     }
     init();
     try {
-      const pending = decode(sessionStorage.getItem(pendingKey));
-      if (pending) clearReturn();
-      if (pending && Date.now() - pending.date < 3600000) {
-        if (signed) {
-          goto(pending.i, pending.m, pending.v);
+      const raw = sessionStorage.getItem(pendingKey);
+      if (raw) clearReturn();
+      const draft = transferredDraft(raw, Date.now());
+      if (draft) {
+        goto(draft.i, draft.m, draft.v, draft);
+        if (signed)
           open(
             "Вы вошли",
             "<p>Черновик восстановлен. Сохранить его в личной истории?</p>" +
               btn("confirmSave", "Сохранить в базе") +
               btn("close", "Проверить расчёт"),
           );
-        } else goto(pending.i, pending.m, pending.v);
+      } else if (signed && raw === "mine") {
+        $('nav [data-a="mine"]').click();
+      } else if (signed && /^card:[0-7]$/.test(raw)) {
+        goto(+raw[5]);
       }
     } catch {}
     track("открыл");

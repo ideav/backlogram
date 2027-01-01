@@ -154,3 +154,41 @@ test("Отмена очищает только свой маршрут возв�
     else assert.match(document.cookie, /Max-Age=0/);
   }
 });
+
+const { transfer, transferredDraft } = vm.runInNewContext(
+  [
+    source,
+    block("const safe =", "const signed ="),
+    block("function encode(", "async function recent("),
+    block("function hasDraft(", "function loginButtons("),
+    "({transfer,transferredDraft})",
+  ].join("\n"),
+);
+test("Вход с примером открывает историю или карточку без предложения сохранить", () => {
+  for (let i = 0; i < tools.length; i++) {
+    const item = { i, m: 0, parent: null, date: 1000, v: defaults() };
+    assert.equal(transfer(item, true), "mine");
+    assert.equal(transfer(item, false), "card:" + i);
+    assert.equal(transferredDraft(encode(item), 1001), null);
+    item.v.pay++;
+    assert.ok(transferredDraft(transfer(item, true), 1001));
+    item.v.pay--;
+    assert.equal(transfer(item, true), "mine");
+  }
+});
+test("После входа сохраняются числа, сценарий и результат своего вопроса", () => {
+  const base = { i: 0, m: 0, date: 1000, parent: 0, v: defaults() };
+  for (const item of [
+    { ...base, v: { ...v, pay: 119700 } },
+    { ...base, m: 1 },
+    { ...base, custom: true },
+  ]) {
+    const raw = transfer(item, true);
+    const restored = transferredDraft(raw, 1001);
+    assert.equal(encode(restored), encode(item));
+    assert.equal(restored.custom, !!item.custom);
+    assert.equal(transferredDraft(raw, 3601000), null);
+    assert.equal(transferredDraft(raw, 999), null);
+  }
+  assert.equal(transferredDraft("question:broken", 1001), null);
+});
