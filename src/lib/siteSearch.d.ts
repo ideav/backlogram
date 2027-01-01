@@ -12,7 +12,7 @@ export function prepareSiteSearch(json: SiteSearchJson): SiteIndex
 export type ResourceType = 'blog' | 'knowledge-base' | 'help' | 'solutions' | 'kurs' | 'slovar-terminov' | 'page'
 export function resourceType(url: string): ResourceType
 export function searchSite(data: SiteIndex, query: string, vector?: { model: string; vec: number[] } | null, limit?: number): { article: SiteDocument; score: number; z?: number }[]
-export function siteResults(hits: ReturnType<typeof searchSite>, selected: ResourceType[]): {
+export function siteResults(hits: ReturnType<typeof searchSite>, selected: ResourceType[], pages?: number): {
   counts: Map<ResourceType, number>; visible: ReturnType<typeof searchSite>; total: number
 }
 export function missingVectors(json: SiteSearchJson): SiteDocument[]

@@ -35,7 +35,9 @@ export function SiteSearch({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState('')
   const [hits, setHits] = useState<ReturnType<typeof searchSite>>([])
   const [selected, setSelected] = useState<ResourceType[]>([])
-  const { counts, visible, total } = siteResults(hits, selected)
+  const [pages, setPages] = useState(1)
+  const list = useRef<HTMLUListElement>(null)
+  const { counts, visible, total } = siteResults(hits, selected, pages)
   const [status, setStatus] = useState('')
   const [retry, setRetry] = useState(0)
 
@@ -57,6 +59,7 @@ export function SiteSearch({ onClose }: { onClose: () => void }) {
     const q = query.trim()
     setHits([])
     setSelected([])
+    setPages(1)
     setStatus(q ? 'Ищем…' : '')
     if (!q) return
     const timer = setTimeout(async () => {
@@ -78,6 +81,19 @@ export function SiteSearch({ onClose }: { onClose: () => void }) {
     return () => { active = false; clearTimeout(timer) }
   }, [query, retry])
 
+  function toggleType(type: ResourceType | null) {
+    setPages(1)
+    setSelected((prev) => !type ? [] : prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type])
+  }
+
+  function showMore() {
+    const start = visible.length
+    setPages((n) => n + 1)
+    requestAnimationFrame(() => {
+      list.current?.children[start]?.querySelector('a')?.focus({ preventScroll: true })
+    })
+  }
+
   return createPortal(
     <dialog ref={dialog} onCancel={(e) => { e.preventDefault(); onClose() }} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); onClose() } }} aria-labelledby="site-search-label"
       className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden border-0 bg-white p-0 text-slate-900 dark:bg-slate-950 dark:text-white backdrop:bg-white">
@@ -98,7 +114,7 @@ export function SiteSearch({ onClose }: { onClose: () => void }) {
               <div role="group" aria-label="Тип ресурса" className="mb-3 flex gap-1 overflow-x-auto p-1 -mx-1">
                 {([[null, hits.length], ...counts] as const).map(([type, count]) => (
                   <button key={type ?? 'all'} type="button" aria-pressed={type ? selected.includes(type) : !selected.length}
-                    onClick={() => setSelected((prev) => !type ? [] : prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type])}
+                    onClick={() => toggleType(type)}
                     className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-300 px-1.5 py-1.5 text-[13px] leading-5 hover:border-blue-500 focus-visible:outline-blue-600 dark:border-slate-700 aria-pressed:border-blue-600 aria-pressed:bg-blue-600 aria-pressed:text-white">
                     {type ? <ResourceLabel type={type} compact /> : 'Все'}
                     <span>({count})</span>
@@ -108,7 +124,7 @@ export function SiteSearch({ onClose }: { onClose: () => void }) {
             )}
             <p role="status" className="mb-5 text-sm text-slate-500 dark:text-slate-400">{status || (total > 0 && `Показано ${visible.length} из ${total}`)}</p>
             {status.startsWith('Не удалось') && <button type="button" onClick={() => setRetry((n) => n + 1)} className="mb-6 rounded-lg border px-4 py-2">Повторить</button>}
-            <ul className="space-y-3">
+            <ul ref={list} className="space-y-3">
               {visible.map(({ article }) => <li key={article.url}>
                 <a href={article.url} target="_blank" rel="noopener noreferrer" className="group block rounded-xl border border-slate-200 p-5 hover:border-blue-500 focus-visible:outline-blue-600 dark:border-slate-800 dark:hover:border-blue-500">
                   <span className="mb-2 flex items-center gap-1.5 text-sm text-blue-700 dark:text-blue-300">
@@ -120,6 +136,12 @@ export function SiteSearch({ onClose }: { onClose: () => void }) {
                 </a>
               </li>)}
             </ul>
+            {visible.length < total && (
+              <button type="button" onClick={showMore}
+                className="mt-5 w-full rounded-xl border border-blue-300 px-4 py-3 font-medium text-blue-700 [overflow-anchor:none] hover:bg-blue-50 focus-visible:outline-blue-600 dark:border-blue-800 dark:text-blue-300 dark:hover:bg-blue-950">
+                Показать ещё
+              </button>
+            )}
           </div>
         </div>
       </div>
