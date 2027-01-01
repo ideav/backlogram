@@ -12,10 +12,10 @@ for (const fileName of requiredHtmlFiles) {
     assert.match(source, /https:\/\/mc\.yandex\.ru\/metrika\/tag\.js\?id=108758829/)
     assert.match(source, /ym\(108758829, 'init'/)
     assert.match(source, /ssr:true/)
-    assert.match(source, /webvisor:false/)
+    assert.match(source, fileName === 'index.html' ? /webvisor:record/ : /webvisor:false/)
     assert.match(source, /ecommerce:"dataLayer"/)
     assert.doesNotMatch(source, /mc\.yandex\.ru\/watch/)
-    assert.match(source, /<script defer src="\/analytics-consent\.js">/)
+    assert.match(source, /<script defer src="\/analytics-consent\.js(?:\?v=1330)?">/)
     assert.match(source, /<!-- \/Yandex\.Metrika counter -->/)
   })
 }

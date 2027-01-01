@@ -73,3 +73,37 @@ for (const file of [
     }
   })
 }
+
+test('#1330. Вебвизор требует нового согласия и скрывает добавленные поля', () => {
+  for (let [host, choice, replay, expected] of [
+    ['ideav.ru', 'yes', 'yes', true], ['ideav.ru', 'yes', null, false],
+    ['ideav.ru', 'no', 'yes', null], ['example.org', 'yes', 'yes', false],
+  ]) {
+    const events = {}
+    const masked = new Set()
+    const field = { matches: () => true, classList: { add: (...names) => names.forEach(name => masked.add(name)) } }
+    let added, reloads = 0
+    const ctx = {
+      location: { hostname: host, origin: 'https://' + host, pathname: '/', reload() { reloads++ } },
+      localStorage: { getItem: key => key === 'ideav_analytics_v1' ? choice : replay },
+      addEventListener: (name, fn) => { events[name] = fn },
+      document: { scripts: [], createElement: () => ({}),
+        getElementsByTagName: () => [{ parentNode: { insertBefore() {} } }] },
+      MutationObserver: class { constructor(fn) { added = fn } observe() {} },
+    }
+    ctx.window = ctx
+    const script = [...read('index.html').matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)]
+      .find(m => m[1].includes('ideavInitAnalytics'))[1]
+    runInNewContext(script, ctx)
+    runInNewContext(read('public/analytics-consent.js'), ctx)
+    events.pageshow()
+    assert.equal(ctx.ym?.a[0][2].webvisor ?? null, expected)
+    if (expected) {
+      added([{ addedNodes: [field] }])
+      assert.deepEqual([...masked], ['ym-disable-keys', 'ym-hide-content'])
+      replay = 'no'
+      events.storage({ key: 'ideav_webvisor_v1' })
+      assert.equal(reloads, 1)
+    }
+  }
+})
