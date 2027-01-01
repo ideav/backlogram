@@ -83,7 +83,7 @@ summary{cursor:pointer}
 <section></section>
 <aside><h2>А если по-другому?</h2><div class="list" id="feed"></div></aside>
 <footer><button data-a="next">Следующий вопрос →</button></footer>
-<div id="note" role="status"></div>
+<p style="text-align:center">Для общей статистики учитываем действия в этой вкладке за день. Суммы и тексты вопросов в статистику не попадают.</p><div id="note" role="status"></div>
 <dialog><header><h2></h2><button data-a="close" aria-label="Закрыть">×</button></header><div id="body"></div></dialog>
 </main>`;
     const $ = (q) => root.querySelector(q),
@@ -280,23 +280,465 @@ summary{cursor:pointer}
     const role = "{_global_.role}",
       uid = "{_global_.user_id}";
     const storage = "aesli.1." + uid;
+    const safe = (item) =>
+      item &&
+      Number.isInteger(item.i) &&
+      tools[item.i] &&
+      Number.isInteger(item.m) &&
+      item.m >= 0 &&
+      item.m <= 7 &&
+      Number.isFinite(item.date) &&
+      Object.entries(fields).every(
+        ([key, [, , min, max]]) =>
+          Number.isFinite(item.v?.[key]) &&
+          item.v[key] >= min &&
+          item.v[key] <= max,
+      );
+    const signed = role === "user" || role === "admin";
+    const pendingKey = "aesli.transfer.1";
+    const steps = [
+      "открыл",
+      "изменил",
+      "кнопка",
+      "написал",
+      "вход",
+      "сохранил",
+      "предложил",
+      "опубликовал",
+      "вернулся",
+      "второй инструмент",
+      "поделился",
+      "регистрация",
+    ];
+    const labels = [
+      "Открыли приложение",
+      "Изменили параметр",
+      "Выбрали вариант",
+      "Задали вопрос",
+      "Перешли ко входу",
+      "Сохранили в базе",
+      "Отправили на проверку",
+      "Опубликовали",
+      "Открыли сохранённое",
+      "Сохранили второй инструмент",
+      "Скопировали ссылку",
+      "Подали заявку",
+    ];
+    const offline = "Не удалось связаться с базой. Повторите попытку.";
+    async function api(path, body) {
+      const r = await fetch("/aesli/" + path, {
+        method: body ? "POST" : "GET",
+        body,
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(12000),
+      });
+      const data = await r.json();
+      if (!r.ok || !data || data.error || Array.isArray(data))
+        throw Error("API");
+      return data;
+    }
+    async function identity() {
+      const auth = await api("xsrf?JSON");
+      if (String(auth.id) !== uid || auth.role !== role || !auth._xsrf)
+        throw Error("session");
+      return auth;
+    }
+    async function append(table, values) {
+      const auth = await identity();
+      const result = await api(
+        "_m_new/" + table + "?JSON",
+        new URLSearchParams({ _xsrf: auth._xsrf, up: "1", ...values }),
+      );
+      if (result.warning || result.warnings || !Number(result.id))
+        throw Error("record");
+      return result.id;
+    }
+    // Stored in a SHORT field. The leading timestamp also defines the sort order.
+    function encode(s) {
+      return [
+        s.date,
+        1,
+        s.i,
+        s.m,
+        s.parent ?? -1,
+        ...Object.keys(fields).map((k) => s.v[k]),
+      ].join("|");
+    }
+    function decode(text) {
+      if (typeof text !== "string" || !/^[0-9.|-]+$/.test(text)) return null;
+      const [date, version, i, m, parent, ...parts] = text
+        .split("|")
+        .map(Number);
+      if (
+        version !== 1 ||
+        !Number.isSafeInteger(date) ||
+        date < 1 ||
+        date > 8640000000000000 ||
+        !Number.isInteger(parent) ||
+        parent < -1 ||
+        parent > 7 ||
+        parts.length !== Object.keys(fields).length
+      )
+        return null;
+      const item = {
+        date,
+        i,
+        m,
+        parent: parent < 0 ? null : parent,
+        v: Object.fromEntries(Object.keys(fields).map((k, n) => [k, parts[n]])),
+      };
+      return safe(item) && encode(item) === text ? item : null;
+    }
+    async function recent() {
+      await identity();
+      const data = await api(
+        "object/482/?JSON_KV&F_482=" +
+          encodeURIComponent(uid) +
+          "&ORDER=-484&LIMIT=0,50",
+      );
+      if (String(data.type?.id) !== "482") throw Error("history");
+      return (data.object || [])
+        .filter((o) => String(o.val) === uid)
+        .map((o) => decode(data.reqs?.[o.id]?.["484"]))
+        .filter(Boolean)
+        .sort((a, b) => b.date - a.date);
+    }
+    let saving = false;
+    async function save(local = false) {
+      if (saving) return;
+      const item = snap();
+      if (!signed && !local) {
+        open(
+          "Сохранить расчёт",
+          "<p>После входа расчёт будет доступен на других устройствах. Вы сами подтвердите сохранение.</p>" +
+            loginButtons() +
+            btn("local", "Только в этом браузере"),
+        );
+        return;
+      }
+      saving = true;
+      const submit = $('[data-a="save"]');
+      if (submit) submit.disabled = true;
+      try {
+        if (signed) {
+          const list = await recent();
+          const id = await append(482, { t482: uid, t484: encode(item) });
+          const check = await api("object/482/?JSON_KV&F_I=" + id);
+          if (check.reqs?.[id]?.["484"] !== encode(item)) throw Error("verify");
+          history.splice(0, history.length, ...list);
+          if (history.length && !history.some((s) => s.i === item.i))
+            track("второй инструмент");
+          track("сохранил");
+        } else if (!write("history", [item, ...history].slice(0, 50)))
+          throw Error("storage");
+        history.unshift(item);
+        history.length = Math.min(history.length, 50);
+        open(
+          "Сохранено в «Мои»",
+          "<p>" +
+            (signed
+              ? "Расчёт сохранён в базе. Откройте «Мои» на любом устройстве после входа."
+              : "Расчёт доступен только в этом браузере.") +
+            "</p>" +
+            btn("share", "Поделиться версией"),
+        );
+      } catch {
+        open(
+          "Сохранение не подтверждено",
+          "<p>" +
+            (signed
+              ? "Проверьте «Мои» перед повтором. Если вход изменился, обновите страницу."
+              : "Хранилище браузера недоступно.") +
+            "</p>" +
+            btn("mine", "Мои расчёты"),
+        );
+      } finally {
+        saving = false;
+        if (submit) submit.disabled = false;
+      }
+    }
+    // Registration through the database API. A guest can only submit a request.
+    function validMail(value) {
+      return (
+        typeof value === "string" &&
+        value.length <= 150 &&
+        /^[a-z0-9][a-z0-9.+_-]*@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(value) &&
+        !value.includes("..")
+      );
+    }
+    function signup() {
+      open(
+        "Регистрация",
+        '<form id="signup"><p>После одобрения администратором вы получите письмо с первым паролем. Укажите почту, к которой у вас есть доступ.</p><label>Электронная почта<input type="email" autocomplete="email" maxlength="150" required></label><p>Адрес нужен для создания учётной записи в «А если?» и входа. Администратор видит вашу заявку. Введённые суммы в неё не попадут. Если письмо не пришло, после одобрения нажмите «Сбросить пароль» на странице входа в базу aesli.</p><button class="primary">Отправить заявку</button><p role="status"></p></form>',
+      );
+      $("#signup").onsubmit = async (e) => {
+        e.preventDefault();
+        const form = e.target,
+          button = form.querySelector("button"),
+          note = form.querySelector('[role="status"]');
+        const email = form.querySelector("input").value.trim().toLowerCase();
+        if (!validMail(email)) {
+          note.textContent = "Проверьте адрес электронной почты.";
+          return;
+        }
+        button.disabled = true;
+        try {
+          await append(613, { t613: "join", t615: email });
+          track("регистрация");
+          if (form.isConnected)
+            open(
+              "Заявка принята",
+              "<p>После одобрения проверьте почту. Для входа выберите базу aesli, введите почту и пароль из письма. Пока можно сохранить расчёт в этом браузере.</p>" +
+                btn("local", "Сохранить здесь") +
+                btn("direct", "Войти"),
+            );
+        } catch {
+          button.disabled = false;
+          note.textContent = offline;
+        }
+      };
+    }
+    async function registrations() {
+      if (role !== "admin") return;
+      open(
+        "Заявки на регистрацию",
+        '<div id="requests"><p>Загружаем…</p></div>',
+      );
+      const list = $("#requests");
+      try {
+        await identity();
+        const data = await api("object/613/?JSON_KV&F_613=join&LIMIT=0,500");
+        if (String(data.type?.id) !== "613") throw Error();
+        list.replaceChildren();
+        for (const row of data.object || []) {
+          const mail = data.reqs?.[row.id]?.["615"];
+          if (row.val !== "join" || !validMail(mail) || !/^\d+$/.test(row.id))
+            continue;
+          const box = document.createElement("div");
+          box.innerHTML =
+            "<p style='overflow-wrap:anywhere'></p><button>Создать и выслать пароль</button> <button>Отклонить</button><p role='status'></p>";
+          box.firstChild.textContent = mail;
+          const [grant, deny] = box.querySelectorAll("button");
+          let created = false;
+          const handle = async (accepted) => {
+            if (
+              !confirm(
+                (accepted
+                  ? "Создать учётную запись и отправить первый пароль на "
+                  : created
+                    ? "Закрыть заявку без изменения доступов "
+                    : "Отклонить заявку ") +
+                  mail +
+                  "?",
+              )
+            )
+              return;
+            grant.disabled = deny.disabled = true;
+            const status = box.lastChild;
+            let state = "Результат не подтверждён. Обновите список.";
+            try {
+              const auth = await identity();
+              const current = await api("object/613/?JSON_KV&F_I=" + row.id);
+              if (current.reqs?.[row.id]?.["615"] !== mail) throw Error();
+              if (accepted) {
+                for (const key of ["F_18", "F_41"]) {
+                  const users = await api(
+                    "object/18/?JSON_KV&LIMIT=0,1&" +
+                      key +
+                      "=" +
+                      encodeURIComponent(mail),
+                  );
+                  if (String(users.type?.id) !== "18") throw Error();
+                  if (users.object?.length) {
+                    created = true;
+                    deny.textContent = "Закрыть заявку";
+                    status.textContent =
+                      "Логин или адрес уже используется. Создание отменено.";
+                    deny.disabled = false;
+                    return;
+                  }
+                }
+                state =
+                  "Проверьте создание пользователя в таблице. Повторно письмо не отправлено.";
+                const account = await append(18, {
+                  t18: mail,
+                  t41: mail,
+                  t115: "164",
+                });
+                created = true;
+                deny.textContent = "Закрыть заявку";
+                const check = await api("object/18/?JSON_KV&F_I=" + account);
+                if (
+                  check.object?.[0]?.val !== mail ||
+                  check.reqs?.[account]?.["41"] !== mail ||
+                  check.reqs?.[account]?.ref_115 !== "42:164"
+                )
+                  throw Error();
+                state =
+                  "Аккаунт создан. Отправка не подтверждена. Для получения пароля используйте «Сбросить пароль» в aesli.";
+                const letter = await api(
+                  "auth?JSON",
+                  new URLSearchParams({ reset: "1", login: mail }),
+                );
+                if (letter.message !== "NEW_PWD") throw Error();
+                state = "Пароль создан. Проверьте статус заявки.";
+              }
+              await api(
+                "_m_save/" + row.id + "?JSON",
+                new URLSearchParams({
+                  _xsrf: auth._xsrf,
+                  t613: accepted || created ? "done" : "declined",
+                  t615: "closed",
+                }),
+              );
+              const closed = await api("object/613/?JSON_KV&F_I=" + row.id);
+              if (closed.reqs?.[row.id]?.["615"] !== "closed") throw Error();
+              box.textContent = accepted
+                ? "Аккаунт и пароль созданы. Доставку письма проверяет получатель."
+                : created
+                  ? "Заявка закрыта. Доступы не изменены."
+                  : "Заявка отклонена.";
+            } catch {
+              status.textContent = state;
+              deny.disabled = false;
+            }
+          };
+          grant.onclick = () => handle(true);
+          deny.onclick = () => handle(false);
+          list.append(box);
+        }
+        if (!list.childElementCount) list.textContent = "Новых заявок нет.";
+      } catch {
+        list.textContent = offline;
+      }
+    }
+
+    const cabinetEnabled = false;
+    function loginButtons() {
+      return (
+        (cabinetEnabled
+          ? btn("login", "Войти или зарегистрироваться")
+          : btn("signup", "Зарегистрироваться")) + btn("direct", "Войти")
+      );
+    }
+    async function login(cabinet) {
+      try {
+        sessionStorage.setItem(pendingKey, encode(snap()));
+      } catch {
+        msg("Разрешите хранение черновика в этой вкладке");
+        return;
+      }
+      try {
+        localStorage.removeItem(storage + "draft");
+      } catch {}
+      track("вход");
+      await Promise.race([
+        queue,
+        new Promise((resolve) => setTimeout(resolve, 1500)),
+      ]);
+      if (cabinet)
+        document.cookie =
+          "sso_back=aesli; Max-Age=86400; Path=/; SameSite=Lax; Secure";
+      location.assign(
+        "/start.html?db=" + (cabinet ? "my" : "aesli") + "&uri=%2Faesli%2F",
+      );
+    }
+    // One random marker per tab. No cross-device or account identifier.
+    let visit = "";
+    const sent = new Set();
+    let queue = Promise.resolve();
+    function metric(k) {
+      const n = steps.indexOf(k);
+      if (n < 0) return;
+      try {
+        const day = new Date().toISOString().slice(0, 10);
+        const key = "aesli.visit." + day;
+        visit =
+          sessionStorage.getItem(key) ||
+          crypto.randomUUID().replaceAll("-", "").slice(0, 16);
+        sessionStorage.setItem(key, visit);
+        const event = [day, visit, n, i].join("|");
+        if (sent.has(event)) return;
+        sent.add(event);
+        queue = queue
+          .then(() => append(485, { t485: "event", t487: event }))
+          .catch(() => sent.delete(event));
+      } catch {}
+    }
+    function totals(codes, cutoff, today) {
+      const all = new Set(),
+        byStep = steps.map(() => new Set()),
+        byTool = tools.map(() => new Set());
+      for (const text of codes) {
+        if (typeof text !== "string") continue;
+        const [day, tag, step, index, ...other] = text.split("|");
+        if (
+          other.length ||
+          !/^\d\d\d\d-\d\d-\d\d$/.test(day) ||
+          day < cutoff ||
+          day > today ||
+          tag?.length !== 16 ||
+          !/^[a-f0-9]+$/.test(tag) ||
+          !/^([0-9]|10|11)$/.test(step) ||
+          !/^[0-7]$/.test(index)
+        )
+          continue;
+        all.add(tag);
+        byStep[step].add(tag);
+        byTool[index].add(tag);
+      }
+      return {
+        count: all.size,
+        steps: byStep.map((s) => s.size),
+        tools: byTool.map((s) => s.size),
+      };
+    }
+    async function analytics() {
+      if (role !== "admin") return;
+      open("Общая аналитика", "<p>Загружаем события…</p>");
+      try {
+        await identity();
+        const cutoff = new Date(Date.now() - 29 * 86400000)
+          .toISOString()
+          .slice(0, 10);
+        const today = new Date().toISOString().slice(0, 10);
+        const data = await api("object/485/?JSON_KV&ORDER=-487&LIMIT=0,5001");
+        if (String(data.type?.id) !== "485") throw Error();
+        const rows = data.object || [];
+        const result = totals(
+          rows.slice(0, 5000).map((o) => data.reqs?.[o.id]?.["487"]),
+          cutoff,
+          today,
+        );
+        if ($("dialog h2").textContent !== "Общая аналитика") return;
+        const line = (name, n) =>
+          '<p class="row"><span>' +
+          name +
+          "</span><b>" +
+          n +
+          " · " +
+          (result.count ? Math.round((100 * n) / result.count) : 0) +
+          "%</b></p>";
+        $("#body").innerHTML =
+          "<p>30 дней по UTC · Сеансов за период — " +
+          result.count +
+          ". Один сеанс — одна вкладка за день. Доли от всех сеансов, этапы могут пересекаться.</p>" +
+          (rows.length > 5000
+            ? "<p>Показаны последние 5 000 событий.</p>"
+            : "") +
+          labels.map((label, n) => line(label, result.steps[n])).join("") +
+          "<h2>По инструментам</h2>" +
+          tools.map((t, n) => line(t[0], result.tools[n])).join("") +
+          btn("stats", "Обновить");
+      } catch {
+        $("#body").textContent = offline;
+      }
+    }
+
     function read(k, def) {
       try {
         const value = JSON.parse(localStorage.getItem(storage + k));
-        const safe = (item) =>
-          item &&
-          Number.isInteger(item.i) &&
-          tools[item.i] &&
-          Number.isInteger(item.m) &&
-          item.m >= 0 &&
-          item.m <= 7 &&
-          Number.isFinite(item.date) &&
-          Object.entries(fields).every(
-            ([key, [, , min, max]]) =>
-              Number.isFinite(item.v?.[key]) &&
-              item.v[key] >= min &&
-              item.v[key] <= max,
-          );
         if (k === "draft") return safe(value) ? value : def;
         if (k === "history")
           return Array.isArray(value) ? value.filter(safe).slice(0, 50) : def;
@@ -315,9 +757,10 @@ summary{cursor:pointer}
         return false;
       }
     }
-    const history = read("history", []),
+    const history = signed ? [] : read("history", []),
       events = read("events", {});
     function track(k) {
+      metric(k);
       events[k] = (events[k] || 0) + 1;
       write("events", events);
     }
@@ -359,6 +802,7 @@ summary{cursor:pointer}
       before = null;
       custom = false;
       changed = false;
+      metric("открыл");
       parent = online.includes(code()) ? m : null;
       dialog.close();
       render();
@@ -381,7 +825,7 @@ summary{cursor:pointer}
           : m || before
             ? `Было ${fmt(calc(old.i, old.m, old.v), old.i, old.m)}   →   Теперь ${fmt(result)}`
             : "";
-      write("draft", snap());
+      if (!signed) write("draft", snap());
     }
     function feed() {
       const mine = online.filter((s) => +s[3] === i && s !== code());
@@ -592,7 +1036,7 @@ summary{cursor:pointer}
       const link = "https://ideav.ru/aesli/#" + code();
       open(
         "Поделиться версией",
-        `<p>По ссылке откроется формула с исходными примерами. Ваши суммы и история останутся на устройстве.</p><input readonly aria-label="Ссылка" value="${(link)}">${btn("copy", "Скопировать ссылку")}<p>${role === "guest" ? "Для отправки в ленту войдите с учётной записью базы." : "В ленту попадёт только схема расчёта."}</p>${role === "guest" ? '<a href="/start.html?db=aesli&uri=%2Faesli%2F%23' + code() + '">Войти</a>' : btn("publish", role === "admin" ? "Опубликовать" : "Предложить редакции")}`,
+        `<p>По ссылке откроется формула с исходными примерами. В ссылке нет ваших сумм и истории.</p><input readonly aria-label="Ссылка" value="${(link)}">${btn("copy", "Скопировать ссылку")}<p>${role === "guest" ? "Для отправки в ленту войдите с учётной записью базы." : "В ленту попадёт только схема расчёта."}</p>${role === "guest" ? loginButtons() : btn("publish", role === "admin" ? "Опубликовать" : "Предложить редакции")}`,
       );
     }
     async function publish(el) {
@@ -730,10 +1174,83 @@ summary{cursor:pointer}
           case "moderate":
             moderate();
             break;
+          case "signup":
+            signup();
+            break;
+          case "registrations":
+            await registrations();
+            break;
+          case "stats":
+            await analytics();
+            break;
+          case "login":
+            if (cabinetEnabled) await login(true);
+            break;
+          case "direct":
+            login(false);
+            break;
+          case "logout":
+            if (
+              confirm(
+                "Выйти из приложения и кабинета Интеграма в этом браузере?",
+              )
+            ) {
+              try {
+                const results = await Promise.allSettled(
+                  ["aesli", "my"].map((db) =>
+                    fetch("/" + db + "/exit?next_act=nul", {
+                      signal: AbortSignal.timeout(12000),
+                    }),
+                  ),
+                );
+                if (
+                  results.some((r) => r.status !== "fulfilled" || !r.value.ok)
+                )
+                  throw Error("exit");
+                sessionStorage.removeItem(pendingKey);
+                location.replace("/aesli/");
+              } catch {
+                open(
+                  "Проверьте выход",
+                  "<p>Не удалось подтвердить выход. Обновите страницу перед тем, как покинуть устройство.</p>" +
+                    btn("logout", "Повторить"),
+                );
+              }
+            }
+            break;
           case "mine":
+            if (signed) {
+              open("Мои расчёты", "<p>Загружаем из базы…</p>");
+              try {
+                const records = await recent();
+                if (
+                  !dialog.open ||
+                  $("dialog h2").textContent !== "Мои расчёты"
+                )
+                  return;
+                history.splice(0, history.length, ...records);
+              } catch {
+                $("#body").innerHTML =
+                  "<p>" +
+                  offline +
+                  "</p>" +
+                  btn("mine", "Повторить") +
+                  btn("logout", "Выйти");
+                break;
+              }
+            }
+
             open(
               "Мои расчёты",
-              '<p>Черновик и последние 50 сохранённых расчётов остаются в этом браузере. На общем устройстве очищайте историю.</p><div class="list">' +
+              (signed
+                ? "<p>Последние 50 расчётов из базы. " +
+                  (history.length
+                    ? ""
+                    : "Здесь появятся сохранённые расчёты.") +
+                  "</p>"
+                : "<p>Гостевая история доступна только на этом устройстве. Откройте расчёт и войдите, чтобы сохранить его в базе.</p>" +
+                  loginButtons()) +
+                '<div class="list">' +
                 history
                   .map((s, k) =>
                     btn(
@@ -744,10 +1261,12 @@ summary{cursor:pointer}
                   .join("") +
                 "</div>" +
                 btn("export", "Скачать историю и метрики") +
-                btn("clear", "Очистить") +
+                (signed ? btn("logout", "Выйти") : btn("clear", "Очистить")) +
                 (role === "admin"
                   ? '<p><a href="/aesli/tables">Таблицы</a> ' +
                     btn("moderate", "На проверке") +
+                    btn("stats", "Общая аналитика") +
+                    btn("registrations", "Заявки на регистрацию") +
                     "</p>"
                   : ""),
             );
@@ -756,34 +1275,20 @@ summary{cursor:pointer}
             if (
               confirm("Удалить историю, черновик и счётчики в этом браузере?")
             ) {
+              sessionStorage.removeItem(pendingKey);
               for (const k of ["history", "draft", "events"])
                 localStorage.removeItem(storage + k);
               location.replace(location.pathname);
               location.reload();
             }
             break;
-          case "save": {
-            const s = snap();
-            if (!write("history", [s, ...history].slice(0, 50))) {
-              msg("Хранилище браузера недоступно");
-              break;
-            }
-            if (
-              history.length &&
-              !history.some((item) => item.i === i) &&
-              !events["второй инструмент"]
-            )
-              track("второй инструмент");
-            history.unshift(s);
-            history.length = Math.min(history.length, 50);
-            track("сохранил");
-            open(
-              "Сохранено в «Мои»",
-              "<p>Расчёт доступен в этом браузере. Поделитесь формулой без личных значений.</p>" +
-                btn("share", "Поделиться версией"),
-            );
+          case "local":
+            await save(true);
             break;
-          }
+          case "confirmSave":
+          case "save":
+            await save();
+            break;
           case "export": {
             const a = document.createElement("a");
             a.download = "aesli.json";
@@ -842,7 +1347,7 @@ summary{cursor:pointer}
     );
     function init() {
       const h = location.hash.slice(1),
-        d = read("draft", null);
+        d = signed ? null : read("draft", null);
       if (valid(h)) {
         goto(+h[3], +h[5]);
         window.history.replaceState(null, "", location.pathname);
@@ -850,7 +1355,26 @@ summary{cursor:pointer}
       else goto(0);
     }
     init();
+    try {
+      const pending = decode(sessionStorage.getItem(pendingKey));
+      sessionStorage.removeItem(pendingKey);
+      if (pending && signed) {
+        if (Date.now() - pending.date < 3600000) {
+          goto(pending.i, pending.m, pending.v);
+          open(
+            "Вы вошли",
+            "<p>Черновик восстановлен. Сохранить его в личной истории?</p>" +
+              btn("confirmSave", "Сохранить в базе") +
+              btn("close", "Проверить расчёт"),
+          );
+        }
+      }
+    } catch {}
+    track("открыл");
     loadFeed();
+    window.addEventListener("pageshow", (e) => {
+      if (e.persisted) location.reload();
+    });
     window.addEventListener("hashchange", init);
   })();
 </script>

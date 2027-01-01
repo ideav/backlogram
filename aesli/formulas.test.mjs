@@ -60,3 +60,75 @@ test("Шаблон не содержит случайных подстаново
   );
   assert.deepEqual(slots, ["_global_.role", "_global_.user_id"]);
 });
+
+const block = (a, b) =>
+  script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+const { encode, decode, totals } = vm.runInNewContext(
+  [
+    source,
+    block("const safe =", "const signed ="),
+    block("const steps =", "const labels ="),
+    block("function encode(", "async function recent("),
+    block("function totals(", "async function analytics("),
+    "({encode,decode,totals})",
+  ].join("\n"),
+);
+test("Версия снимка и значения сохраняются без потерь", () => {
+  for (let i = 0; i < 8; i++)
+    for (let m = 0; m < 8; m++) {
+      const s = {
+        i,
+        m,
+        date: 1798782000000,
+        parent: m || null,
+        v: { ...v, hours: 7.5 },
+      };
+      const text = encode(s);
+      assert.ok(text.length < 255);
+      assert.equal(encode(decode(text)), text);
+      assert.equal(decode(text + "|extra"), null);
+      assert.equal(decode(encode({ ...s, i: 10 })), null);
+      assert.equal(decode(encode({ ...s, v: { ...v, pay: 0 } })), null);
+    }
+});
+test("Статистика различает сеансы, отбрасывает повторы и чужой формат", () => {
+  const a = "2027-01-01|1234567890abcdef|",
+    b = "2027-01-02|bbbbbbbbbbbbbbbb|";
+  const r = totals(
+    [
+      a + "0|1",
+      a + "0|1",
+      a + "1|1",
+      a + "5|2",
+      b + "0|3",
+      b + "12|0",
+      b + "0|8",
+      "not an event",
+      "2026-12-01|aaaaaaaaaaaaaaaa|0|0",
+    ],
+    "2027-01-01",
+    "2027-01-31",
+  );
+  assert.equal(r.count, 2);
+  assert.equal(r.steps[0], 2);
+  assert.equal(r.steps[5], 1);
+  assert.equal(r.tools[1], 1);
+  assert.equal(r.tools[3], 1);
+  assert.equal(r.tools[0], 0);
+});
+
+const { validMail } = vm.runInNewContext(
+  block("function validMail(", "function signup(") + ";({validMail})",
+);
+test("В заявках принимаются адреса без разметки и переносов строк", () => {
+  assert.ok(validMail("user+calc@example.invalid"));
+  for (const value of [
+    "<b>",
+    "a@example.invalid\nBcc:email",
+    "a..b@example.invalid",
+    "a@local",
+    "bad address@example.invalid",
+    null,
+  ])
+    assert.equal(validMail(value), false);
+});
