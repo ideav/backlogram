@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { prepareSiteSearch, searchSite, resourceType, siteResults } from '../src/lib/siteSearch.mjs'
 import { collectDocuments, solutionDocuments } from '../scripts/lib/site-search-index.mjs'
@@ -40,4 +41,15 @@ test('#1329: находятся каталог и решения по подро
   assert.equal(searchSite(index, 'каталог решений')[0].article.url, '/solutions/catalog')
   const found = searchSite(index, 'сопоставление').map(({ article }) => article.url)
   for (const slug of ['mdm', 'data-prep', 'sverka']) assert.ok(found.includes('/solutions/' + slug))
+})
+
+test('#1329: короткие подписи только в горизонтальном ряду фильтров', () => {
+  const ui = readFileSync(new URL('../src/components/SiteSearch.tsx', import.meta.url), 'utf8')
+  assert.match(ui, /page: 'Сайт'/)
+  assert.match(ui, /solutions: 'Решения'/)
+  const group = ui.match(/<div role="group"[^>]*>([\s\S]*?)<\/div>/)?.[0] ?? ''
+  assert.match(group, /overflow-x-auto/)
+  assert.doesNotMatch(group, /flex-wrap/)
+  assert.match(group, /<ResourceLabel type=\{type\} compact/)
+  assert.match(ui, /<ResourceLabel type=\{resourceType\(article.url\)\} \/>/)
 })
