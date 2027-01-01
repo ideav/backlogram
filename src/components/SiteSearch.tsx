@@ -35,7 +35,7 @@ export function SiteSearch({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState('')
   const [hits, setHits] = useState<ReturnType<typeof searchSite>>([])
   const [selected, setSelected] = useState<ResourceType[]>([])
-  const { types, visible, total } = siteResults(hits, selected)
+  const { counts, visible, total } = siteResults(hits, selected)
   const [status, setStatus] = useState('')
   const [retry, setRetry] = useState(0)
 
@@ -94,13 +94,14 @@ export function SiteSearch({ onClose }: { onClose: () => void }) {
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
             {!query.trim() && <p className="text-slate-500 dark:text-slate-400">Поиск по страницам сайта, базе знаний, блогу, справке и каталогу решений. Например: «Как перенести данные из Excel?»</p>}
-            {types.length > 1 && (
-              <div role="group" aria-label="Тип ресурса" className="mb-3 flex gap-1.5 overflow-x-auto p-1 -mx-1">
-                {([null, ...types] as const).map((type) => (
+            {counts.size > 1 && (
+              <div role="group" aria-label="Тип ресурса" className="mb-3 flex gap-1 overflow-x-auto p-1 -mx-1">
+                {([[null, hits.length], ...counts] as const).map(([type, count]) => (
                   <button key={type ?? 'all'} type="button" aria-pressed={type ? selected.includes(type) : !selected.length}
                     onClick={() => setSelected((prev) => !type ? [] : prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type])}
-                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-300 px-2.5 py-1.5 text-[13px] leading-5 hover:border-blue-500 focus-visible:outline-blue-600 dark:border-slate-700 aria-pressed:border-blue-600 aria-pressed:bg-blue-600 aria-pressed:text-white">
+                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-300 px-1.5 py-1.5 text-[13px] leading-5 hover:border-blue-500 focus-visible:outline-blue-600 dark:border-slate-700 aria-pressed:border-blue-600 aria-pressed:bg-blue-600 aria-pressed:text-white">
                     {type ? <ResourceLabel type={type} compact /> : 'Все'}
+                    <span>({count})</span>
                   </button>
                 ))}
               </div>
