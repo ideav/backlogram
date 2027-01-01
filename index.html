@@ -36,7 +36,7 @@
   <body>
     <!-- Yandex.Metrika counter -->
     <script type="text/javascript">
-    window.ideavInitAnalytics = function () {
+    window.ideavInitAnalytics = function (record = false) {
         (function(m,e,t,r,i,k,a){
         m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
         m[i].l=1*new Date();
@@ -44,10 +44,10 @@
         k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
         })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=108758829', 'ym');
 
-        ym(108758829, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+        ym(108758829, 'init', {ssr:true, webvisor:record, clickmap:false, ecommerce:"dataLayer", referrer: "", url: location.origin + location.pathname, accurateTrackBounce:true, trackLinks:true});
     }
     </script>
-    <script defer src="/analytics-consent.js"></script>
+    <script defer src="/analytics-consent.js?v=1330"></script>
     <!-- /Yandex.Metrika counter -->
     <div id="root"></div>
     <script src="/download/solutions/ledger.js?v=1" defer></script>
