@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { readPosts } from '../../blog-v2/src/lib/posts-meta.mjs'
 import { HELP_ARTICLES } from '../../src/data/helpCenter.mjs'
+import { CATALOG, CATALOG_URL } from '../../src/data/partners.mjs'
 import { staticNavLinks } from '../../src/data/nav.mjs'
 
 const SITE = 'https://ideav.ru'
@@ -63,6 +64,21 @@ function files(dir, suffix, prefix = '') {
   }).sort()
 }
 
+// #1329: сохраняем только публичный текст карточки и адрес из портала решений.
+export function solutionDocuments(rows) {
+  return rows.flatMap((row) => {
+    if (![1, '1', true].includes(row.Опубликовано)) return []
+    const slug = clean(row.Адрес)
+    const title = clean(row.Решение)
+    const body = [row.Кратко, row.Боль, row['Что умеет'], row['Как переезжаем']]
+      .map(clean).filter(Boolean).join(' ') || title
+    if (!title) return []
+    if (/^[a-z0-9][a-z0-9-]{0,60}$/.test(slug)) return [{ url: '/solutions/' + slug, title, body }]
+    if (!/^[1-9]\d*$/.test(row.id)) return []
+    return [{ url: '/solutions/catalog#/s/' + row.id, title, body }]
+  })
+}
+
 export function collectDocuments(root, dist = join(root, 'dist'), { posts = readPosts(), help = HELP_ARTICLES } = {}) {
   const pages = new Map()
   for (const file of files(dist, '.html')) {
@@ -86,6 +102,10 @@ export function collectDocuments(root, dist = join(root, 'dist'), { posts = read
   const extraFile = join(root, 'src/data/siteSearchExtra.json')
   if (existsSync(extraFile)) for (const doc of JSON.parse(readFileSync(extraFile, 'utf8'))) {
     if (!pages.has(doc.url)) pages.set(doc.url, doc)
+  }
+  const catalog = new URL(CATALOG_URL).pathname
+  if ([...pages.keys()].some((url) => url.startsWith('/solutions/'))) {
+    pages.set(catalog, { url: catalog, title: 'Каталог решений', body: CATALOG.p })
   }
   const docs = []
   const links = staticNavLinks()

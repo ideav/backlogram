@@ -1,7 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Search, X, ArrowUpRight } from 'lucide-react'
-import { SITE_SEARCH_URL, prepareSiteSearch, searchSite, fetchSiteQueryVector } from '../lib/siteSearch.mjs'
+import { Search, X, ArrowUpRight, Newspaper, BookOpen, CircleHelp, LayoutGrid, GraduationCap, BookA, FileText } from 'lucide-react'
+import { resourceType, siteResults, type ResourceType, SITE_SEARCH_URL, prepareSiteSearch, searchSite, fetchSiteQueryVector } from '../lib/siteSearch.mjs'
+
+const resources = {
+  blog: [Newspaper, 'Блог'],
+  'knowledge-base': [BookOpen, 'База знаний'],
+  help: [CircleHelp, 'Справка'],
+  solutions: [LayoutGrid, 'Каталог решений'],
+  kurs: [GraduationCap, 'Курсы'],
+  'slovar-terminov': [BookA, 'Словарь'],
+  page: [FileText, 'Страницы сайта'],
+} as const
+
+function ResourceLabel({ type }: { type: ResourceType }) {
+  const [Icon, label] = resources[type]
+  return <><Icon size={16} aria-hidden="true" />{label}</>
+}
 
 let cached: Promise<ReturnType<typeof prepareSiteSearch>> | null = null
 function loadIndex() {
@@ -17,6 +32,8 @@ export function SiteSearch({ onClose }: { onClose: () => void }) {
   const input = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
   const [hits, setHits] = useState<ReturnType<typeof searchSite>>([])
+  const [selected, setSelected] = useState<ResourceType[]>([])
+  const { types, visible, total } = siteResults(hits, selected)
   const [status, setStatus] = useState('')
   const [retry, setRetry] = useState(0)
 
@@ -37,20 +54,21 @@ export function SiteSearch({ onClose }: { onClose: () => void }) {
     let active = true
     const q = query.trim()
     setHits([])
+    setSelected([])
     setStatus(q ? 'Ищем…' : '')
     if (!q) return
     const timer = setTimeout(async () => {
       try {
         const data = await loadIndex()
         if (!active) return
-        const lexical = searchSite(data, q)
+        const lexical = searchSite(data, q, null, Infinity)
         setHits(lexical)
         setStatus('Уточняем результаты по смыслу…')
         const vec = await fetchSiteQueryVector(q)
         if (!active) return
-        const results = vec ? searchSite(data, q, vec) : lexical
+        const results = vec ? searchSite(data, q, vec, Infinity) : lexical
         setHits(results)
-        setStatus(results.length ? `Найдено: ${results.length}` : 'Ничего не найдено. Попробуйте описать задачу другими словами.')
+        setStatus(results.length ? '' : 'Ничего не найдено. Попробуйте описать задачу другими словами.')
       } catch {
         if (active) setStatus('Не удалось загрузить поиск. Проверьте соединение и повторите попытку.')
       }
@@ -73,12 +91,26 @@ export function SiteSearch({ onClose }: { onClose: () => void }) {
         </form>
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
-            {!query.trim() && <p className="text-slate-500 dark:text-slate-400">Поиск по страницам сайта, базе знаний, блогу и справке. Например: «Как перенести данные из Excel?»</p>}
-            <p role="status" className="mb-5 text-sm text-slate-500 dark:text-slate-400">{status}</p>
+            {!query.trim() && <p className="text-slate-500 dark:text-slate-400">Поиск по страницам сайта, базе знаний, блогу, справке и каталогу решений. Например: «Как перенести данные из Excel?»</p>}
+            {types.length > 1 && (
+              <div role="group" aria-label="Тип ресурса" className="mb-4 flex flex-wrap gap-2">
+                {([null, ...types] as const).map((type) => (
+                  <button key={type ?? 'all'} type="button" aria-pressed={type ? selected.includes(type) : !selected.length}
+                    onClick={() => setSelected((prev) => !type ? [] : prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type])}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 px-3 py-2 text-sm hover:border-blue-500 focus-visible:outline-blue-600 dark:border-slate-700 aria-pressed:border-blue-600 aria-pressed:bg-blue-600 aria-pressed:text-white">
+                    {type ? <ResourceLabel type={type} /> : 'Все'}
+                  </button>
+                ))}
+              </div>
+            )}
+            <p role="status" className="mb-5 text-sm text-slate-500 dark:text-slate-400">{status || (total > 0 && `Показано ${visible.length} из ${total}`)}</p>
             {status.startsWith('Не удалось') && <button type="button" onClick={() => setRetry((n) => n + 1)} className="mb-6 rounded-lg border px-4 py-2">Повторить</button>}
             <ul className="space-y-3">
-              {hits.map(({ article }) => <li key={article.url}>
+              {visible.map(({ article }) => <li key={article.url}>
                 <a href={article.url} target="_blank" rel="noopener noreferrer" className="group block rounded-xl border border-slate-200 p-5 hover:border-blue-500 focus-visible:outline-blue-600 dark:border-slate-800 dark:hover:border-blue-500">
+                  <span className="mb-2 flex items-center gap-1.5 text-sm text-blue-700 dark:text-blue-300">
+                    <ResourceLabel type={resourceType(article.url)} />
+                  </span>
                   <h2 className="flex items-start justify-between gap-3 text-lg font-semibold group-hover:text-blue-600 dark:group-hover:text-blue-400">{article.title}<ArrowUpRight size={18} className="mt-1 shrink-0" aria-hidden="true" /></h2>
                   <p className="mt-2 break-words text-sm leading-relaxed text-slate-600 dark:text-slate-300">{article.summary.slice(0, 320)}{article.summary.length > 320 ? '…' : ''}</p>
                   <span className="sr-only">Откроется в новой вкладке</span>
