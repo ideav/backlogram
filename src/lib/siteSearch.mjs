@@ -37,9 +37,35 @@ export function prepareSiteSearch(json) {
   for (const [id, v] of vectors.vectors) if (v.length !== json.dims || !v.every(Number.isFinite)) vectors.vectors.delete(id)
   return { index: buildIndex(articles), ...vectors, dims: json.dims }
 }
+export function resourceType(url) {
+  const section = url.split(/[/?#]/, 2)[1]?.replace(/\.html$/, '')
+  switch (section) {
+    case 'blog':
+    case 'knowledge-base':
+    case 'help':
+    case 'solutions':
+    case 'kurs':
+    case 'slovar-terminov':
+      return section
+    default:
+      return 'page'
+  }
+}
+
+// Типы и фильтры учитывают все совпадения до ограничения размера выдачи.
+export function siteResults(hits, selected) {
+  const types = new Set()
+  const filtered = hits.filter(({ article }) => {
+    const type = resourceType(article.url)
+    types.add(type)
+    return !selected.length || selected.includes(type)
+  })
+  return { types: [...types], visible: filtered.slice(0, 20), total: filtered.length }
+}
+
 export function searchSite(data, query, vector = null, limit = 20) {
   if (!query.trim()) return []
-  const valid = vector?.model === data.model && Array.isArray(vector.vec) && vector.vec.length === data.dims && vector.vec.every(Number.isFinite) && vector.vec.some((x) => x !== 0)
+  const valid = vector && vector.model === data.model && Array.isArray(vector.vec) && vector.vec.length === data.dims && vector.vec.every(Number.isFinite) && vector.vec.some((x) => x !== 0)
   const hits = hybridSearch(data.index, query, valid ? vector.vec : null, data.vectors, data.index.N)
   const top = hits[0]?.score ?? 0
   const phrase = normalize(query).trim()
