@@ -43,9 +43,6 @@ export const headerNavLinks = [
   // #578: пункт ведёт на каталог услуг с ценами, а не на якорь главной —
   // Яндексу нужна отдельная страница услуг, чтобы считать сайт «сайтом услуг».
   { name: 'Услуги и цены', href: '/uslugi.html' },
-  // `wideOnly`: на 1024–1279 px шапке не хватает места после трёх разделов
-  // #823 — эти пункты видны с 1280 px, а уже́ — в подвале и в бургер-меню.
-  { name: 'Больше CRM', href: '/sravnenie-s-bitrix-amocrm.html', wideOnly: true },
   { name: 'Блог', href: 'https://ideav.ru/blog/', external: true },
 ]
 
