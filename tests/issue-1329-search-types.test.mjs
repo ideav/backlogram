@@ -55,3 +55,20 @@ test('#1329: короткие подписи только в горизонта�
   assert.match(group, /<ResourceLabel type=\{type\} compact/)
   assert.match(ui, /<ResourceLabel type=\{resourceType\(article.url\)\} \/>/)
 })
+
+test('#1329: показываем по 20 адресов без повторов, в том числе после выбора разделов', () => {
+  const hits = Array.from({ length: 61 }, (_, i) => ({
+    article: { url: i % 3 === 0 ? '/help/' + i : '/blog/posts/' + i },
+  }))
+  const initial = siteResults(hits, [])
+  assert.equal(initial.visible.length, 20)
+  for (const [selected, total] of [[[], 61], [['blog'], 40], [['help'], 21]]) {
+    const expected = hits.filter(({ article }) => !selected.length || selected.includes(resourceType(article.url)))
+    for (const pages of [1, 2, 3, 4]) {
+      const result = siteResults(hits, selected, pages)
+      assert.equal(result.total, total)
+      assert.deepEqual(result.visible, expected.slice(0, 20 * pages))
+      assert.deepEqual(result.counts, initial.counts)
+    }
+  }
+})

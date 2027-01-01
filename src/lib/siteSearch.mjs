@@ -53,14 +53,14 @@ export function resourceType(url) {
 }
 
 // Типы и фильтры учитывают все совпадения до ограничения размера выдачи.
-export function siteResults(hits, selected) {
+export function siteResults(hits, selected, pages = 1) {
   const counts = new Map()
   const filtered = hits.filter(({ article }) => {
     const type = resourceType(article.url)
     counts.set(type, (counts.get(type) ?? 0) + 1)
     return !selected.length || selected.includes(type)
   })
-  return { counts, visible: filtered.slice(0, 20), total: filtered.length }
+  return { counts, visible: filtered.slice(0, 20 * pages), total: filtered.length }
 }
 
 export function searchSite(data, query, vector = null, limit = 20) {
