@@ -13,9 +13,11 @@ const resources = {
   page: [FileText, 'Страницы сайта'],
 } as const
 
-function ResourceLabel({ type }: { type: ResourceType }) {
+const shortLabels: Partial<Record<ResourceType, string>> = { page: 'Сайт', solutions: 'Решения' }
+
+function ResourceLabel({ type, compact = false }: { type: ResourceType; compact?: boolean }) {
   const [Icon, label] = resources[type]
-  return <><Icon size={16} aria-hidden="true" />{label}</>
+  return <><Icon size={compact ? 14 : 16} aria-hidden="true" />{compact ? shortLabels[type] ?? label : label}</>
 }
 
 let cached: Promise<ReturnType<typeof prepareSiteSearch>> | null = null
@@ -93,12 +95,12 @@ export function SiteSearch({ onClose }: { onClose: () => void }) {
           <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
             {!query.trim() && <p className="text-slate-500 dark:text-slate-400">Поиск по страницам сайта, базе знаний, блогу, справке и каталогу решений. Например: «Как перенести данные из Excel?»</p>}
             {types.length > 1 && (
-              <div role="group" aria-label="Тип ресурса" className="mb-4 flex flex-wrap gap-2">
+              <div role="group" aria-label="Тип ресурса" className="mb-3 flex gap-1.5 overflow-x-auto p-1 -mx-1">
                 {([null, ...types] as const).map((type) => (
                   <button key={type ?? 'all'} type="button" aria-pressed={type ? selected.includes(type) : !selected.length}
                     onClick={() => setSelected((prev) => !type ? [] : prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type])}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 px-3 py-2 text-sm hover:border-blue-500 focus-visible:outline-blue-600 dark:border-slate-700 aria-pressed:border-blue-600 aria-pressed:bg-blue-600 aria-pressed:text-white">
-                    {type ? <ResourceLabel type={type} /> : 'Все'}
+                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-300 px-2.5 py-1.5 text-[13px] leading-5 hover:border-blue-500 focus-visible:outline-blue-600 dark:border-slate-700 aria-pressed:border-blue-600 aria-pressed:bg-blue-600 aria-pressed:text-white">
+                    {type ? <ResourceLabel type={type} compact /> : 'Все'}
                   </button>
                 ))}
               </div>
