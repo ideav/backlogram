@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { htmlDocument, chunks, collectDocuments } from '../scripts/lib/site-search-index.mjs'
 import { prepareSiteSearch, searchSite, missingVectors, siteVectorHash, siteVectorText, mergeVectorCaches, SITE_SEARCH_MODEL, SITE_SEARCH_DIMS, SITE_EMBED_ENDPOINT, fetchSiteQueryVector } from '../src/lib/siteSearch.mjs'
 import { packVector, embedText, textHash } from '../src/lib/helpVectors.mjs'
-import { headerNavLinks } from '../src/data/nav.mjs'
+import { headerMoreLinks, headerNavLinks } from '../src/data/nav.mjs'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -59,8 +59,9 @@ test('совместимый вектор находит перефразиро�
   json.model = 'other'
   assert.equal(missingVectors(json).length, docs.length)
 })
-test('поиск после «Ещё», «Больше CRM» сохранён, «База знаний» убрана из шапки', () => {
-  assert.ok(headerNavLinks.some((a) => a.name === 'Больше CRM'))
+test('поиск после «Ещё», в шапке нет «Больше CRM» (#1325) и «Базы знаний»', () => {
+  const links = [...headerNavLinks, ...headerMoreLinks]
+  assert.ok(!links.some((a) => a.name === 'Больше CRM' || a.href === '/sravnenie-s-bitrix-amocrm.html'))
   assert.ok(!headerNavLinks.some((a) => a.href === '/knowledge-base.html'))
   const header = readFileSync(new URL('../src/components/Header.tsx', import.meta.url), 'utf8')
   assert.ok(header.indexOf('aria-label="Поиск по сайту"') > header.indexOf('Ещё\n'))
