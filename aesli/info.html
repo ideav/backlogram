@@ -35,7 +35,7 @@ nav,.row,header,label,footer{display:flex;justify-content:space-between;align-it
 nav{margin-bottom:30px}
 strong{font-size:25px;letter-spacing:-1px}
 i{display:inline-grid;place-items:center;background:var(--accent);border-radius:50% 50% 50% 6px;width:39px;height:39px;font-style:normal;transform:rotate(-9deg);margin-right:7px}
-button,a{font:inherit;font-size:15px;font-weight:600;background:#eaece4;color:var(--ink);border:0;border-radius:16px;padding:12px 17px;cursor:pointer;text-decoration:none}
+button,a{display:inline-block;font:inherit;font-size:15px;font-weight:600;background:#eaece4;color:var(--ink);border:0;border-radius:16px;padding:12px 17px;cursor:pointer;text-decoration:none}
 button:hover,a:hover{filter:brightness(.94)}
 button:active{transform:translateY(1px)}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #a586e8;outline-offset:2px}
@@ -322,7 +322,7 @@ summary{cursor:pointer}
       "Открыли сохранённое",
       "Сохранили второй инструмент",
       "Скопировали ссылку",
-      "Подали заявку",
+      "Подали заявку до перехода на единый вход",
     ];
     const offline = "Не удалось связаться с базой. Повторите попытку.";
     async function api(path, body) {
@@ -411,7 +411,7 @@ summary{cursor:pointer}
       if (!signed && !local) {
         open(
           "Сохранить расчёт",
-          "<p>После входа расчёт будет доступен на других устройствах. Вы сами подтвердите сохранение.</p>" +
+          "<p>Войдите через кабинет Интеграма. При первом входе профиль создастся автоматически. Сохранение расчёта вы подтвердите отдельно.</p>" +
             loginButtons() +
             btn("local", "Только в этом браузере"),
         );
@@ -458,192 +458,88 @@ summary{cursor:pointer}
         if (submit) submit.disabled = false;
       }
     }
-    // Registration through the database API. A guest can only submit a request.
-    function validMail(value) {
-      return (
-        typeof value === "string" &&
-        value.length <= 150 &&
-        /^[a-z0-9][a-z0-9.+_-]*@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(value) &&
-        !value.includes("..")
-      );
-    }
-    function signup() {
-      open(
-        "Регистрация",
-        '<form id="signup"><p>После одобрения администратором вы получите письмо с первым паролем. Укажите почту, к которой у вас есть доступ.</p><label>Электронная почта<input type="email" autocomplete="email" maxlength="150" required></label><p>Адрес нужен для создания учётной записи в «А если?» и входа. Администратор видит вашу заявку. Введённые суммы в неё не попадут. Если письмо не пришло, после одобрения нажмите «Сбросить пароль» на странице входа в базу aesli.</p><button class="primary">Отправить заявку</button><p role="status"></p></form>',
-      );
-      $("#signup").onsubmit = async (e) => {
-        e.preventDefault();
-        const form = e.target,
-          button = form.querySelector("button"),
-          note = form.querySelector('[role="status"]');
-        const email = form.querySelector("input").value.trim().toLowerCase();
-        if (!validMail(email)) {
-          note.textContent = "Проверьте адрес электронной почты.";
-          return;
-        }
-        button.disabled = true;
-        try {
-          await append(613, { t613: "join", t615: email });
-          track("регистрация");
-          if (form.isConnected)
-            open(
-              "Заявка принята",
-              "<p>После одобрения проверьте почту. Для входа выберите базу aesli, введите почту и пароль из письма. Пока можно сохранить расчёт в этом браузере.</p>" +
-                btn("local", "Сохранить здесь") +
-                btn("direct", "Войти"),
-            );
-        } catch {
-          button.disabled = false;
-          note.textContent = offline;
-        }
-      };
-    }
-    async function registrations() {
-      if (role !== "admin") return;
-      open(
-        "Заявки на регистрацию",
-        '<div id="requests"><p>Загружаем…</p></div>',
-      );
-      const list = $("#requests");
-      try {
-        await identity();
-        const data = await api("object/613/?JSON_KV&F_613=join&LIMIT=0,500");
-        if (String(data.type?.id) !== "613") throw Error();
-        list.replaceChildren();
-        for (const row of data.object || []) {
-          const mail = data.reqs?.[row.id]?.["615"];
-          if (row.val !== "join" || !validMail(mail) || !/^\d+$/.test(row.id))
-            continue;
-          const box = document.createElement("div");
-          box.innerHTML =
-            "<p style='overflow-wrap:anywhere'></p><button>Создать и выслать пароль</button> <button>Отклонить</button><p role='status'></p>";
-          box.firstChild.textContent = mail;
-          const [grant, deny] = box.querySelectorAll("button");
-          let created = false;
-          const handle = async (accepted) => {
-            if (
-              !confirm(
-                (accepted
-                  ? "Создать учётную запись и отправить первый пароль на "
-                  : created
-                    ? "Закрыть заявку без изменения доступов "
-                    : "Отклонить заявку ") +
-                  mail +
-                  "?",
-              )
-            )
-              return;
-            grant.disabled = deny.disabled = true;
-            const status = box.lastChild;
-            let state = "Результат не подтверждён. Обновите список.";
-            try {
-              const auth = await identity();
-              const current = await api("object/613/?JSON_KV&F_I=" + row.id);
-              if (current.reqs?.[row.id]?.["615"] !== mail) throw Error();
-              if (accepted) {
-                for (const key of ["F_18", "F_41"]) {
-                  const users = await api(
-                    "object/18/?JSON_KV&LIMIT=0,1&" +
-                      key +
-                      "=" +
-                      encodeURIComponent(mail),
-                  );
-                  if (String(users.type?.id) !== "18") throw Error();
-                  if (users.object?.length) {
-                    created = true;
-                    deny.textContent = "Закрыть заявку";
-                    status.textContent =
-                      "Логин или адрес уже используется. Создание отменено.";
-                    deny.disabled = false;
-                    return;
-                  }
-                }
-                state =
-                  "Проверьте создание пользователя в таблице. Повторно письмо не отправлено.";
-                const account = await append(18, {
-                  t18: mail,
-                  t41: mail,
-                  t115: "164",
-                });
-                created = true;
-                deny.textContent = "Закрыть заявку";
-                const check = await api("object/18/?JSON_KV&F_I=" + account);
-                if (
-                  check.object?.[0]?.val !== mail ||
-                  check.reqs?.[account]?.["41"] !== mail ||
-                  check.reqs?.[account]?.ref_115 !== "42:164"
-                )
-                  throw Error();
-                state =
-                  "Аккаунт создан. Отправка не подтверждена. Для получения пароля используйте «Сбросить пароль» в aesli.";
-                const letter = await api(
-                  "auth?JSON",
-                  new URLSearchParams({ reset: "1", login: mail }),
-                );
-                if (letter.message !== "NEW_PWD") throw Error();
-                state = "Пароль создан. Проверьте статус заявки.";
-              }
-              await api(
-                "_m_save/" + row.id + "?JSON",
-                new URLSearchParams({
-                  _xsrf: auth._xsrf,
-                  t613: accepted || created ? "done" : "declined",
-                  t615: "closed",
-                }),
-              );
-              const closed = await api("object/613/?JSON_KV&F_I=" + row.id);
-              if (closed.reqs?.[row.id]?.["615"] !== "closed") throw Error();
-              box.textContent = accepted
-                ? "Аккаунт и пароль созданы. Доставку письма проверяет получатель."
-                : created
-                  ? "Заявка закрыта. Доступы не изменены."
-                  : "Заявка отклонена.";
-            } catch {
-              status.textContent = state;
-              deny.disabled = false;
-            }
-          };
-          grant.onclick = () => handle(true);
-          deny.onclick = () => handle(false);
-          list.append(box);
-        }
-        if (!list.childElementCount) list.textContent = "Новых заявок нет.";
-      } catch {
-        list.textContent = offline;
-      }
-    }
-
-    const cabinetEnabled = false;
+    // The cabinet reads both r and uri. Keep amounts only in this tab.
+    const cabinetUrl = "/start.html?db=my&r=InvalidToken&uri=%2Faesli%2F";
     function loginButtons() {
       return (
-        (cabinetEnabled
-          ? btn("login", "Войти или зарегистрироваться")
-          : btn("signup", "Зарегистрироваться")) + btn("direct", "Войти")
+        '<a data-cabinet href="' +
+        cabinetUrl +
+        '" target="_blank" rel="noopener">Войти или зарегистрироваться</a>'
       );
     }
-    async function login(cabinet) {
+    function clearReturn() {
+      try {
+        sessionStorage.removeItem(pendingKey);
+      } catch {}
+      if (
+        document.cookie.split(";").some((c) => c.trim() === "sso_back=aesli")
+      ) {
+        document.cookie = "sso_back=; Max-Age=0; Path=/; SameSite=Lax; Secure";
+      }
+    }
+    let waiting = false;
+    root.addEventListener("click", (event) => {
+      if (!event.target.closest("[data-cabinet]")) return;
       try {
         sessionStorage.setItem(pendingKey, encode(snap()));
+        document.cookie =
+          "sso_back=aesli; Max-Age=86400; Path=/; SameSite=Lax; Secure";
+        if (
+          !document.cookie.split(";").some((c) => c.trim() === "sso_back=aesli")
+        )
+          throw Error();
       } catch {
-        msg("Разрешите хранение черновика в этой вкладке");
+        event.preventDefault();
+        clearReturn();
+        open(
+          "Вход недоступен",
+          "<p>Разрешите cookie и хранение черновика в этой вкладке.</p>",
+        );
         return;
       }
       try {
         localStorage.removeItem(storage + "draft");
       } catch {}
       track("вход");
-      await Promise.race([
-        queue,
-        new Promise((resolve) => setTimeout(resolve, 1500)),
-      ]);
-      if (cabinet)
-        document.cookie =
-          "sso_back=aesli; Max-Age=86400; Path=/; SameSite=Lax; Secure";
-      location.assign(
-        "/start.html?db=" + (cabinet ? "my" : "aesli") + "&uri=%2Faesli%2F",
-      );
+      waiting = true;
+      setTimeout(() => {
+        if (!waiting) return;
+        open(
+          "Вход через Интеграм",
+          "<p>В новой вкладке войдите в кабинет или выберите «Регистрация». Для нового аккаунта подтвердите почту в этом браузере. Доступ к приложению откроется автоматически.</p><p>Чтобы сохранить текущий расчёт, вернитесь в эту вкладку.</p>" +
+            btn("resume", "Я вошёл, продолжить") +
+            btn("cancelLogin", "Отменить"),
+        );
+      }, 0);
+    });
+    async function resume(manual) {
+      if (!waiting || document.hidden) return;
+      try {
+        const current = await api("xsrf?JSON");
+        if (!waiting) return;
+        if (
+          current.role === "user" ||
+          current.role === "admin" ||
+          (manual &&
+            document.cookie.split(";").some((c) => c.trim() === "idbs_my=1"))
+        ) {
+          waiting = false;
+          location.reload();
+        } else if (manual)
+          $("#body p").textContent =
+            "Вход ещё не завершён. Войдите в кабинет и вернитесь сюда.";
+      } catch {
+        if (manual && waiting) $("#body p").textContent = offline;
+      }
     }
+    document.addEventListener("visibilitychange", () => resume(false));
+    window.addEventListener("focus", () => resume(false));
+    dialog.addEventListener("close", () => {
+      if (waiting) {
+        waiting = false;
+        clearReturn();
+      }
+    });
     // One random marker per tab. No cross-device or account identifier.
     let visit = "";
     const sent = new Set();
@@ -1174,20 +1070,16 @@ summary{cursor:pointer}
           case "moderate":
             moderate();
             break;
-          case "signup":
-            signup();
-            break;
-          case "registrations":
-            await registrations();
-            break;
           case "stats":
             await analytics();
             break;
-          case "login":
-            if (cabinetEnabled) await login(true);
+          case "resume":
+            await resume(true);
             break;
-          case "direct":
-            login(false);
+          case "cancelLogin":
+            waiting = false;
+            clearReturn();
+            dialog.close();
             break;
           case "logout":
             if (
@@ -1207,7 +1099,7 @@ summary{cursor:pointer}
                   results.some((r) => r.status !== "fulfilled" || !r.value.ok)
                 )
                   throw Error("exit");
-                sessionStorage.removeItem(pendingKey);
+                clearReturn();
                 location.replace("/aesli/");
               } catch {
                 open(
@@ -1266,7 +1158,6 @@ summary{cursor:pointer}
                   ? '<p><a href="/aesli/tables">Таблицы</a> ' +
                     btn("moderate", "На проверке") +
                     btn("stats", "Общая аналитика") +
-                    btn("registrations", "Заявки на регистрацию") +
                     "</p>"
                   : ""),
             );
@@ -1275,7 +1166,7 @@ summary{cursor:pointer}
             if (
               confirm("Удалить историю, черновик и счётчики в этом браузере?")
             ) {
-              sessionStorage.removeItem(pendingKey);
+              clearReturn();
               for (const k of ["history", "draft", "events"])
                 localStorage.removeItem(storage + k);
               location.replace(location.pathname);
@@ -1357,9 +1248,9 @@ summary{cursor:pointer}
     init();
     try {
       const pending = decode(sessionStorage.getItem(pendingKey));
-      sessionStorage.removeItem(pendingKey);
-      if (pending && signed) {
-        if (Date.now() - pending.date < 3600000) {
+      if (pending) clearReturn();
+      if (pending && Date.now() - pending.date < 3600000) {
+        if (signed) {
           goto(pending.i, pending.m, pending.v);
           open(
             "Вы вошли",
@@ -1367,7 +1258,7 @@ summary{cursor:pointer}
               btn("confirmSave", "Сохранить в базе") +
               btn("close", "Проверить расчёт"),
           );
-        }
+        } else goto(pending.i, pending.m, pending.v);
       }
     } catch {}
     track("открыл");

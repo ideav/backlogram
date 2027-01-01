@@ -117,18 +117,40 @@ test("Статистика различает сеансы, отбрасывае
   assert.equal(r.tools[0], 0);
 });
 
-const { validMail } = vm.runInNewContext(
-  block("function validMail(", "function signup(") + ";({validMail})",
-);
-test("В заявках принимаются адреса без разметки и переносов строк", () => {
-  assert.ok(validMail("user+calc@example.invalid"));
-  for (const value of [
-    "<b>",
-    "a@example.invalid\nBcc:email",
-    "a..b@example.invalid",
-    "a@local",
-    "bad address@example.invalid",
-    null,
-  ])
-    assert.equal(validMail(value), false);
+test("Единый вход возвращает в приложение без передачи данных расчёта", () => {
+  const url = new URL(
+    script.match(/const cabinetUrl\s*=\s*"([^"]+)"/)[1],
+    "https://ideav.ru",
+  );
+  assert.equal(url.pathname, "/start.html");
+  assert.deepEqual(Object.fromEntries(url.searchParams), {
+    db: "my",
+    r: "InvalidToken",
+    uri: "/aesli/",
+  });
+  assert.match(
+    script,
+    /sso_back=aesli; Max-Age=86400; Path=\/; SameSite=Lax; Secure/,
+  );
+  assert.doesNotMatch(
+    script,
+    /object\/613|append\(613|append\(18,|auth\?JSON|case "signup"/,
+  );
+});
+test("Отмена очищает только свой маршрут возврата", () => {
+  for (const target of ["courses", "aesli"]) {
+    const document = { cookie: "sso_back=" + target };
+    const removed = [];
+    vm.runInNewContext(
+      block("function clearReturn()", "let waiting") + ";clearReturn()",
+      {
+        document,
+        pendingKey: "draft",
+        sessionStorage: { removeItem: (k) => removed.push(k) },
+      },
+    );
+    assert.deepEqual(removed, ["draft"]);
+    if (target === "courses") assert.equal(document.cookie, "sso_back=courses");
+    else assert.match(document.cookie, /Max-Age=0/);
+  }
 });
