@@ -116,6 +116,9 @@ test('prerender-terms пишет crawlable dist/terms.html с текстом с�
   assert.equal((out.match(/<li id="p\d+">/g) ?? []).length, 16)
   assert.match(out, /<a href="https:\/\/ideav\.ru\/terms\.html">ideav\.ru\/terms\.html<\/a>/)
   assert.match(out, /<a href="mailto:welcome@ideav\.ru">welcome@ideav\.ru<\/a>/)
+  assert.equal(out.match(/<li id="p16">(.+?)<[/]li>/)?.[1],
+    'Исходный код Сервиса открыт. Для корпоративных пользователей по запросу заключается дополнительное соглашение о непрерывности работы (<a href="mailto:welcome@ideav.ru">welcome@ideav.ru</a>).')
+  assert.doesNotMatch(out, /continuity\.html/)
   assert.match(out, /Политика обработки персональных данных/)
 })
 
@@ -144,10 +147,11 @@ test('React-страница и снапшот берут текст из общ
   assert.match(script, /from '\.\.\/src\/data\/terms\.mjs'/)
 })
 
-test('пункт 16: своя установка ограничена оплаченными базами', () => {
-  assert.match(termsData, /n: 16,/)
-  assert.match(termsData, /только те базы данных и в том количестве, которые были оплачены Пользователем на момент прекращения работы Сервиса/)
-  assert.match(termsData, /создавать новые базы данных и тиражировать экземпляр на другие серверы запрещается/)
-  assert.match(termsData, /виртуальная база данных Сервиса, хранимая в одноимённой физической таблице/)
-  assert.match(termsData, /https:\/\/ideav\.ru\/self-hosting\.html/)
+test('#1322: типовая форма доступна отдельно, ссылку отправляют по запросу', () => {
+  const form = readFileSync(resolve(repo, 'public/continuity.html'), 'utf8')
+  assert.ok(form.includes('<h1>Дополнительное соглашение о непрерывности работы</h1>'))
+  assert.ok(form.includes('href="https://ideav.ru/terms.html"'))
+  assert.ok(form.includes('href="mailto:welcome@ideav.ru"'))
+  assert.ok(form.includes('<meta name="robots" content="noindex">'))
+  assert.doesNotMatch(readFileSync(resolve(repo, 'public/sitemap.xml'), 'utf8'), /continuity\.html/)
 })
