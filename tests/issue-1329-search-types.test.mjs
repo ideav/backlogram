@@ -18,12 +18,12 @@ test('#1329: фильтр объединяет типы до отсечения 
   const first = Array.from({ length: 20 }, (_, i) => hit('/blog/posts/' + i))
   const rest = [hit('/help/a.html#x'), hit('/solutions/wfm'), hit('/help/a.html#y')]
   const hits = [...first, ...rest]
-  const types = ['blog', 'help', 'solutions']
-  assert.deepEqual(siteResults(hits, []), { types, visible: first, total: 23 })
-  assert.deepEqual(siteResults(hits, ['solutions', 'help']), { types, visible: rest, total: 3 })
+  const counts = new Map([['blog', 20], ['help', 2], ['solutions', 1]])
+  assert.deepEqual(siteResults(hits, []), { counts, visible: first, total: 23 })
+  assert.deepEqual(siteResults(hits, ['solutions', 'help']), { counts, visible: rest, total: 3 })
   assert.deepEqual(siteResults(hits, ['solutions']).visible, [rest[1]])
-  assert.deepEqual(siteResults(first, []).types, ['blog'])
-  assert.deepEqual(siteResults([], []), { types: [], visible: [], total: 0 })
+  assert.deepEqual(siteResults(first, []).counts, new Map([['blog', 20]]))
+  assert.deepEqual(siteResults([], []), { counts: new Map(), visible: [], total: 0 })
 })
 
 test('#1329: из каталога берём только публичные поля опубликованных карточек', () => {
@@ -48,6 +48,8 @@ test('#1329: короткие подписи только в горизонта�
   assert.match(ui, /page: 'Сайт'/)
   assert.match(ui, /solutions: 'Решения'/)
   const group = ui.match(/<div role="group"[^>]*>([\s\S]*?)<\/div>/)?.[0] ?? ''
+  assert.ok(group.includes('[[null, hits.length], ...counts]'))
+  assert.ok(group.includes('({count})'))
   assert.match(group, /overflow-x-auto/)
   assert.doesNotMatch(group, /flex-wrap/)
   assert.match(group, /<ResourceLabel type=\{type\} compact/)
