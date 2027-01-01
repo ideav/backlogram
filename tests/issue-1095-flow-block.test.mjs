@@ -49,7 +49,7 @@ test('#1095: SPA рисует flow с иллюстрациями, преренд
 })
 
 test('crm#5954: лид hero — текст владельца', () => {
-  assert.match(auto.lead, /^Автоматизируем бизнес-процессы, с которыми 1С, Битрикс, amoCRM не справляются или стоят слишком дорого\./)
+  assert.match(auto.lead, /^Автоматизируем бизнес-процессы, когда возможностей типовой конфигурации недостаточно\./)
   assert.match(auto.lead, /Создавайте решения под ваши задачи, команду и цели/)
   assert.equal(auto.cta3, undefined)
   assert.deepEqual(auto.cta2, { text: 'Оценить проект за 2 минуты', href: '/quiz.html', external: true })

@@ -8,14 +8,14 @@ const tsx = fs.readFileSync(new URL('../src/pages/AdLanding.tsx', import.meta.ur
 const pravila = adLandingById('pravila')
 
 test('первый экран: новый лид, без #directions', () => {
-  assert.match(pravila.lead, /^Автоматизируем бизнес-процессы, с которыми 1С, Битрикс, amoCRM не справляются/)
+  assert.match(pravila.lead, /^Автоматизируем бизнес-процессы, когда возможностей типовой конфигурации недостаточно/)
   assert.ok(!pravila.lead.endsWith('.'), 'лид без точки в конце')
   assert.ok(!pravila.blocks.includes('directions'))
 })
 
-test('бейджи: запатентованное ядро с неразрывным «QDM + ИИ»', () => {
+test('бейджи: ядро платформы с неразрывным «QDM + ИИ»', () => {
   const core = AD_BADGES.find((b) => b.nowrap === 'QDM + ИИ')
-  assert.equal(core?.text, 'Запатентованное ядро')
+  assert.equal(core?.text, 'Ядро платформы')
   const texts = AD_BADGES.map((b) => b.text)
   assert.ok(texts.includes('Ваш бизнес, готовый к будущему'))
   assert.ok(texts.includes('Окупаемость видно в цифрах'))
@@ -41,8 +41,8 @@ test('новые скрины кейсов этикетки и музыкаль�
   for (const c of AD_RESULTS.cases) assert.ok(fs.existsSync(new URL(`../public${c.image}`, import.meta.url)), c.image)
 })
 
-test('QDM: «запатентованная технология»; FAQ из документа владельца', () => {
-  assert.deepEqual(AD_QDM.title, ['Основа решений —', 'запатентованная технология'])
+test('QDM: «технология QDM»; FAQ из документа владельца', () => {
+  assert.deepEqual(AD_QDM.title, ['Основа решений —', 'технология QDM'])
   assert.equal(AD_FAQ.items.length, 12)
   assert.equal(AD_FAQ.items[0].q, 'Что такое Интеграм и чем он отличается от 1С, Битрикс24 и других готовых программ?')
   assert.match(AD_FAQ.items[11].a, /прежде чем вы примете решение о внедрении\.$/)

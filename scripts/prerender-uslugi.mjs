@@ -103,6 +103,7 @@ const bodyHtml = `
   <section class="us-prerender__group">
     <p><strong>${escape(PRIVACY_OPERATOR.name)}</strong></p>
     <p>ИНН: ${escape(PRIVACY_OPERATOR.inn)} · ОГРН: ${escape(PRIVACY_OPERATOR.ogrn)}</p>
+    <p>Юридический адрес — ${escape(PRIVACY_OPERATOR.address)}</p>
     <p>
       Email: <a href="mailto:${escape(PRIVACY_OPERATOR.email)}">${escape(PRIVACY_OPERATOR.email)}</a> ·
       Телефон: <a href="tel:${escape(PRIVACY_OPERATOR.phoneHref)}">${escape(PRIVACY_OPERATOR.phone)}</a> ·

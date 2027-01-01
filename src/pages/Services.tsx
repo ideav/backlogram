@@ -178,6 +178,10 @@ export default function Services() {
                 <dt className="text-slate-400 dark:text-slate-500">ОГРН:</dt>
                 <dd>{PRIVACY_OPERATOR.ogrn}</dd>
               </div>
+              <div>
+                <dt className="text-slate-400 dark:text-slate-500">Юридический адрес</dt>
+                <dd>{PRIVACY_OPERATOR.address}</dd>
+              </div>
             </dl>
             <div className="mt-4 flex flex-col gap-2 text-sm">
               <a

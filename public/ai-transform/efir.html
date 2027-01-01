@@ -111,6 +111,10 @@ a:hover { text-decoration: underline; }
             </select>
           </div>
         </div>
+        <label class="note"><input type="checkbox" name="consent" required style="width:auto">
+          Я даю <a href="/soglasie.html" target="_blank" rel="noopener">согласие на обработку персональных данных</a>.
+        </label>
+        <a class="note" href="/privacy.html" target="_blank" rel="noopener">Политика обработки персональных данных</a>
         <div id="captcha-box"></div>
         <button type="submit" id="go">Зарегистрироваться</button>
         <div class="msg err" id="err" role="alert"></div>
@@ -177,6 +181,10 @@ a:hover { text-decoration: underline; }
       showErr('Укажите имя и почту — на неё придёт ссылка на эфир.');
       return;
     }
+    if (!form.elements.namedItem('consent').checked) {
+      showErr('Для регистрации подтвердите согласие на обработку персональных данных.');
+      return;
+    }
     if (!hasIdb && !captchaToken) {
       showErr('Подтвердите, что вы не робот.');
       return;
@@ -230,13 +238,16 @@ a:hover { text-decoration: underline; }
 })();
 </script>
 <script type="text/javascript">
-  (function(m,e,t,r,i,k,a){
-    m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
-    m[i].l=1*new Date();
-    for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
-    k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
-  })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=108758829', 'ym');
-  ym(108758829, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
-</script>
+    window.ideavInitAnalytics = function () {
+        (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+        })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=108758829', 'ym');
+        ym(108758829, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+    }
+    </script>
+    <script defer src="/analytics-consent.js"></script>
 </body>
 </html>

@@ -1,3 +1,4 @@
+import { PRIVACY_OPERATOR } from '../data/privacy'
 import { Link } from 'react-router-dom'
 import { Send, Mail, Phone, ExternalLink } from 'lucide-react'
 import { Logo } from './Logo'
@@ -144,6 +145,10 @@ export function Footer() {
           <div className="text-slate-600 dark:text-slate-400 text-xs">
             {/* Реквизиты на каждой странице — коммерческий сигнал для Яндекса (issue #578). */}
             © {currentYear} АО «Интеграм». Все права защищены. · ИНН 9716002710 · ОГРН 1247700757590
+            <div>Юридический адрес — {PRIVACY_OPERATOR.address}</div>
+            <button type="button" className="mt-2 underline" onClick={() => window.dispatchEvent(new Event('ideav-cookie-settings'))}>
+              Настройки аналитики
+            </button>
             {/* #820: юридические ссылки переехали из «Ресурсов» сюда, к реквизитам.
                 Тот же список — footerLegalLinks в src/data/nav.mjs (статический блок). */}
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">

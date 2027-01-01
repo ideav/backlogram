@@ -1,35 +1,47 @@
 import { useState, useEffect } from 'react'
 
-const STORAGE_KEY = 'cookie_consent'
+const STORAGE_KEY = 'ideav_analytics_v1'
+
+function readChoice() {
+  try {
+    return localStorage.getItem(STORAGE_KEY)
+  } catch {
+    return null
+  }
+}
 
 export function CookieConsent() {
-  const [visible, setVisible] = useState(false)
+  const [visible, setVisible] = useState(() => !['yes', 'no'].includes(readChoice() ?? ''))
 
   useEffect(() => {
-    if (!localStorage.getItem(STORAGE_KEY)) {
-      setVisible(true)
-    }
+    const open = () => setVisible(true)
+    window.addEventListener('ideav-cookie-settings', open)
+    return () => window.removeEventListener('ideav-cookie-settings', open)
   }, [])
 
-  function handleAccept() {
-    localStorage.setItem(STORAGE_KEY, '1')
+  function choose(choice: 'yes' | 'no') {
+    try {
+      localStorage.setItem(STORAGE_KEY, choice)
+    } catch {
+      // При недоступном хранилище счётчик не запускаем.
+    }
     setVisible(false)
+    window.dispatchEvent(new Event('ideav-analytics'))
   }
 
   if (!visible) return null
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 flex items-center justify-between gap-4 px-4 py-3 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shadow-lg transition-colors duration-300">
-      <span className="text-sm text-slate-700 dark:text-slate-300">
-        Мы используем куки для обеспечения работы сайта. Продолжая использовать сайт, вы соглашаетесь с их использованием.
-      </span>
-      <button
-        type="button"
-        onClick={handleAccept}
-        className="shrink-0 bg-blue-600 hover:bg-blue-700 text-white border-none rounded-md px-5 py-2 text-sm cursor-pointer transition-colors duration-200 whitespace-nowrap"
-      >
-        Принять
-      </button>
-    </div>
+    <section aria-label="Настройки аналитики" className="fixed inset-x-0 bottom-0 z-50 flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shadow-lg text-sm text-slate-700 dark:text-slate-300">
+      <p className="flex-1 min-w-[min(100%,20rem)]">
+        Разрешить Яндекс.Метрике использовать файлы cookie для статистики посещений?
+        Без аналитики сайт тоже работает. Изменить выбор можно внизу страницы.{' '}
+        <a className="underline" href="/privacy.html#cookie" target="_blank" rel="noopener">Условия обработки данных</a>
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="border rounded-md px-3 py-2" onClick={() => choose('no')}>Отказаться</button>
+        <button type="button" className="border rounded-md px-3 py-2" onClick={() => choose('yes')}>Разрешить</button>
+      </div>
+    </section>
   )
 }

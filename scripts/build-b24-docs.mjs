@@ -129,7 +129,7 @@ nav.toc ol{margin:.4rem 0 0;padding:0;list-style:none}nav.toc .l3{margin-left:1.
 h2{break-after:avoid}h3{break-after:avoid}tr,blockquote{break-inside:avoid}a{color:var(--ink)}@page{margin:16mm 14mm}}
 `
 
-const METRIKA = `<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js?id=108758829','ym');ym(108758829,'init',{ssr:true,webvisor:false,clickmap:true,trackLinks:true,accurateTrackBounce:true});</script><noscript><div><img src="https://mc.yandex.ru/watch/108758829" style="position:absolute;left:-9999px" alt=""></div></noscript>`
+const METRIKA = `<script>window.ideavInitAnalytics=function(){(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js?id=108758829','ym');ym(108758829,'init',{ssr:true,webvisor:false,clickmap:false,trackLinks:true,accurateTrackBounce:true});}</script><script defer src="/analytics-consent.js"></script>`
 
 const LABELS = ['Объёмы', 'Архитектура', 'Безопасность', 'Обновления', 'Ограничения', 'Стоимость']
 

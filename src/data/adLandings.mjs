@@ -29,7 +29,7 @@ export const AD_BLOCKS = ['directions', 'approach', 'tasks', 'results', 'qdm', '
 export const AD_BADGES = [
   { icon: 'zap', text: 'Быстрый результат (демо ≈ 45 минут)' },
   // «QDM + ИИ» — неразрывная фраза (crm#5953): рендер держит её в одной строке.
-  { icon: 'layers', text: 'Запатентованное ядро', nowrap: 'QDM + ИИ' },
+  { icon: 'layers', text: 'Ядро платформы', nowrap: 'QDM + ИИ' },
   { icon: 'infinity', text: 'Ваш бизнес, готовый к будущему' },
   { icon: 'trend', text: 'Окупаемость видно в цифрах' },
 ]
@@ -115,8 +115,8 @@ export const AD_RESULTS = {
       image: '/case-muzyka-vyplaty.webp', width: 1672, height: 941, illustrative: true,
       facts: [
         { icon: 'calendar', value: 'с 2023', text: 'учёт ведётся в Интеграме' },
-        { icon: 'database', value: '8 млн', text: 'записей в базе (было 155 тысяч)' },
-        { icon: 'trend', value: '×50', text: 'рост объёма без смены платформы' },
+        { icon: 'database', value: 'база', text: 'записи о выплатах правообладателям' },
+        { icon: 'trend', value: 'рост', text: 'объём данных вырос без смены платформы' },
       ],
     },
     {
@@ -143,7 +143,7 @@ export const AD_RESULTS = {
 }
 
 export const AD_QDM = {
-  title: ['Основа решений —', 'запатентованная технология'],
+  title: ['Основа решений —', 'технология QDM'],
   items: [
     { icon: 'layers', text: 'Быстрое создание приложений' },
     { icon: 'share', text: 'Интеграции (1С, ERP, CRM и др.)' },
@@ -216,10 +216,10 @@ export const AD_LANDINGS = [
     id: 'pravila',
     slug: 'avtomatizaciya-po-vashim-pravilam',
     seoTitle: 'Автоматизация бизнеса по вашим правилам — Интеграм',
-    metaDescription: 'Автоматизируем процессы, которые не закрывают 1С, Битрикс и amoCRM. Демо вашей системы примерно за 45 минут — до договора и разработки.',
+    metaDescription: 'Автоматизируем процессы, когда типовой конфигурации недостаточно. Демо вашей системы примерно за 45 минут — до договора и разработки.',
     kicker: 'Российская платформа автоматизации бизнеса',
     h1: ['Автоматизация бизнеса', 'по вашим правилам'],
-    lead: 'Автоматизируем бизнес-процессы, с которыми 1С, Битрикс, amoCRM не справляются или стоят слишком дорого. Создавайте решения под ваши задачи, команду и цели',
+    lead: 'Автоматизируем бизнес-процессы, когда возможностей типовой конфигурации недостаточно. Создавайте решения под ваши задачи, команду и цели',
     shot: { image: '/uc-proizvodstvo.png', width: 1536, height: 1024, title: 'Производственное планирование' },
     blocks: ['approach', 'tasks', 'results', 'qdm', 'faq'],
   },
