@@ -106,7 +106,7 @@ export function SiteSearch({ onClose }: { onClose: () => void }) {
             <Search size={22} className="shrink-0 text-blue-600" aria-hidden="true" />
             <label id="site-search-label" htmlFor="site-search-input" className="sr-only">Поиск по всему сайту</label>
             <input ref={input} id="site-search-input" type="search" maxLength={300} autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)}
-              placeholder="Опишите, что вы ищете" className="min-w-0 flex-1 bg-transparent py-3 text-base outline-none sm:text-lg" />
+              placeholder="Опишите, что вы ищете" className="min-w-0 flex-1 bg-transparent p-3 text-base outline-none sm:text-lg" />
             <button type="button" onClick={onClose} aria-label="Закрыть поиск" className="shrink-0 rounded-lg p-2 hover:bg-slate-100 focus-visible:outline-blue-600 dark:hover:bg-slate-800"><X size={24} /></button>
           </div>
         </form>
