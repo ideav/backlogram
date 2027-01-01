@@ -36,6 +36,7 @@ export function SiteSearch({ onClose }: { onClose: () => void }) {
   const [hits, setHits] = useState<ReturnType<typeof searchSite>>([])
   const [selected, setSelected] = useState<ResourceType[]>([])
   const [pages, setPages] = useState(1)
+  const resultsPane = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLUListElement>(null)
   const { counts, visible, total } = siteResults(hits, selected, pages)
   const [status, setStatus] = useState('')
@@ -59,6 +60,7 @@ export function SiteSearch({ onClose }: { onClose: () => void }) {
     const q = query.trim()
     setHits([])
     setSelected([])
+    resultsPane.current?.scrollTo(0, 0)
     setPages(1)
     setStatus(q ? 'Ищем…' : '')
     if (!q) return
@@ -82,6 +84,7 @@ export function SiteSearch({ onClose }: { onClose: () => void }) {
   }, [query, retry])
 
   function toggleType(type: ResourceType | null) {
+    resultsPane.current?.scrollTo(0, 0)
     setPages(1)
     setSelected((prev) => !type ? [] : prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type])
   }
@@ -107,11 +110,10 @@ export function SiteSearch({ onClose }: { onClose: () => void }) {
             <button type="button" onClick={onClose} aria-label="Закрыть поиск" className="shrink-0 rounded-lg p-2 hover:bg-slate-100 focus-visible:outline-blue-600 dark:hover:bg-slate-800"><X size={24} /></button>
           </div>
         </form>
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
-            {!query.trim() && <p className="text-slate-500 dark:text-slate-400">Поиск по страницам сайта, базе знаний, блогу, справке и каталогу решений. Например: «Как перенести данные из Excel?»</p>}
-            {counts.size > 1 && (
-              <div role="group" aria-label="Тип ресурса" className="mb-3 flex gap-1 overflow-x-auto p-1 -mx-1">
+        {counts.size > 1 && (
+          <div className="shrink-0 border-b border-slate-200 dark:border-slate-800">
+            <div className="mx-auto max-w-4xl px-4 py-2 sm:px-6">
+              <div role="group" aria-label="Тип ресурса" className="flex gap-1 overflow-x-auto p-1 -mx-1">
                 {([[null, hits.length], ...counts] as const).map(([type, count]) => (
                   <button key={type ?? 'all'} type="button" aria-pressed={type ? selected.includes(type) : !selected.length}
                     onClick={() => toggleType(type)}
@@ -121,7 +123,12 @@ export function SiteSearch({ onClose }: { onClose: () => void }) {
                   </button>
                 ))}
               </div>
-            )}
+            </div>
+          </div>
+        )}
+        <div ref={resultsPane} className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto max-w-4xl px-4 pt-4 pb-8 sm:px-6">
+            {!query.trim() && <p className="text-slate-500 dark:text-slate-400">Поиск по страницам сайта, базе знаний, блогу, справке и каталогу решений. Например: «Как перенести данные из Excel?»</p>}
             <p role="status" className="mb-5 text-sm text-slate-500 dark:text-slate-400">{status || (total > 0 && `Показано ${visible.length} из ${total}`)}</p>
             {status.startsWith('Не удалось') && <button type="button" onClick={() => setRetry((n) => n + 1)} className="mb-6 rounded-lg border px-4 py-2">Повторить</button>}
             <ul ref={list} className="space-y-3">
