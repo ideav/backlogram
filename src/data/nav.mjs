@@ -119,6 +119,7 @@ export const footerNavGroups = [
       { name: 'Решения вместо Excel', href: '/resheniya.html' },
       { name: 'Интеграм vs Битрикс24 / AmoCRM', href: '/sravnenie-s-bitrix-amocrm.html' },
       { name: 'API для разработчиков', href: '/api.html' },
+      { name: 'Портал курсов', href: 'https://ideav.ru/courses', external: true, more: true },
       { name: 'Блог', href: 'https://ideav.ru/blog/', external: true, icon: 'external' },
       // Самая кликаемая внешняя ссылка подвала (#820) — ставится только здесь.
       { name: 'RUTUBE', href: 'https://rutube.ru/channel/41204904/videos/', external: true },
@@ -177,7 +178,7 @@ export const staticExtraLinks = [
   { name: 'Мини-курс', href: '/kurs/mini.html' },
   { name: 'Курс для адептов', href: '/kurs/adept.html' },
   { name: 'Курс для партнёров', href: '/kurs/partner.html' },
-  { name: 'Курс по ИИ-агентам', href: '/kurs/agents.html' },
+  { name: 'Агентская программа курсов', href: '/kurs/agents.html' },
   { name: 'Интеграторам Битрикс24', href: '/integratoram-bitrix24.html' },
   { name: 'Согласие на обработку данных', href: '/soglasie.html' },
   { name: 'Оферта для партнёров', href: '/partner-offer.html' },

@@ -13,8 +13,9 @@ const ThemeContext = createContext<ThemeContextValue>({
 })
 
 function getInitialTheme(): Theme {
-  const stored = localStorage.getItem('theme')
-  if (stored === 'dark') return 'dark'
+  try {
+    if (localStorage.getItem('theme') === 'dark') return 'dark'
+  } catch { /* Тема по умолчанию. */ }
   return 'light'
 }
 
@@ -30,7 +31,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       root.classList.add('dark')
       root.classList.remove('light')
     }
-    localStorage.setItem('theme', theme)
+    try { localStorage.setItem('theme', theme) } catch { /* Только для этой страницы. */ }
   }, [theme])
 
   function toggleTheme() {

@@ -16,6 +16,7 @@ export interface PrivacyOperator {
   name: string
   inn: string
   ogrn: string
+  address: string
   email: string
   phone: string
   /** Телефон в формате для href="tel:". */
