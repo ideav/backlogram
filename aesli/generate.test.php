@@ -30,6 +30,24 @@ rejectedBy(FormulaUnclear::class, static fn()=>generateFormula($q,static fn()=>'
 rejectedBy(FormulaUnclear::class, static fn()=>checkedFormula($ok, 'Умножить на тариф за час'));
 rejectedBy(FormulaUnclear::class, static fn()=>checkedFormula(str_replace('Длина','Доставка',$ok), 'по тарифу за кг'));
 
+// Upgrade a populated legacy queue twice, retaining the pending row.
+$legacy = tempnam(sys_get_temp_dir(), 'aesli-test-');
+try {
+    $old = new SQLite3($legacy);
+    $old->exec("CREATE TABLE jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, ticket TEXT UNIQUE NOT NULL,
+        owner TEXT NOT NULL, client TEXT NOT NULL, created INTEGER NOT NULL, question TEXT NOT NULL,
+        state TEXT NOT NULL DEFAULT 'waiting', result TEXT, finished INTEGER,
+        attempts INTEGER NOT NULL DEFAULT 0, ready INTEGER NOT NULL DEFAULT 0)");
+    $old->exec("INSERT INTO jobs(ticket,owner,client,created,question) VALUES('t','o','c'," . time() . ",'example')");
+    $old->close();
+    for ($i = 0; $i < 2; $i++) {
+        $upgraded = formulaQueue($legacy);
+        verifyGeneration(formulaStatus($upgraded, 't', 'o')['etaSeconds'] === 7);
+        $upgraded->close();
+    }
+} finally {
+    unlink($legacy);
+}
 $db = formulaQueue(':memory:');
 $add = static function (int $n, string $action = 'generate', string $user = 'guest:1', ?int $secret = null) use ($db, $q) {
     return processTicket($db, [
@@ -80,7 +98,25 @@ nextFormula($db, static function () use ($db, $add, $ok) {
     $add(9);
     return $ok;
 });
-verifyGeneration($add(9, 'generationStatus') === ['state'=>'waiting', 'position'=>1]);
+verifyGeneration($add(9, 'generationStatus')['position'] === 1);
 verifyGeneration(nextFormula($db, $fake));
 verifyGeneration($add(9, 'generationStatus')['state']==='done');
+$db->exec('UPDATE jobs SET started=finished-9 WHERE finished IS NOT NULL');
+verifyGeneration($add(10)['etaSeconds'] === 9);
+verifyGeneration($add(11)['etaSeconds'] === 18);
+rejectedBy(DomainException::class, static fn() => $add(10, 'cancelGeneration', 'guest:1', 11));
+rejectedBy(DomainException::class, static fn() => $add(10, 'cancelGeneration', 'user:2'));
+verifyGeneration($add(10, 'cancelGeneration')['state'] === 'cancelled');
+verifyGeneration($add(10, 'cancelGeneration')['state'] === 'cancelled' && $add(10)['state'] === 'cancelled');
+verifyGeneration($db->querySingle("SELECT question FROM jobs WHERE state='cancelled'") === '');
+verifyGeneration($add(11)['etaSeconds'] === 9);
+verifyGeneration(nextFormula($db, static function () use ($ok, $add) {
+    verifyGeneration($add(11, 'cancelGeneration')['state'] === 'running');
+    return $ok;
+}));
+verifyGeneration($add(11, 'cancelGeneration')['state'] === 'done');
+$add(12);
+verifyGeneration(!nextFormula($db, $offline));
+verifyGeneration($add(12, 'cancelGeneration')['state'] === 'cancelled');
+verifyGeneration(!nextFormula($db, $fake));
 echo "generation queue OK\n";

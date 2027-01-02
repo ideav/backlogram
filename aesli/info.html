@@ -92,7 +92,7 @@ button:disabled{opacity:.55;cursor:wait}
 </style>
 <main>
 <nav><strong><i>↗</i>А если?</strong><div><button data-a="all">Все 8</button> <button data-a="mine">Мои</button></div></nav>
-<div id="formulaStatus" hidden role="status"><span id="queueMessage"></span> <button data-a="result">Открыть результат</button></div>
+<div id="formulaStatus" hidden role="status"><span id="queueMessage"></span> <button type="button" data-a="cancelGeneration" hidden>Отменить запрос</button> <button data-a="result">Открыть результат</button></div>
 <section></section>
 <aside id="picks" hidden><h2>Для вас</h2><p>По вашим действиям в этом браузере и с новинками авторов.</p><div class="list" id="personal"></div><footer><button data-a="more">Другие варианты</button><button data-a="resetLikes">Сбросить интересы</button></footer></aside>
 <aside><h2>А если по-другому?</h2><div class="list" id="feed"></div></aside>
@@ -872,17 +872,24 @@ button:disabled{opacity:.55;cursor:wait}
         else sessionStorage.removeItem(queueKey);
       } catch {}
     }
+    let cancelQueued = null;
     function showQueue(message, form) {
       const banner = $("#formulaStatus");
       const inForm =
         form?.isConnected && (!dialog.contains(form) || dialog.open);
       banner.hidden = !message || !!inForm;
       $("#queueMessage").textContent = message;
-      $("#formulaStatus button").hidden = !readySpec;
+      $("#formulaStatus [data-a=result]").hidden = !readySpec;
+      const cancel = banner.querySelector("[data-a=cancelGeneration]");
+      cancel.hidden = !cancelQueued;
+      for (const old of root.querySelectorAll("#ask [data-a=cancelGeneration]"))
+        old.hidden = !cancelQueued || !inForm || !form.contains(old);
       if (inForm) {
         const note = form.querySelector("p");
         note.setAttribute("role", "status");
         note.textContent = message;
+        if (cancelQueued && !form.querySelector("[data-a=cancelGeneration]"))
+          note.after(cancel.cloneNode(true));
       }
     }
     function openResult() {
@@ -902,8 +909,29 @@ button:disabled{opacity:.55;cursor:wait}
         form?.isConnected &&
         (!dialog.contains(form) || dialog.open) &&
         form.querySelector("input").value.trim() === text;
-      const progress = (msg) => showQueue(msg, current() ? form : null);
-      const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const progress = (msg) =>
+        showQueue(
+          !current() && $("dialog[open] #ask")
+            ? "Предыдущий вопрос. " + msg
+            : msg,
+          $("dialog[open] #ask") || (current() ? form : null),
+        );
+      let wake;
+      const pause = (ms) =>
+        new Promise((resolve) => {
+          const timer = setTimeout(resolve, ms);
+          wake = () => {
+            clearTimeout(timer);
+            resolve();
+          };
+        });
+      const cancel = () => {
+        cancelQueued = null;
+        job.cancelRequested = true;
+        rememberJob(job);
+        progress("Отменяем запрос…");
+        wake?.();
+      };
       const question = job.question || "";
       let failures = 0,
         auth = null;
@@ -915,22 +943,37 @@ button:disabled{opacity:.55;cursor:wait}
         );
         while (true) {
           if (Date.now() - job.created > 60 * 60 * 1000) throw Error("expired");
+          const cancelling = job.cancelRequested && !job.question;
           let result;
           try {
             if (!auth) auth = await identity();
-            result = await service(
-              job.question ? "generate" : "generationStatus",
+            const request = service(
+              job.question
+                ? "generate"
+                : cancelling
+                  ? "cancelGeneration"
+                  : "generationStatus",
               job.question
                 ? { ticket: job.ticket, question: job.question }
                 : { ticket: job.ticket },
               job.secret,
               auth,
             );
+            // Do not wait for a slow status poll before sending a cancellation.
+            result = cancelQueued
+              ? await Promise.race([
+                  request,
+                  new Promise((resolve) => {
+                    wake = resolve;
+                  }),
+                ])
+              : await request;
             failures = 0;
           } catch (error) {
             if (["400", "403", "422", "session"].includes(error.message))
               throw error;
 
+            if (!cancelling && job.cancelRequested) continue;
             progress(
               error.message === "429"
                 ? "Очередь заполнена. Добавим ваш запрос автоматически."
@@ -943,7 +986,15 @@ button:disabled{opacity:.55;cursor:wait}
             );
             continue;
           }
-          if (job.question) {
+          if (!cancelling && job.cancelRequested) continue;
+          cancelQueued = null;
+          if (result.state === "cancelled") {
+            rememberJob(null);
+            progress("Запрос отменён");
+            return;
+          }
+          if (job.question || cancelling) {
+            delete job.cancelRequested;
             delete job.question;
             rememberJob(job);
           }
@@ -964,6 +1015,10 @@ button:disabled{opacity:.55;cursor:wait}
             throw Error("failed");
           const place = Number(result.position);
           if (!Number.isInteger(place) || place < 1) throw Error("failed");
+          if (result.state !== "running") cancelQueued = cancel;
+          const eta = Number(result.etaSeconds);
+          const estimate =
+            eta >= 60 ? Math.ceil(eta / 60) + " мин" : eta + " с";
           progress(
             "Место в очереди: " +
               place +
@@ -971,14 +1026,18 @@ button:disabled{opacity:.55;cursor:wait}
               (place > 1
                 ? "Перед вами: " + (place - 1)
                 : result.state === "running"
-                  ? "Составляем формулу…"
+                  ? cancelling
+                    ? "Расчёт уже начался"
+                    : "Составляем формулу…"
                   : result.state === "retrying"
                     ? "Восстанавливаем расчёт…"
-                    : "Начнём через несколько секунд"),
+                    : "Скоро начнём") +
+              (eta > 0 ? " · До результата ≈ " + estimate : ""),
           );
           await pause(Math.min(12000, 1400 + Math.max(0, place - 2) * 900));
         }
       } catch (error) {
+        cancelQueued = null;
         rememberJob(null);
         progress(
           error.message === "422"
@@ -1007,6 +1066,7 @@ button:disabled{opacity:.55;cursor:wait}
         note.textContent = readySpec
           ? "Предыдущая формула готова. "
           : "Запрос уже в очереди. " + $("#queueMessage").textContent;
+        if (activeJob) showQueue($("#queueMessage").textContent, form);
         if (readySpec)
           note.insertAdjacentHTML(
             "beforeend",
@@ -1786,6 +1846,9 @@ button:disabled{opacity:.55;cursor:wait}
           case "editFormula":
             editFormula();
             break;
+          case "cancelGeneration":
+            cancelQueued?.();
+            break;
           case "result":
             openResult();
             break;
@@ -1809,6 +1872,8 @@ button:disabled{opacity:.55;cursor:wait}
               "Свой вопрос",
               '<form id="ask"><input required maxlength="180" aria-label="Вопрос" placeholder="А если удалёнка?"><p>Например, «сколько часов работать ради телефона за 60 000».</p><button>Рассчитать</button><p>«Создать с ИИ» отправит текст вопроса на ideav.ru. Не указывайте личные данные.</p><button type="button" data-a="generateAI">Создать с ИИ</button><button type="button" data-a="editFormula">Ввести формулу</button></form>',
             );
+            if (activeJob)
+              showQueue($("#queueMessage").textContent, $("dialog #ask"));
             break;
           case "all":
             open(

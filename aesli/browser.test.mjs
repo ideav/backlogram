@@ -25,7 +25,9 @@ test("Формула → история → модерация → рекоме�
       const page = await context.newPage();
       page.setDefaultTimeout(5000);
       page.on("pageerror", (err) => errors.push(err.message));
-      let submitted = null;
+      let submitted = null,
+        releasePoll,
+        holdPoll = true;
       await page.route("**/*", async (route) => {
         const path = new URL(route.request().url()).pathname;
         if (path === "/aesli/")
@@ -65,9 +67,31 @@ test("Формула → история → модерация → рекоме�
               secret: route.request().headers()["x-aesli-tab"],
             };
             assert.equal(submitted.secret.length, 64);
-            return route.fulfill({ json: { state: "waiting", position: 2 } });
+            return route.fulfill({
+              json: { state: "waiting", position: 2, etaSeconds: 18 },
+            });
+          }
+          if (data.action === "cancelGeneration") {
+            assert.equal(
+              route.request().headers()["x-aesli-tab"],
+              submitted.secret,
+            );
+            assert.deepEqual(data, {
+              action: "cancelGeneration",
+              ticket: submitted.ticket,
+            });
+            releasePoll?.();
+            submitted = null;
+            return route.fulfill({ json: { state: "cancelled" } });
           }
           if (data.action === "generationStatus") {
+            if (holdPoll) {
+              holdPoll = false;
+              await new Promise((resolve) => {
+                releasePoll = resolve;
+              });
+              return route.fulfill({ json: { state: "running", position: 1 } });
+            }
             if (!submitted.polled) {
               submitted.polled = true;
               return route.fulfill({ json: { state: "running", position: 1 } });
@@ -139,6 +163,31 @@ test("Формула → история → модерация → рекоме�
       .locator("#ask")
       .getByText(/Место в очереди: 2/)
       .waitFor();
+    await author.root
+      .locator("#ask")
+      .getByText(/До результата ≈ 18 с/)
+      .waitFor();
+    await author.page.waitForRequest(
+      (r) =>
+        r.url().endsWith("/aesli-api.php") &&
+        r.postDataJSON().action === "generationStatus",
+    );
+    await author.root.locator("dialog input").fill("Расчёт для другого забора");
+    await author.root.locator("#ask [data-a=cancelGeneration]").click();
+    await author.root
+      .locator("#ask")
+      .getByText(/Предыдущий вопрос.*Запрос отменён/)
+      .waitFor();
+    assert.equal(
+      await author.root.locator("#ask [data-a=cancelGeneration]").isVisible(),
+      false,
+    );
+    assert.equal(
+      await author.root.locator("dialog input").inputValue(),
+      "Расчёт для другого забора",
+    );
+    await author.click("generateAI");
+    await author.root.locator("#ask [data-a=cancelGeneration]").waitFor();
     await author.page.reload();
     await author.root
       .locator("#formulaStatus")
