@@ -21,7 +21,7 @@
   }
 </style>
 <div id="whatif"></div>
-<script src="/aesli-formula-v2.js"></script>
+<script src="/aesli-formula-v3.js"></script>
 <script>
   (() => {
     const host = document.getElementById("whatif");
@@ -336,13 +336,20 @@ button:disabled{opacity:.55;cursor:wait}
       "Подали заявку до перехода на единый вход",
     ];
     const offline = "Не удалось связаться с базой. Повторите попытку.";
+    function timeoutSignal(ms) {
+      if (typeof AbortSignal.timeout === "function")
+        return AbortSignal.timeout(ms);
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(), ms);
+      return controller.signal;
+    }
     async function api(path, body) {
       const r = await fetch("/aesli/" + path, {
         method: body ? "POST" : "GET",
         body,
         cache: "no-store",
         redirect: "error",
-        signal: AbortSignal.timeout(12000),
+        signal: timeoutSignal(12000),
       });
       const data = await r.json();
       if (!r.ok || !data || data.error || Array.isArray(data))
@@ -736,7 +743,6 @@ button:disabled{opacity:.55;cursor:wait}
       activeId = 0,
       publicItems = [],
       reviews = [],
-      localModelReady = false,
       modelBusy = false;
     const escapeText = (text) =>
       String(text)
@@ -850,77 +856,51 @@ button:disabled{opacity:.55;cursor:wait}
           '<p>До шести полей от a до f. Доступны + − * / ^, скобки, min, max, abs, sqrt и round. Например, a*b/100.</p><p role="alert"></p><button class="primary">Проверить на примере</button></form>',
       );
     }
-    async function generateFormula(form, download = false) {
-      if (modelBusy) return;
-      const text = form.querySelector("input").value.trim(),
+    async function generateFormula(form) {
+      if (modelBusy) {
+        form.querySelector("p").textContent =
+          "Предыдущий вопрос ещё обрабатывается. Попробуйте снова через несколько секунд.";
+        return;
+      }
+      const input = form.querySelector("input"),
+        text = input.value.trim(),
         note = form.querySelector("p");
       if (!text) {
         note.textContent = "Опишите, что нужно посчитать.";
         return;
       }
+      const question = Formula.cleanQuestion(text);
+      if (!question.replaceAll("…", "").trim()) {
+        note.textContent = "Опишите расчёт без личных данных.";
+        return;
+      }
+      const current = () =>
+        form.isConnected &&
+        (!dialog.contains(form) || dialog.open) &&
+        input.value.trim() === text;
+      const button = form.querySelector('[data-a="generateAI"]');
       modelBusy = true;
-      let session;
+      button.disabled = true;
+      note.textContent = "Составляем формулу на сервере…";
       try {
-        note.textContent = "Составляем формулу на устройстве…";
-        const prompt = Formula.prompt(text);
-        let response;
-        if (download || localModelReady) {
-          const ai = await import("/aesli-ai-v1.js");
-          response = await ai.generate(
-            prompt,
-            (message) => (note.textContent = message),
-          );
-        } else {
-          if (
-            !window.LanguageModel ||
-            (await LanguageModel.availability()) !== "available"
-          )
-            throw Error();
-          session = await LanguageModel.create();
-          response = await session.prompt(prompt);
-        }
-        if (download) localModelReady = true;
-        let spec;
-        try {
-          spec = Formula.parse(response, text);
-        } catch (error) {
-          if (!form.isConnected || (dialog.contains(form) && !dialog.open))
-            return;
-          note.textContent = "Проверяем поля и уточняем формулу…";
-          const instruction =
-            error.message.includes("тариф") ||
-            error.message.includes("коэффициент")
-              ? "\nInclude the missing price or tariff as a separate field in labels. Multiply by this field. Use every input in expr."
-              : "\nCorrect the calculation. Use all the fields in expr with variables a,b,c,d,e,f in label order. Return only valid JSON.";
-          response = session
-            ? await session.prompt(prompt + instruction)
-            : await (
-                await import("/aesli-ai-v1.js")
-              ).generate(prompt + instruction, () => {});
-          spec = Formula.parse(response, text);
-        }
-        if (
-          form.isConnected &&
-          form.querySelector("input").value.trim() === text &&
-          (!dialog.contains(form) || dialog.open)
-        ) {
-          openSheet(spec);
-          track("написал");
-        }
-      } catch {
+        const result = await service("generate", { question: question });
+        if (!current()) return;
+        const spec = Formula.parse(JSON.stringify(result.spec), question);
+        openSheet(spec);
+        track("написал");
+      } catch (error) {
+        if (!current()) return;
         note.textContent =
-          download || localModelReady
-            ? "Не удалось загрузить модель или проверить её ответ. Уточните вопрос или введите выражение."
-            : "Встроенный ИИ недоступен или ответ не прошёл проверку. Можно ввести выражение или загрузить локальную модель.";
-        if (!download && !form.querySelector('[data-a="downloadAI"]')) {
-          note.insertAdjacentHTML(
-            "afterend",
-            '<p>Qwen 2.5 требует WebGPU. Первая загрузка с ideav.ru около 890 МБ. Текст остаётся на устройстве.</p><button type="button" data-a="downloadAI">Загрузить и рассчитать</button>',
-          );
-        }
+          error.message === "429"
+            ? "Сервер занят. Повторите через минуту или введите формулу вручную."
+            : error.message === "422"
+              ? "Не удалось проверить выражение. Перечислите нужные поля и действия."
+              : "Не удалось получить формулу. Повторите попытку или введите выражение вручную.";
       } finally {
-        session?.destroy?.();
         modelBusy = false;
+        button.disabled = false;
+        if (input.value.trim() !== text)
+          note.textContent = "Вопрос изменён. Нажмите «Создать с ИИ» ещё раз.";
       }
     }
     async function interpret(form) {
@@ -935,7 +915,8 @@ button:disabled{opacity:.55;cursor:wait}
         activeId = 0;
         return;
       }
-      await generateFormula(form);
+      form.querySelector("p").textContent =
+        "Готового расчёта нет. Нажмите «Создать с ИИ» или введите выражение.";
     }
     root.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -963,7 +944,7 @@ button:disabled{opacity:.55;cursor:wait}
         method: "POST",
         cache: "no-store",
         redirect: "error",
-        signal: AbortSignal.timeout(12000),
+        signal: timeoutSignal(action === "generate" ? 45000 : 12000),
         headers: {
           "Content-Type": "application/json",
           "X-Aesli-Token": auth._xsrf,
@@ -971,7 +952,7 @@ button:disabled{opacity:.55;cursor:wait}
         body: JSON.stringify(Object.assign({ action: action }, params)),
       });
       const data = await response.json();
-      if (!response.ok || data.error) throw Error("service");
+      if (!response.ok || data.error) throw Error(String(response.status));
       return data;
     }
     function titleOf(row) {
@@ -1354,7 +1335,7 @@ button:disabled{opacity:.55;cursor:wait}
      return `<div><label>${(name)}<input type="number" data-k="${(k)}" min="${(min)}" max="${(max)}" step="${step < 1 ? step : 1}" value="${v[k]}"></label><input aria-label="${(name)}" data-k="${(k)}" type="range" min="${(min)}" max="${(max)}" step="${step < 1 ? step : 1}" value="${v[k]}"></div>`;
    })
    .join("")}</div>
- ${ask && !custom ? `<form id="ask"><input aria-label="Свой вопрос" required maxlength="180" placeholder="Сколько часов работать ради телефона?"><p>Например, «телефон за 60 000», «аренда» или «цена услуги».</p><button class="primary">Изменить своими словами →</button><button type="button" data-a="generateAI">Создать с ИИ</button><button type="button" data-a="editFormula">Ввести формулу</button></form>` : `<button class="primary" data-a="${custom ? "save" : "toggle" + Math.log2(bit)}">${custom ? "Сохранить мой расчёт" : "+ " + t[4][Math.log2(bit)]}</button>`}
+ ${ask && !custom ? `<form id="ask"><input aria-label="Свой вопрос" required maxlength="180" placeholder="Сколько часов работать ради телефона?"><p>Например, «телефон за 60 000», «аренда» или «цена услуги».</p><button class="primary">Изменить своими словами →</button><p>«Создать с ИИ» отправит текст вопроса на ideav.ru. Не указывайте личные данные.</p><button type="button" data-a="generateAI">Создать с ИИ</button><button type="button" data-a="editFormula">Ввести формулу</button></form>` : `<button class="primary" data-a="${custom ? "save" : "toggle" + Math.log2(bit)}">${custom ? "Сохранить мой расчёт" : "+ " + t[4][Math.log2(bit)]}</button>`}
  <footer>${!ask || custom ? btn("ask", "Свой вопрос") : ""}${btn("goal", "Как добиться?")}${!custom ? btn("save", "Сохранить") : ""}${btn("share", "Поделиться")}</footer>
  <details><summary>Как считаем</summary>${t[3]} ${i === 0 ? "При четырёхдневке сохраняем зарплату и округляем 80% рабочих дней до целого. На удалёнке дорогу и проезд обнуляем." : ""} ${i === 2 ? "Для двух дней дома берём 60% поездок." : ""}</details>`;
       update();
@@ -1666,9 +1647,6 @@ button:disabled{opacity:.55;cursor:wait}
           case "generateAI":
             await generateFormula(el.closest("form"));
             break;
-          case "downloadAI":
-            await generateFormula(el.closest("form"), true);
-            break;
           case "prev":
             goto((i + 7) % 8);
             break;
@@ -1684,7 +1662,7 @@ button:disabled{opacity:.55;cursor:wait}
           case "ask":
             open(
               "Свой вопрос",
-              '<form id="ask"><input required maxlength="180" aria-label="Вопрос" placeholder="А если удалёнка?"><p>Например, «сколько часов работать ради телефона за 60 000».</p><button>Рассчитать</button><button type="button" data-a="generateAI">Создать с ИИ</button><button type="button" data-a="editFormula">Ввести формулу</button></form>',
+              '<form id="ask"><input required maxlength="180" aria-label="Вопрос" placeholder="А если удалёнка?"><p>Например, «сколько часов работать ради телефона за 60 000».</p><button>Рассчитать</button><p>«Создать с ИИ» отправит текст вопроса на ideav.ru. Не указывайте личные данные.</p><button type="button" data-a="generateAI">Создать с ИИ</button><button type="button" data-a="editFormula">Ввести формулу</button></form>',
             );
             break;
           case "all":
@@ -1718,7 +1696,7 @@ button:disabled{opacity:.55;cursor:wait}
                 const results = await Promise.allSettled(
                   ["aesli", "my"].map((db) =>
                     fetch("/" + db + "/exit?next_act=nul", {
-                      signal: AbortSignal.timeout(12000),
+                      signal: timeoutSignal(12000),
                     }),
                   ),
                 );

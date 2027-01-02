@@ -1,4 +1,4 @@
-// Browser contract test. Only authentication and Integram's built-in routes are fixtures.
+// Browser contract test. Session, built-in routes and the model response are fixtures.
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
 import { readFileSync, mkdtempSync, rmSync } from "node:fs";
@@ -37,7 +37,7 @@ test("Формула → история → модерация → рекоме�
                 .replace("{_global_.user_id}", String(id)) +
               "</body>",
           });
-        if (path === "/aesli-formula-v2.js")
+        if (path === "/aesli-formula-v3.js")
           return route.fulfill({
             contentType: "text/javascript",
             path: join(cwd, "formula.js"),
@@ -50,6 +50,21 @@ test("Формула → история → модерация → рекоме�
           });
         if (path === "/aesli-api.php") {
           assert.equal(route.request().headers()["x-aesli-token"], "test");
+          const data = route.request().postDataJSON();
+          if (data.action === "generate") {
+            assert.deepEqual(Object.keys(data).sort(), ["action", "question"]);
+            assert.ok(data.question.includes("забора"));
+            return route.fulfill({
+              json: {
+                spec: {
+                  title: "Покраска забора",
+                  labels: ["Длина", "Высота", "Цена"],
+                  unit: "₽",
+                  expr: "a*b*c",
+                },
+              },
+            });
+          }
           const flags = process.env.SQLITE_EXTENSION
             ? ["-d", "extension=sqlite3"]
             : [];
@@ -80,24 +95,16 @@ test("Формула → история → модерация → рекоме�
     }
     const author = await start("user", 41);
 
-    await author.page.evaluate(() =>
-      Object.defineProperty(window, "LanguageModel", {
-        configurable: true,
-        value: {
-          availability: async () => "available",
-          create: async () => ({
-            prompt: async () =>
-              JSON.stringify({
-                title: "Покраска забора",
-                labels: ["Длина", "Высота", "Цена"],
-                unit: "₽",
-                expr: "a*b*c",
-              }),
-            destroy() {},
-          }),
-        },
-      }),
-    );
+    await author.page.evaluate(() => {
+      Object.defineProperty(AbortSignal, "timeout", { value: undefined });
+      Object.defineProperty(window, "LanguageModel", { value: undefined });
+      Object.defineProperty(navigator, "gpu", { value: undefined });
+    });
+    const downloads = [];
+    author.page.on("request", (r) => {
+      if (/web-llm|aesli-ai-|qwen|\.wasm|\.bin/.test(r.url()))
+        downloads.push(r.url());
+    });
     await author.click("ask");
     await author.root
       .locator("dialog input")
@@ -105,6 +112,7 @@ test("Формула → история → модерация → рекоме�
     await author.click("generateAI");
     const field = author.root.locator('[data-field="0"]');
     await field.fill("17");
+    assert.deepEqual(downloads, []);
     assert.match(await author.root.locator("output").innerText(), /204/);
     await author.click("save");
     await author.root.getByText("Сохранено в «Мои»").waitFor();
