@@ -164,3 +164,13 @@ test("Карточка использует тот же допустимый п�
     assert.ok(Number.isFinite(compute(card.spec, card.values)));
   }
 });
+
+test("Цена не заменяется выдуманным множителем и не теряется", () => {
+  const q = "Умножить длину на высоту и на цену одного квадратного метра";
+  const reply = (expr, labels) =>
+    JSON.stringify({ title: "Работа", unit: "₽", expr, labels });
+  assert.throws(() => parse(reply("a*b*10", ["Длина", "Высота"]), q));
+  assert.throws(() => parse(reply("a*b*c*10", ["Длина", "Высота", "Цена"]), q));
+  const item = parse(reply("a*b*c", ["Длина", "Высота", "Цена"]), q);
+  assert.equal(compute(item, [12, 2, 350]), 8400);
+});

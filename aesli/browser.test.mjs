@@ -37,7 +37,7 @@ test("Формула → история → модерация → рекоме�
                 .replace("{_global_.user_id}", String(id)) +
               "</body>",
           });
-        if (path === "/aesli-formula-v1.js")
+        if (path === "/aesli-formula-v2.js")
           return route.fulfill({
             contentType: "text/javascript",
             path: join(cwd, "formula.js"),
