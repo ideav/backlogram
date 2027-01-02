@@ -736,6 +736,7 @@ button:disabled{opacity:.55;cursor:wait}
       activeId = 0,
       publicItems = [],
       reviews = [],
+      localModelReady = false,
       modelBusy = false;
     const escapeText = (text) =>
       String(text)
@@ -863,7 +864,7 @@ button:disabled{opacity:.55;cursor:wait}
         note.textContent = "Составляем формулу на устройстве…";
         const prompt = Formula.prompt(text);
         let response;
-        if (download) {
+        if (download || localModelReady) {
           const ai = await import("/aesli-ai-v1.js");
           response = await ai.generate(
             prompt,
@@ -878,19 +879,20 @@ button:disabled{opacity:.55;cursor:wait}
           session = await LanguageModel.create();
           response = await session.prompt(prompt);
         }
+        if (download) localModelReady = true;
         const spec = Formula.parse(response);
         if (form.isConnected && (!dialog.contains(form) || dialog.open)) {
           openSheet(spec);
           track("написал");
         }
       } catch {
-        note.textContent = download
+        note.textContent = (download || localModelReady)
           ? "Не удалось загрузить модель или проверить её ответ. Уточните вопрос или введите выражение."
           : "Встроенный ИИ недоступен или ответ не прошёл проверку. Можно ввести выражение или загрузить локальную модель.";
         if (!download && !form.querySelector('[data-a="downloadAI"]')) {
           note.insertAdjacentHTML(
             "afterend",
-            '<p>Qwen 2.5 требует WebGPU. Загрузка с Hugging Face и GitHub около 1,1 ГБ. Текст остаётся на устройстве.</p><button type="button" data-a="downloadAI">Загрузить и рассчитать</button>',
+            '<p>Qwen 2.5 требует WebGPU. Первая загрузка с ideav.ru около 890 МБ. Текст остаётся на устройстве.</p><button type="button" data-a="downloadAI">Загрузить и рассчитать</button>',
           );
         }
       } finally {
