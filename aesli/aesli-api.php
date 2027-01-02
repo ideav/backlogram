@@ -44,7 +44,7 @@ try {
     $dir = dirname(__DIR__, 2) . '/aesli-private';
     require_once $dir . '/creators.php';
     umask(0077);
-    if (in_array($input['action'] ?? null, ['generate', 'generationStatus'], true)) {
+    if (in_array($input['action'] ?? null, ['generate', 'generationStatus', 'cancelGeneration'], true)) {
         require_once $dir . '/queue.php';
         $client = $role === 'guest' ? 'ip:' . $_SERVER['REMOTE_ADDR'] : 'user:' . $uid;
         $result = processTicket(formulaQueue(), $input, $role . ':' . $uid,
