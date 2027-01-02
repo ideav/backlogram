@@ -25,6 +25,7 @@ test("Формула → история → модерация → рекоме�
       const page = await context.newPage();
       page.setDefaultTimeout(5000);
       page.on("pageerror", (err) => errors.push(err.message));
+      let submitted = null;
       await page.route("**/*", async (route) => {
         const path = new URL(route.request().url()).pathname;
         if (path === "/aesli/")
@@ -52,10 +53,30 @@ test("Формула → история → модерация → рекоме�
           assert.equal(route.request().headers()["x-aesli-token"], "test");
           const data = route.request().postDataJSON();
           if (data.action === "generate") {
-            assert.deepEqual(Object.keys(data).sort(), ["action", "question"]);
+            assert.deepEqual(Object.keys(data).sort(), [
+              "action",
+              "question",
+              "ticket",
+            ]);
             assert.ok(data.question.includes("забора"));
+            assert.equal(submitted, null);
+            submitted = {
+              ticket: data.ticket,
+              secret: route.request().headers()["x-aesli-tab"],
+            };
+            assert.equal(submitted.secret.length, 64);
+            return route.fulfill({ json: { state: "waiting", position: 2 } });
+          }
+          if (data.action === "generationStatus") {
+            assert.equal(
+              route.request().headers()["x-aesli-tab"],
+              submitted.secret,
+            );
+            assert.equal(data.ticket, submitted.ticket);
+            assert.equal(data.question, undefined);
             return route.fulfill({
               json: {
+                state: "done",
                 spec: {
                   title: "Покраска забора",
                   labels: ["Длина", "Высота", "Цена"],
@@ -110,6 +131,10 @@ test("Формула → история → модерация → рекоме�
       .locator("dialog input")
       .fill("Цена покраски забора по длине, высоте и ставке");
     await author.click("generateAI");
+    await author.root
+      .locator("#ask")
+      .getByText(/Место в очереди: 2/)
+      .waitFor();
     const field = author.root.locator('[data-field="0"]');
     await field.fill("17");
     assert.deepEqual(downloads, []);

@@ -44,10 +44,12 @@ try {
     $dir = dirname(__DIR__, 2) . '/aesli-private';
     require_once $dir . '/creators.php';
     umask(0077);
-    if (($input['action'] ?? null) === 'generate') {
-        require_once $dir . '/generate.php';
+    if (in_array($input['action'] ?? null, ['generate', 'generationStatus'], true)) {
+        require_once $dir . '/queue.php';
         $client = $role === 'guest' ? 'ip:' . $_SERVER['REMOTE_ADDR'] : 'user:' . $uid;
-        echo json_encode(generateFormula($input['question'] ?? null, $dir, $client), JSON_THROW_ON_ERROR);
+        $result = processTicket(formulaQueue(), $input, $role . ':' . $uid,
+            $_SERVER['HTTP_X_AESLI_TAB'] ?? '', $client);
+        echo json_encode($result, JSON_THROW_ON_ERROR);
         exit;
     }
     $db = new SQLite3($dir . '/authors.sqlite');
@@ -56,7 +58,7 @@ try {
     echo json_encode(creators($db, $uid, $role, $input), JSON_THROW_ON_ERROR);
 } catch (FormulaBusy $e) {
     http_response_code(429);
-    header('Retry-After: 60');
+    header('Retry-After: 10');
     echo '{"error":true}';
 } catch (FormulaUnclear $e) {
     http_response_code(422);

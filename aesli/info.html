@@ -85,11 +85,13 @@ article h3{margin:6px 0 14px}
 #designer label{margin:10px 0}
 #picks{background:#edf3dc}
 #picks p{margin:0 0 12px}
+#formulaStatus,#ask p[role=status]{background:#edf3dc;border-radius:16px;padding:14px;color:#223c34;margin:12px 0;font-weight:600}
 button:disabled{opacity:.55;cursor:wait}
 @media(max-width:550px){.grid{grid-template-columns:1fr;gap:10px}svg{height:112px;opacity:.5;right:-22px}.hero{padding:17px}nav{margin-bottom:18px}main{padding-top:15px;width:calc(100% - 20px)}strong{font-size:22px}button{padding:11px}footer button{padding:8px}nav button{font-size:13px}}
 </style>
 <main>
 <nav><strong><i>↗</i>А если?</strong><div><button data-a="all">Все 8</button> <button data-a="mine">Мои</button></div></nav>
+<div id="formulaStatus" hidden role="status"><span id="queueMessage"></span> <button data-a="result">Открыть результат</button></div>
 <section></section>
 <aside id="picks" hidden><h2>Для вас</h2><p>По вашим действиям в этом браузере и с новинками авторов.</p><div class="list" id="personal"></div><footer><button data-a="more">Другие варианты</button><button data-a="resetLikes">Сбросить интересы</button></footer></aside>
 <aside><h2>А если по-другому?</h2><div class="list" id="feed"></div></aside>
@@ -742,8 +744,7 @@ button:disabled{opacity:.55;cursor:wait}
     let sheet = null,
       activeId = 0,
       publicItems = [],
-      reviews = [],
-      modelBusy = false;
+      reviews = [];
     const escapeText = (text) =>
       String(text)
         .replaceAll("&", "&amp;")
@@ -856,17 +857,160 @@ button:disabled{opacity:.55;cursor:wait}
           '<p>До шести полей от a до f. Доступны + − * / ^, скобки, min, max, abs, sqrt и round. Например, a*b/100.</p><p role="alert"></p><button class="primary">Проверить на примере</button></form>',
       );
     }
-    async function generateFormula(form) {
-      if (modelBusy) {
-        form.querySelector("p").textContent =
-          "Предыдущий вопрос ещё обрабатывается. Попробуйте снова через несколько секунд.";
-        return;
+    const queueKey = storage + "formulaJob";
+    let activeJob = null,
+      readySpec = null;
+    function randomKey(size) {
+      return Array.from(crypto.getRandomValues(new Uint8Array(size)), (n) =>
+        n.toString(16).padStart(2, "0"),
+      ).join("");
+    }
+    function rememberJob(job) {
+      try {
+        if (job) sessionStorage.setItem(queueKey, JSON.stringify(job));
+        else sessionStorage.removeItem(queueKey);
+      } catch {}
+    }
+    function showQueue(message, form) {
+      const banner = $("#formulaStatus");
+      const inForm =
+        form?.isConnected && (!dialog.contains(form) || dialog.open);
+      banner.hidden = !message || !!inForm;
+      $("#queueMessage").textContent = message;
+      $("#formulaStatus button").hidden = !readySpec;
+      if (inForm) {
+        const note = form.querySelector("p");
+        note.setAttribute("role", "status");
+        note.textContent = message;
       }
-      const input = form.querySelector("input"),
-        text = input.value.trim(),
+    }
+    function openResult() {
+      if (!readySpec) return;
+      const spec = readySpec;
+      readySpec = null;
+      rememberJob(null);
+      showQueue("");
+      openSheet(spec);
+      track("написал");
+    }
+    async function waitForFormula(job, form = null, text = "") {
+      activeJob = job;
+      const button = form?.querySelector('[data-a="generateAI"]');
+      if (button) button.disabled = true;
+      const current = () =>
+        form?.isConnected &&
+        (!dialog.contains(form) || dialog.open) &&
+        form.querySelector("input").value.trim() === text;
+      const progress = (msg) => showQueue(msg, current() ? form : null);
+      const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const question = job.question || "";
+      let failures = 0,
+        auth = null;
+      try {
+        progress(
+          job.question
+            ? "Ставим запрос в очередь…"
+            : "Проверяем место в очереди…",
+        );
+        while (true) {
+          if (Date.now() - job.created > 60 * 60 * 1000) throw Error("expired");
+          let result;
+          try {
+            if (!auth) auth = await identity();
+            result = await service(
+              job.question ? "generate" : "generationStatus",
+              job.question
+                ? { ticket: job.ticket, question: job.question }
+                : { ticket: job.ticket },
+              job.secret,
+              auth,
+            );
+            failures = 0;
+          } catch (error) {
+            if (["400", "403", "422", "session"].includes(error.message))
+              throw error;
+
+            progress(
+              error.message === "429"
+                ? "Очередь заполнена. Добавим ваш запрос автоматически."
+                : "Связь прервалась. Проверяем запрос автоматически…",
+            );
+            await pause(
+              error.message === "429"
+                ? 10000
+                : Math.min(10000, 1500 * ++failures),
+            );
+            continue;
+          }
+          if (job.question) {
+            delete job.question;
+            rememberJob(job);
+          }
+          if (result.state === "done") {
+            readySpec = Formula.parse(JSON.stringify(result.spec), question);
+            if (current()) openResult();
+            else {
+              showQueue("Формула готова");
+              const pendingForm = $("dialog[open] #ask");
+              if (pendingForm)
+                pendingForm.querySelector("p").innerHTML =
+                  'Формула готова. <button type="button" data-a="result">Открыть результат</button>';
+            }
+            return;
+          }
+          if (result.state === "unclear") throw Error("422");
+          if (!["waiting", "running", "retrying"].includes(result.state))
+            throw Error("failed");
+          const place = Number(result.position);
+          if (!Number.isInteger(place) || place < 1) throw Error("failed");
+          progress(
+            "Место в очереди: " +
+              place +
+              " · " +
+              (place > 1
+                ? "Перед вами: " + (place - 1)
+                : result.state === "running"
+                  ? "Составляем формулу…"
+                  : result.state === "retrying"
+                    ? "Восстанавливаем расчёт…"
+                    : "Начнём через несколько секунд"),
+          );
+          await pause(Math.min(12000, 1400 + Math.max(0, place - 2) * 900));
+        }
+      } catch (error) {
+        rememberJob(null);
+        progress(
+          error.message === "422"
+            ? "Не удалось проверить выражение. Уточните поля и действия."
+            : error.message === "403" || error.message === "session"
+              ? "Сессия изменилась или время хранения результата истекло."
+              : "Не удалось получить формулу. Можно ввести выражение вручную.",
+        );
+      } finally {
+        activeJob = null;
+        if (button) button.disabled = false;
+        if (
+          readySpec &&
+          !dialog.contains(form) &&
+          form?.isConnected &&
+          form.querySelector("input").value.trim() !== text
+        )
+          form.querySelector("p").textContent =
+            "Вопрос изменён. Ответ на предыдущий вопрос доступен отдельно.";
+      }
+    }
+    function generateFormula(form) {
+      const text = form.querySelector("input").value.trim(),
         note = form.querySelector("p");
-      if (!text) {
-        note.textContent = "Опишите, что нужно посчитать.";
+      if (activeJob || readySpec) {
+        note.textContent = readySpec
+          ? "Предыдущая формула готова. "
+          : "Запрос уже в очереди. " + $("#queueMessage").textContent;
+        if (readySpec)
+          note.insertAdjacentHTML(
+            "beforeend",
+            '<button type="button" data-a="result">Открыть результат</button>',
+          );
         return;
       }
       const question = Formula.cleanQuestion(text);
@@ -874,33 +1018,29 @@ button:disabled{opacity:.55;cursor:wait}
         note.textContent = "Опишите расчёт без личных данных.";
         return;
       }
-      const current = () =>
-        form.isConnected &&
-        (!dialog.contains(form) || dialog.open) &&
-        input.value.trim() === text;
-      const button = form.querySelector('[data-a="generateAI"]');
-      modelBusy = true;
-      button.disabled = true;
-      note.textContent = "Составляем формулу на сервере…";
+      const job = {
+        ticket: randomKey(16),
+        secret: randomKey(32),
+        question: question,
+        created: Date.now(),
+      };
+      rememberJob(job);
+      return waitForFormula(job, form, text);
+    }
+    function resumeFormula() {
       try {
-        const result = await service("generate", { question: question });
-        if (!current()) return;
-        const spec = Formula.parse(JSON.stringify(result.spec), question);
-        openSheet(spec);
-        track("написал");
-      } catch (error) {
-        if (!current()) return;
-        note.textContent =
-          error.message === "429"
-            ? "Сервер занят. Повторите через минуту или введите формулу вручную."
-            : error.message === "422"
-              ? "Не удалось проверить выражение. Перечислите нужные поля и действия."
-              : "Не удалось получить формулу. Повторите попытку или введите выражение вручную.";
-      } finally {
-        modelBusy = false;
-        button.disabled = false;
-        if (input.value.trim() !== text)
-          note.textContent = "Вопрос изменён. Нажмите «Создать с ИИ» ещё раз.";
+        const job = JSON.parse(sessionStorage.getItem(queueKey));
+        if (
+          job &&
+          job.ticket?.length === 32 &&
+          job.secret?.length === 64 &&
+          /^[0-9a-f]+$/.test(job.ticket + job.secret) &&
+          Date.now() - job.created < 60 * 60 * 1000
+        )
+          waitForFormula(job);
+        else rememberJob(null);
+      } catch {
+        rememberJob(null);
       }
     }
     async function interpret(form) {
@@ -938,16 +1078,17 @@ button:disabled{opacity:.55;cursor:wait}
       }
     });
 
-    async function service(action, params = {}) {
-      const auth = await identity();
+    async function service(action, params = {}, tabSecret = "", auth = null) {
+      if (!auth) auth = await identity();
       const response = await fetch("/aesli-api.php", {
         method: "POST",
         cache: "no-store",
         redirect: "error",
-        signal: timeoutSignal(action === "generate" ? 45000 : 12000),
+        signal: timeoutSignal(12000),
         headers: {
           "Content-Type": "application/json",
           "X-Aesli-Token": auth._xsrf,
+          ...(tabSecret ? { "X-Aesli-Tab": tabSecret } : {}),
         },
         body: JSON.stringify(Object.assign({ action: action }, params)),
       });
@@ -1644,6 +1785,9 @@ button:disabled{opacity:.55;cursor:wait}
           case "editFormula":
             editFormula();
             break;
+          case "result":
+            openResult();
+            break;
           case "generateAI":
             await generateFormula(el.closest("form"));
             break;
@@ -1872,6 +2016,7 @@ button:disabled{opacity:.55;cursor:wait}
       else goto(0);
     }
     init();
+    resumeFormula();
     try {
       const raw = sessionStorage.getItem(pendingKey);
       if (raw) clearReturn();
@@ -1895,6 +2040,9 @@ button:disabled{opacity:.55;cursor:wait}
     loadFeed();
     community();
     dialog.addEventListener("close", recommend);
+    dialog.addEventListener("close", () => {
+      if (activeJob || readySpec) $("#formulaStatus").hidden = false;
+    });
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) recommend();
     });

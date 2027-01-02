@@ -1,0 +1,31 @@
+[Unit]
+Description=Aesli formula request queue
+After=aesli-model.service
+Wants=aesli-model.service
+
+[Service]
+User=www-root
+Group=www-root
+WorkingDirectory=/var/www/www-root/data/aesli-private
+ExecStart=/usr/bin/php -d display_errors=0 -d zend.exception_ignore_args=1 worker.php
+RuntimeDirectory=aesli-queue
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=restart
+UMask=0077
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+CapabilityBoundingSet=
+MemoryMax=80M
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
