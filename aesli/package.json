@@ -1,0 +1,12 @@
+{
+  "dependencies": {
+    "@mlc-ai/web-llm": "0.2.89",
+    "esbuild": "0.25.12"
+  },
+  "scripts": {
+    "build": "esbuild ai.js --bundle --minify --format=esm --outfile=aesli-ai-v1.js"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}
