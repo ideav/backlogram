@@ -4,9 +4,8 @@ import test from "node:test";
 import vm from "node:vm";
 
 const source = readFileSync(new URL("./formula.js", import.meta.url), "utf8");
-const { sample, validate, compute, prompt, parse, local } = vm.runInNewContext(
-  source + "\nFormula",
-);
+const { sample, validate, compute, cleanQuestion, parse, local } =
+  vm.runInNewContext(source + "\nFormula");
 const spec = (expr, labels = ["A"]) => ({
   title: "Пример",
   unit: "",
@@ -55,10 +54,10 @@ test("Образец модели очищается, порядок полей 
   assert.equal(compute(clean, [0, 2]), 0);
   assert.ok(
     !/mail|example|999|777|50000/.test(
-      prompt("Цена 50000, mail@example.org +7 (999) 777-11-22"),
+      cleanQuestion("Цена 50000, mail@example.org +7 (999) 777-11-22"),
     ),
   );
-  assert.match(prompt("Сколько кирпичей?"), /кирпичей/);
+  assert.match(cleanQuestion("Сколько кирпичей?"), /кирпичей/);
 });
 
 test("Отклоняем посторонний текст, неверные поля, код и чрезмерную сложность", () => {
@@ -173,4 +172,11 @@ test("Цена не заменяется выдуманным множителе
   assert.throws(() => parse(reply("a*b*c*10", ["Длина", "Высота", "Цена"]), q));
   const item = parse(reply("a*b*c", ["Длина", "Высота", "Цена"]), q);
   assert.equal(compute(item, [12, 2, 350]), 8400);
+});
+
+test("Доставка не является ставкой, ссылки скрываются независимо от регистра", () => {
+  assert.equal(cleanQuestion("Объём HTTP://example.org/s"), "Объём …");
+  assert.throws(() =>
+    parse(JSON.stringify(spec("a*b", ["Доставка", "Вес"])), "по тарифу за кг"),
+  );
 });

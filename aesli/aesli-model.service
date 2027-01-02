@@ -1,0 +1,35 @@
+[Unit]
+Description=Local formula generation for Aesli
+After=local-fs.target
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+DynamicUser=yes
+Group=www-root
+RuntimeDirectory=aesli-model
+RuntimeDirectoryMode=0750
+UMask=0007
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectHome=yes
+InaccessiblePaths=/var/www /var/backups
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+CapabilityBoundingSet=
+MemoryMax=560M
+MemorySwapMax=16M
+CPUQuota=85%
+Nice=12
+TasksMax=48
+ExecStart=/opt/aesli-1344/llama-server -m /opt/aesli-1344/model.gguf --host /run/aesli-model/llama.sock --no-webui --no-slots --log-disable --reasoning off -np 1 -t 1 -tb 1 -c 1536 -b 128 -ub 128 -cram 0 --no-warmup --no-repack --sleep-idle-seconds 180
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

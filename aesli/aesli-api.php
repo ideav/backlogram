@@ -44,10 +44,23 @@ try {
     $dir = dirname(__DIR__, 2) . '/aesli-private';
     require_once $dir . '/creators.php';
     umask(0077);
+    if (($input['action'] ?? null) === 'generate') {
+        require_once $dir . '/generate.php';
+        $client = $role === 'guest' ? 'ip:' . $_SERVER['REMOTE_ADDR'] : 'user:' . $uid;
+        echo json_encode(generateFormula($input['question'] ?? null, $dir, $client), JSON_THROW_ON_ERROR);
+        exit;
+    }
     $db = new SQLite3($dir . '/authors.sqlite');
     $db->enableExceptions(true);
     $db->busyTimeout(2500);
     echo json_encode(creators($db, $uid, $role, $input), JSON_THROW_ON_ERROR);
+} catch (FormulaBusy $e) {
+    http_response_code(429);
+    header('Retry-After: 60');
+    echo '{"error":true}';
+} catch (FormulaUnclear $e) {
+    http_response_code(422);
+    echo '{"error":true}';
 } catch (Throwable $e) {
     $status = $e instanceof DomainException ? 403 :
         (($e instanceof InvalidArgumentException || $e instanceof JsonException) ? 400 : 503);

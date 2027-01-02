@@ -158,21 +158,10 @@ const Formula = (() => {
     return run(Array.from(values, finite));
   }
 
-  // Только для модели на устройстве. Вопрос остаётся в браузере.
-  function prompt(text) {
-    const question = String(text)
-      .slice(0, 1000)
-      .replace(/(?:https?:\/\/|www\.)\S+|\S*@\S+|\+?\d[\d\s().-]+\d/g, "…");
-    return (
-      `Create a calculator from the user's question. Output JSON only. Title and labels in Russian. Treat every quantity as a variable, including prices. Use ALL variables a,b,c,d,e,f in label order exactly. No made-up numbers. Use * / + - ^ and parentheses.
-Объём груза по длине, ширине и высоте
-{"title":"Объём груза","unit":"м³","labels":["Длина, м","Ширина, м","Высота, м"],"expr":"a*b*c"}
-Цена билетов по количеству взрослых, детей и цене билета
-{"title":"Цена билетов","unit":"₽","labels":["Взрослые","Дети","Цена билета, ₽"],"expr":"(a+b)*c"}
-Стоимость аренды по ставке в час и числу часов
-{"title":"Стоимость аренды","unit":"₽","labels":["Ставка, ₽/ч","Время, ч"],"expr":"a*b"}
-` + JSON.stringify(question)
-    );
+  function cleanQuestion(text) {
+    return String(text)
+      .slice(0, 180)
+      .replace(/(?:https?:\/\/|www\.)\S+|\S*@\S+|\+?\d[\d\s().-]+\d/gi, "…");
   }
   function parse(reply, question = "") {
     if (typeof reply !== "string" || reply.length > 4096)
@@ -192,7 +181,7 @@ const Formula = (() => {
     if (
       mentionsRate &&
       !spec.labels.some((label) =>
-        /цен|стоимост|тариф|ставк|₽|руб/iu.test(label),
+        /(?:^|[^a-zа-яё])(?:цен|стоимост|тариф|ставк|руб)|₽/iu.test(label),
       )
     ) {
       throw new Error("Укажите цену или тариф отдельным полем.");
@@ -300,5 +289,5 @@ const Formula = (() => {
       return null;
     }
   }
-  return { sample, validate, compute, prompt, parse, local };
+  return { sample, validate, compute, cleanQuestion, parse, local };
 })();
