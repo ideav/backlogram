@@ -68,6 +68,10 @@ test("Формула → история → модерация → рекоме�
             return route.fulfill({ json: { state: "waiting", position: 2 } });
           }
           if (data.action === "generationStatus") {
+            if (!submitted.polled) {
+              submitted.polled = true;
+              return route.fulfill({ json: { state: "running", position: 1 } });
+            }
             assert.equal(
               route.request().headers()["x-aesli-tab"],
               submitted.secret,
@@ -135,6 +139,18 @@ test("Формула → история → модерация → рекоме�
       .locator("#ask")
       .getByText(/Место в очереди: 2/)
       .waitFor();
+    await author.page.reload();
+    await author.root
+      .locator("#formulaStatus")
+      .getByText(/Место в очереди: 1/)
+      .waitFor();
+    const resultButton = author.root.locator("#formulaStatus [data-a=result]");
+    assert.equal(
+      await resultButton.isVisible(),
+      false,
+      "Результат ещё не готов",
+    );
+    await resultButton.click();
     const field = author.root.locator('[data-field="0"]');
     await field.fill("17");
     assert.deepEqual(downloads, []);

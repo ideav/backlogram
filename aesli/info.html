@@ -30,6 +30,7 @@
     const root = host.attachShadow({ mode: "open" });
     root.innerHTML = `<style>
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 :host{display:block;color:#242720;font:16px/1.45 system-ui,sans-serif;--ink:#223c34;--accent:#d7fa81}
 main{width:min(100% - 32px,760px);margin:auto;padding:26px 0 70px}
 nav,.row,header,label,footer{display:flex;justify-content:space-between;align-items:center;gap:10px}
