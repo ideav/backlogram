@@ -21,6 +21,7 @@
   }
 </style>
 <div id="whatif"></div>
+<script src="/aesli-formula-v1.js"></script>
 <script>
   (() => {
     const host = document.getElementById("whatif");
@@ -48,7 +49,7 @@ h2{font-size:21px;letter-spacing:-.6px;margin:24px 0 13px}
 header button{border-radius:50%;padding:0;width:40px;height:40px;font-size:19px}
 .hero{position:relative;background:var(--ink);border-radius:21px;padding:22px;color:white;overflow:hidden;isolation:isolate}
 .hero small{color:#dcf1de}
-output{display:block;font-size:clamp(38px,8vw,61px);font-weight:650;letter-spacing:-.055em;color:var(--accent);line-height:1.2}
+output{overflow-wrap:anywhere;display:block;font-size:clamp(38px,8vw,61px);font-weight:650;letter-spacing:-.055em;color:var(--accent);line-height:1.2}
 svg{position:absolute;right:-7px;top:-12px;height:176px;z-index:-1}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 27px;margin:21px 0}
 label{font-size:14px;flex-wrap:wrap;gap:4px}
@@ -76,11 +77,21 @@ dialog .list button{background:#f4f5f0}
 #compare:empty{display:none}
 details{font-size:14px;margin-top:14px;color:#545d54}
 summary{cursor:pointer}
+section,dialog,article,.list button{overflow-wrap:anywhere}
+article{padding:14px;background:#f4f5f0;border-radius:16px;margin:10px 0}
+article h3{margin:6px 0 14px}
+.funnel{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.funnel b{display:block;font-size:22px}
+#designer label{margin:10px 0}
+#picks{background:#edf3dc}
+#picks p{margin:0 0 12px}
+button:disabled{opacity:.55;cursor:wait}
 @media(max-width:550px){.grid{grid-template-columns:1fr;gap:10px}svg{height:112px;opacity:.5;right:-22px}.hero{padding:17px}nav{margin-bottom:18px}main{padding-top:15px;width:calc(100% - 20px)}strong{font-size:22px}button{padding:11px}footer button{padding:8px}nav button{font-size:13px}}
 </style>
 <main>
 <nav><strong><i>↗</i>А если?</strong><div><button data-a="all">Все 8</button> <button data-a="mine">Мои</button></div></nav>
 <section></section>
+<aside id="picks" hidden><h2>Для вас</h2><p>По вашим действиям в этом браузере и с новинками авторов.</p><div class="list" id="personal"></div><footer><button data-a="more">Другие варианты</button><button data-a="resetLikes">Сбросить интересы</button></footer></aside>
 <aside><h2>А если по-другому?</h2><div class="list" id="feed"></div></aside>
 <footer><button data-a="next">Следующий вопрос →</button></footer>
 <p style="text-align:center">Для общей статистики учитываем действия в этой вкладке за день. Суммы и тексты вопросов в статистику не попадают.</p><div id="note" role="status"></div>
@@ -407,6 +418,15 @@ summary{cursor:pointer}
     let saving = false;
     async function save(local = false) {
       if (saving) return;
+      if (sheet) {
+        try {
+          Formula.compute(sheet.spec, sheet.values);
+        } catch {
+          msg("Проверьте значения");
+          return;
+        }
+      }
+      const savedId = activeId;
       const item = snap();
       if (!signed && !local) {
         open(
@@ -422,16 +442,22 @@ summary{cursor:pointer}
       if (submit) submit.disabled = true;
       try {
         if (signed) {
-          const list = await recent();
-          const id = await append(482, { t482: uid, t484: encode(item) });
-          const check = await api("object/482/?JSON_KV&F_I=" + id);
-          if (check.reqs?.[id]?.["484"] !== encode(item)) throw Error("verify");
-          history.splice(0, history.length, ...list);
-          if (history.length && !history.some((s) => s.i === item.i))
-            track("второй инструмент");
+          if (item.spec) {
+            await service("save", { spec: item.spec, values: item.values });
+          } else {
+            const list = await recent();
+            const id = await append(482, { t482: uid, t484: encode(item) });
+            const check = await api("object/482/?JSON_KV&F_I=" + id);
+            if (check.reqs?.[id]?.["484"] !== encode(item))
+              throw Error("verify");
+            history.splice(0, history.length, ...list);
+            if (history.length && !history.some((s) => s.i === item.i))
+              track("второй инструмент");
+          }
           track("сохранил");
         } else if (!write("history", [item, ...history].slice(0, 50)))
           throw Error("storage");
+        record("save", savedId);
         history.unshift(item);
         history.length = Math.min(history.length, 50);
         open(
@@ -463,6 +489,7 @@ summary{cursor:pointer}
     // The analytics flag "changed" records the first input even if it is undone.
     // Decide from the current calculation instead. Keep the DB snapshot format intact.
     function hasDraft(item) {
+      if (item.spec) return true;
       return (
         item.custom === true ||
         item.m !== 0 ||
@@ -470,12 +497,25 @@ summary{cursor:pointer}
       );
     }
     function transfer(item, fromHistory) {
+      if (item.spec) return "formula:" + JSON.stringify(item);
       if (!hasDraft(item)) return fromHistory ? "mine" : "card:" + item.i;
       return (item.custom ? "question:" : "") + encode(item);
     }
     function transferredDraft(raw, now) {
       // Earlier releases transferred every card, including untouched examples.
       if (!raw) return null;
+      if (raw.startsWith("formula:")) {
+        try {
+          const item = JSON.parse(raw.slice(8));
+          return validSheet(item) &&
+            item.date <= now &&
+            now - item.date < 3600000
+            ? item
+            : null;
+        } catch {
+          return null;
+        }
+      }
       const item = decode(raw.replace(/^question:/, ""));
       if (!item || item.date > now || now - item.date >= 3600000) return null;
       item.custom = raw.startsWith("question:");
@@ -586,7 +626,7 @@ summary{cursor:pointer}
           sessionStorage.getItem(key) ||
           crypto.randomUUID().replaceAll("-", "").slice(0, 16);
         sessionStorage.setItem(key, visit);
-        const event = [day, visit, n, i].join("|");
+        const event = [day, visit, n, sheet ? 8 : i].join("|");
         if (sent.has(event)) return;
         sent.add(event);
         queue = queue
@@ -597,7 +637,7 @@ summary{cursor:pointer}
     function totals(codes, cutoff, today) {
       const all = new Set(),
         byStep = steps.map(() => new Set()),
-        byTool = tools.map(() => new Set());
+        byTool = [...tools, null].map(() => new Set());
       for (const text of codes) {
         if (typeof text !== "string") continue;
         const [day, tag, step, index, ...other] = text.split("|");
@@ -609,7 +649,7 @@ summary{cursor:pointer}
           tag?.length !== 16 ||
           !/^[a-f0-9]+$/.test(tag) ||
           !/^([0-9]|10|11)$/.test(step) ||
-          !/^[0-7]$/.test(index)
+          !/^[0-8]$/.test(index)
         )
           continue;
         all.add(tag);
@@ -657,7 +697,9 @@ summary{cursor:pointer}
             : "") +
           labels.map((label, n) => line(label, result.steps[n])).join("") +
           "<h2>По инструментам</h2>" +
-          tools.map((t, n) => line(t[0], result.tools[n])).join("") +
+          [...tools, ["Свои формулы"]]
+            .map((t, n) => line(t[0], result.tools[n]))
+            .join("") +
           btn("stats", "Обновить");
       } catch {
         $("#body").textContent = offline;
@@ -667,9 +709,14 @@ summary{cursor:pointer}
     function read(k, def) {
       try {
         const value = JSON.parse(localStorage.getItem(storage + k));
-        if (k === "draft") return safe(value) ? value : def;
+        if (k === "draft")
+          return validSheet(value) || safe(value) ? value : def;
         if (k === "history")
-          return Array.isArray(value) ? value.filter(safe).slice(0, 50) : def;
+          return Array.isArray(value)
+            ? value
+                .filter((entry) => safe(entry) || validSheet(entry))
+                .slice(0, 50)
+            : def;
         return value && typeof value === "object" && !Array.isArray(value)
           ? value
           : def;
@@ -685,6 +732,459 @@ summary{cursor:pointer}
         return false;
       }
     }
+    let sheet = null,
+      activeId = 0,
+      publicItems = [],
+      reviews = [],
+      modelBusy = false;
+    const escapeText = (text) =>
+      String(text)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    function validSheet(item) {
+      try {
+        if (!item?.spec || !Number.isFinite(item.date)) return false;
+        Formula.validate(item.spec);
+        return (
+          Array.isArray(item.values) &&
+          item.values.length === item.spec.labels.length &&
+          item.values.every(Number.isFinite)
+        );
+      } catch {
+        return false;
+      }
+    }
+    function resultOf(item) {
+      try {
+        return (
+          Formula.compute(item.spec, item.values).toLocaleString("ru-RU", {
+            maximumSignificantDigits: 10,
+          }) +
+          " " +
+          item.spec.unit
+        );
+      } catch {
+        return "Проверьте значения";
+      }
+    }
+    function openSheet(raw, values, id = 0) {
+      const sample = Formula.sample(raw),
+        spec = sample.spec;
+      sheet = { spec: spec, values: values?.slice() || sample.values };
+      activeId = id;
+      dialog.close();
+      $("section").innerHTML =
+        "<header><small>СВОЯ ФОРМУЛА</small>" +
+        btn("next", "→") +
+        "</header><h1>" +
+        escapeText(spec.title) +
+        '</h1><div class="hero"><output aria-live="polite"></output><small>Проверьте выражение и подставьте свои значения</small></div><div id="compare">' +
+        escapeText(spec.expr) +
+        '</div><div class="grid">' +
+        spec.labels
+          .map(
+            (label, k) =>
+              "<label>" +
+              String.fromCharCode(97 + k) +
+              " · " +
+              escapeText(label) +
+              '<input type="number" step="any" required data-field="' +
+              k +
+              '" value="' +
+              sheet.values[k] +
+              '"></label>',
+          )
+          .join("") +
+        '</div><button class="primary" data-a="save">Сохранить расчёт</button><footer>' +
+        btn("editFormula", "Изменить формулу") +
+        btn("ask", "Свой вопрос") +
+        btn("share", "Поделиться") +
+        "</footer>";
+      refreshSheet();
+      feed();
+      window.scrollTo(0, 0);
+    }
+    function refreshSheet() {
+      const answer = resultOf(sheet);
+      $("output").textContent = answer;
+      $('section [data-a="save"]').disabled = answer === "Проверьте значения";
+      if (!signed && sheet.values.every(Number.isFinite)) rememberDraft();
+    }
+    function editFormula(text = "") {
+      const spec = sheet?.spec || {
+        title: "Моя формула",
+        unit: "",
+        labels: ["A", "B"],
+        expr: text || "a*b",
+      };
+      open(
+        "Конструктор",
+        '<form id="designer">' +
+          [
+            ["title", "Название", spec.title, 80],
+            [
+              "labels",
+              "Поля a, b, c… через точку с запятой",
+              spec.labels.join("; "),
+              260,
+            ],
+            ["expr", "Выражение", spec.expr, 200],
+            ["unit", "Единица результата", spec.unit, 20],
+          ]
+            .map(
+              ([key, name, value, max]) =>
+                "<label>" +
+                name +
+                '<input name="' +
+                key +
+                '" maxlength="' +
+                max +
+                '" value="' +
+                escapeText(value) +
+                '"></label>',
+            )
+            .join("") +
+          '<p>До шести полей от a до f. Доступны + − * / ^, скобки, min, max, abs, sqrt и round. Например, a*b/100.</p><p role="alert"></p><button class="primary">Проверить на примере</button></form>',
+      );
+    }
+    async function generateFormula(form, download = false) {
+      if (modelBusy) return;
+      const text = form.querySelector("input").value.trim(),
+        note = form.querySelector("p");
+      if (!text) {
+        note.textContent = "Опишите, что нужно посчитать.";
+        return;
+      }
+      modelBusy = true;
+      let session;
+      try {
+        note.textContent = "Составляем формулу на устройстве…";
+        const prompt = Formula.prompt(text);
+        let response;
+        if (download) {
+          const ai = await import("/aesli-ai-v1.js");
+          response = await ai.generate(
+            prompt,
+            (message) => (note.textContent = message),
+          );
+        } else {
+          if (
+            !window.LanguageModel ||
+            (await LanguageModel.availability()) !== "available"
+          )
+            throw Error();
+          session = await LanguageModel.create();
+          response = await session.prompt(prompt);
+        }
+        const spec = Formula.parse(response);
+        if (form.isConnected && (!dialog.contains(form) || dialog.open)) {
+          openSheet(spec);
+          track("написал");
+        }
+      } catch {
+        note.textContent = download
+          ? "Не удалось загрузить модель или проверить её ответ. Уточните вопрос или введите выражение."
+          : "Встроенный ИИ недоступен или ответ не прошёл проверку. Можно ввести выражение или загрузить локальную модель.";
+        if (!download && !form.querySelector('[data-a="downloadAI"]')) {
+          note.insertAdjacentHTML(
+            "afterend",
+            '<p>Qwen 2.5 требует WebGPU. Загрузка с Hugging Face и GitHub около 1,1 ГБ. Текст остаётся на устройстве.</p><button type="button" data-a="downloadAI">Загрузить и рассчитать</button>',
+          );
+        }
+      } finally {
+        session?.destroy?.();
+        modelBusy = false;
+      }
+    }
+    async function interpret(form) {
+      const text = form.querySelector("input").value.trim();
+      const spec = Formula.local(text);
+      if (spec) {
+        openSheet(spec);
+        track("написал");
+        return;
+      }
+      if (!sheet && question(text)) {
+        activeId = 0;
+        return;
+      }
+      await generateFormula(form);
+    }
+    root.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (e.target.id === "ask") interpret(e.target);
+      if (e.target.id === "designer") {
+        try {
+          const spec = Object.fromEntries(new FormData(e.target));
+          spec.labels = spec.labels.split(";").map((x) => x.trim());
+          spec.expr = spec.expr.replaceAll("−", "-");
+          openSheet(
+            spec,
+            sheet?.values.length === spec.labels.length ? sheet.values : null,
+          );
+          track("написал");
+        } catch {
+          e.target.querySelector('[role="alert"]').textContent =
+            "Проверьте названия полей и выражение. Используйте все поля по порядку от a без пропусков.";
+        }
+      }
+    });
+
+    async function service(action, params = {}) {
+      const auth = await identity();
+      const response = await fetch("/aesli-api.php", {
+        method: "POST",
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(12000),
+        headers: {
+          "Content-Type": "application/json",
+          "X-Aesli-Token": auth._xsrf,
+        },
+        body: JSON.stringify(Object.assign({ action: action }, params)),
+      });
+      const data = await response.json();
+      if (!response.ok || data.error) throw Error("service");
+      return data;
+    }
+    function titleOf(row) {
+      return row.spec
+        ? row.spec.title
+        : tools[+row.code[3]][0] + " · " + describe(+row.code[3], +row.code[5]);
+    }
+    function terms(row) {
+      return row.spec
+        ? [
+            ...new Set(
+              (row.spec.title + " " + row.spec.labels.join(" "))
+                .toLowerCase()
+                .match(/[a-zа-яё]+/gu) || [],
+            ),
+          ]
+            .filter((word) => word.length >= 4)
+            .map((word) => word.slice(0, 5))
+        : ["topic" + row.code[3], "mask" + row.code[5]];
+    }
+    function like(row) {
+      const weights = read("likes", {});
+      for (const key of terms(row))
+        weights[key] = Math.min(20, (weights[key] || 0) + 1);
+      write("likes", Object.fromEntries(Object.entries(weights).slice(-150)));
+    }
+    let pageOffset = 0;
+    const editorial = tools.flatMap((tool, index) =>
+      [1, 2, 4].map((mask) => ({
+        id: -(index * 8 + mask),
+        code: "v1." + index + "." + mask,
+      })),
+    );
+    function ranked(rows, weights, offset = 0) {
+      const score = (row) =>
+        terms(row).reduce((sum, term) => sum + (weights[term] || 0), 0);
+      const fresh = rows.filter((row) => row.fresh);
+      const first = fresh.length ? fresh[offset % fresh.length] : null;
+      const sorted = rows
+        .filter((row) => row !== first)
+        .sort((a, b) => score(b) - score(a));
+      if (sorted.length)
+        sorted.push(...sorted.splice(0, (offset * 5) % sorted.length));
+      if (first) sorted.splice(Math.min(1, sorted.length), 0, first);
+      return sorted.slice(0, 6);
+    }
+    const logged = new Set();
+    function record(kind, id = activeId) {
+      if (!(id > 0) || !visit) return;
+      try {
+        const day = new Date().toISOString().slice(0, 10);
+        const key = "aesli.visit." + day;
+        visit =
+          sessionStorage.getItem(key) ||
+          crypto.randomUUID().replaceAll("-", "").slice(0, 16);
+        sessionStorage.setItem(key, visit);
+      } catch {
+        return;
+      }
+      const eventVisit = visit;
+      const key = [visit, id, kind].join("/");
+      if (logged.has(key)) return;
+      logged.add(key);
+      queue = queue
+        .then(() => service("event", { id: id, kind: kind, visit: eventVisit }))
+        .catch(() => logged.delete(key));
+    }
+    let observer;
+    function recommend() {
+      observer?.disconnect();
+      const list = $("#personal");
+      const candidates = publicItems.filter((row) => row.id !== activeId);
+      const fallback = editorial.filter(
+        (row) =>
+          row.code !== code() && !publicItems.some((x) => x.code === row.code),
+      );
+      const rows = ranked(
+        [...candidates, ...fallback],
+        read("likes", {}),
+        pageOffset,
+      );
+      list.innerHTML = rows
+        .map(
+          (row) =>
+            '<button data-a="pick' +
+            row.id +
+            '"><span><small>' +
+            (row.id < 0 ? "Редакция" : row.fresh ? "Новинка" : "Сообщество") +
+            "</small>" +
+            escapeText(titleOf(row)) +
+            "</span>↗</button>",
+        )
+        .join("");
+      $("#picks").hidden = !rows.length;
+      if (!window.IntersectionObserver) return;
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries)
+            if (
+              entry.intersectionRatio >= 0.5 &&
+              entry.target.isConnected &&
+              !document.hidden &&
+              !dialog.open
+            ) {
+              record("view", Number(entry.target.dataset.a.slice(4)));
+              observer.unobserve(entry.target);
+            }
+        },
+        { threshold: 0.5 },
+      );
+      for (const card of list.children) observer.observe(card);
+    }
+    function useTool(row, review = false) {
+      const id = review ? 0 : row.id;
+      if (row.spec) openSheet(row.spec, null, id);
+      else {
+        goto(+row.code[3], +row.code[5]);
+        activeId = id;
+        recommend();
+      }
+      if (!review) {
+        like(row);
+        record("view");
+        record("open");
+        recommend();
+      } else {
+        $("section").insertAdjacentHTML(
+          "afterbegin",
+          '<div class="row"><b>Заявка № ' +
+            row.id +
+            "</b>" +
+            btn("approve" + row.id, "Одобрить") +
+            btn("reject" + row.id, "Отклонить") +
+            "</div>",
+        );
+      }
+    }
+    async function community() {
+      try {
+        const data = await service("feed");
+        publicItems = data.items.filter((row) => {
+          try {
+            return row.spec ? !!Formula.validate(row.spec) : valid(row.code);
+          } catch {
+            return false;
+          }
+        });
+        recommend();
+      } catch {
+        recommend();
+      }
+    }
+    async function creatorPanel(moderating = false) {
+      const title = moderating ? "Заявки авторов" : "Мои публикации";
+      open(title, "<p>Загрузка…</p>");
+      try {
+        const data = await service(moderating ? "queue" : "stats");
+        if ($("dialog h2").textContent !== title) return;
+        if (moderating) reviews = data.items;
+        const status = {
+          pending: "На проверке",
+          approved: "В ленте",
+          rejected: "Отклонено",
+        };
+        $("#body").innerHTML =
+          (moderating
+            ? "<p>Откройте формулу и проверьте подписи, выражение и пример перед публикацией.</p>"
+            : "<p>За 30 дней. На каждом шаге считаем вкладку один раз за день, без ваших действий. Первые 20 показов получают отдельное место в рекомендациях.</p>") +
+          (data.items.length
+            ? data.items
+                .map((row) => {
+                  const name = escapeText(titleOf(row));
+                  if (moderating)
+                    return (
+                      "<div>" +
+                      btn("inspect" + row.id, name) +
+                      btn("reject" + row.id, "Отклонить") +
+                      "</div>"
+                    );
+                  return (
+                    "<article><small>" +
+                    status[row.status] +
+                    (row.fresh ? " · Новинка" : "") +
+                    "</small><h3>" +
+                    name +
+                    '</h3><div class="funnel">' +
+                    [
+                      ["Показы", row.view],
+                      ["Открытия", row.open],
+                      ["Изменения", row.change],
+                      ["Сохранения", row.save],
+                    ]
+                      .map(
+                        ([label, value]) =>
+                          "<div><b>" +
+                          Number(value) +
+                          "</b><small>" +
+                          label +
+                          "</small></div>",
+                      )
+                      .join("") +
+                    "</div></article>"
+                  );
+                })
+                .join("")
+            : "<p>" +
+              (moderating
+                ? "Очередь пуста."
+                : "Пока нет публикаций. Откройте расчёт и нажмите «Поделиться».") +
+              "</p>");
+      } catch {
+        $("#body").textContent = offline;
+      }
+    }
+    async function sendTool(el) {
+      el.disabled = true;
+      try {
+        const result = await service(
+          "submit",
+          sheet ? { spec: sheet.spec } : { code: code() },
+        );
+        const published = result.status === "approved";
+        track(published ? "опубликовал" : "предложил");
+        open(
+          published ? "Опубликовано" : "Передано на проверку",
+          "<p>Следите за результатом в разделе «Мои публикации».</p>" +
+            btn("author", "Мои публикации"),
+        );
+        community();
+      } catch {
+        el.disabled = false;
+        msg(
+          "Проверьте вход и соединение. Такая версия уже может быть в ленте.",
+        );
+        el.textContent = "Не отправлено · Повторить";
+      }
+    }
+
     const history = signed ? [] : read("history", []),
       events = read("events", {});
     function track(k) {
@@ -694,14 +1194,17 @@ summary{cursor:pointer}
     }
     const code = () => `v1.${(i)}.${(m)}`;
     const valid = (s) => /^v1\.[0-7]\.[0-7]$/.test(s);
-    const snap = () => ({
-      i,
-      m,
-      parent,
-      custom,
-      v: Object.assign({}, v),
-      date: Date.now(),
-    });
+    const snap = () =>
+      sheet
+        ? { spec: sheet.spec, values: sheet.values.slice(), date: Date.now() }
+        : {
+            i,
+            m,
+            parent,
+            custom,
+            v: Object.assign({}, v),
+            date: Date.now(),
+          };
     const num = (x) => x.toLocaleString("ru-RU", { maximumFractionDigits: 1 });
     const fmt = (x, n = i, mask = m) =>
       Number.isFinite(x)
@@ -725,6 +1228,9 @@ summary{cursor:pointer}
       return `<button data-a="${(a)}">${(t)}</button>`;
     }
     function goto(n, mask = 0, values = defaults(), source = null) {
+      if (source?.spec) return openSheet(source.spec, source.values);
+      sheet = null;
+      activeId = 0;
       i = n;
       m = mask;
       v = Object.assign({}, values);
@@ -773,6 +1279,9 @@ summary{cursor:pointer}
       }
     }
     function feed() {
+      recommend();
+      $("#feed").parentElement.hidden = !!sheet;
+      if (sheet) return;
       const mine = online.filter((s) => +s[3] === i && s !== code());
       const variants = [1, 2, 4, 3, 5, 6, 7]
         .filter((n) => n !== m && !mine.some((s) => +s[5] === n))
@@ -820,8 +1329,8 @@ summary{cursor:pointer}
      return `<div><label>${(name)}<input type="number" data-k="${(k)}" min="${(min)}" max="${(max)}" step="${step < 1 ? step : 1}" value="${v[k]}"></label><input aria-label="${(name)}" data-k="${(k)}" type="range" min="${(min)}" max="${(max)}" step="${step < 1 ? step : 1}" value="${v[k]}"></div>`;
    })
    .join("")}</div>
- ${ask && !custom ? `<form id="ask"><input aria-label="Свой вопрос" required maxlength="180" placeholder="Сколько часов работать ради телефона?"><p>Например, «телефон за 60 000», «аренда» или «цена услуги».</p><button class="primary">Изменить своими словами →</button></form>` : `<button class="primary" data-a="${custom ? "save" : "toggle" + Math.log2(bit)}">${custom ? "Сохранить мой расчёт" : "+ " + t[4][Math.log2(bit)]}</button>`}
- <footer>${!ask ? btn("ask", "Свой вопрос") : ""}${btn("goal", "Как добиться?")}${!custom ? btn("save", "Сохранить") : ""}${btn("share", "Поделиться")}</footer>
+ ${ask && !custom ? `<form id="ask"><input aria-label="Свой вопрос" required maxlength="180" placeholder="Сколько часов работать ради телефона?"><p>Например, «телефон за 60 000», «аренда» или «цена услуги».</p><button class="primary">Изменить своими словами →</button><button type="button" data-a="generateAI">Создать с ИИ</button><button type="button" data-a="editFormula">Ввести формулу</button></form>` : `<button class="primary" data-a="${custom ? "save" : "toggle" + Math.log2(bit)}">${custom ? "Сохранить мой расчёт" : "+ " + t[4][Math.log2(bit)]}</button>`}
+ <footer>${!ask || custom ? btn("ask", "Свой вопрос") : ""}${btn("goal", "Как добиться?")}${!custom ? btn("save", "Сохранить") : ""}${btn("share", "Поделиться")}</footer>
  <details><summary>Как считаем</summary>${t[3]} ${i === 0 ? "При четырёхдневке сохраняем зарплату и округляем 80% рабочих дней до целого. На удалёнке дорогу и проезд обнуляем." : ""} ${i === 2 ? "Для двух дней дома берём 60% поездок." : ""}</details>`;
       update();
       feed();
@@ -830,11 +1339,22 @@ summary{cursor:pointer}
     root.addEventListener("input", (e) => {
       const a = e.target,
         k = a.dataset.k;
+      if (a.dataset.field !== undefined && sheet) {
+        sheet.values[+a.dataset.field] = a.valueAsNumber;
+        refreshSheet();
+        if (Number.isFinite(a.valueAsNumber)) {
+          record("change");
+          like(sheet);
+        }
+        return;
+      }
       if (!k || !a.value || !a.validity.valid) return;
       if (!changed) {
+        like({ code: code() });
         track("изменил");
         changed = true;
       }
+      record("change");
       v[k] = +a.value;
       root.querySelectorAll('[data-k="' + k + '"]').forEach((el) => {
         if (el !== a) el.value = a.value;
@@ -846,6 +1366,8 @@ summary{cursor:pointer}
       if (k) e.target.value = v[k];
     });
     function modify(n, mask) {
+      record("change");
+      like({ code: code() });
       before = snap();
       i = n;
       m = mask;
@@ -928,56 +1450,31 @@ summary{cursor:pointer}
               fmt(calc(i, m, { ...v, [k]: win }));
       };
     }
-    // Only a supported browser's on-device model may interpret unfamiliar wording.
-    // Its answer selects existing formulas. Never execute generated code or HTML.
-    async function interpret(form) {
-      const text = form.querySelector("input").value.trim();
-      if (question(text)) return;
-      const note = form.querySelector("p"),
-        button = form.querySelector("button");
-      let session;
-      try {
-        if (
-          !window.LanguageModel ||
-          (await LanguageModel.availability()) !== "available"
-        )
-          throw Error();
-        button.disabled = true;
-        note.textContent = "Разбираем вопрос на устройстве…";
-        session = await LanguageModel.create();
-        const catalog = tools.map((t, n) => [n, t[0], t[4]]);
-        const reply = await session.prompt(
-          "Choose a calculator and optional changes for the request. Return only a code v1.N.M with calculator index N and sum M of selected change flags 1,2,4 (0 for none). Return NONE if unrelated. Catalog: " +
-            JSON.stringify(catalog) +
-            " Request: " +
-            text,
-        );
-        const key = reply.trim();
-        if (!valid(key) || !form.isConnected) return;
-        before = snap();
-        i = +key[3];
-        m = +key[5];
-        custom = true;
-        track("написал");
-        dialog.close();
-        render();
-      } catch {
-      } finally {
-        session?.destroy();
-        button.disabled = false;
-        note.textContent =
-          "Попробуйте тему из списка «Все 8». Распознаём вопросы о работе, дороге, покупках, жилье, накоплениях, заказах, услугах и подписках.";
-      }
-    }
-    root.addEventListener("submit", (e) => {
-      e.preventDefault();
-      if (e.target.id === "ask") interpret(e.target);
-    });
     // The parent is a public option mask, never a visitor identifier.
     function submission() {
       return code() + (parent !== null && parent !== m ? "~" + parent : "");
     }
     function share() {
+      if (sheet) {
+        const spec = sheet.spec;
+        open(
+          "Опубликовать формулу",
+          "<p>В ленту попадут только эти данные. Проверьте, нет ли в них личной информации.</p><article><b>" +
+            escapeText(spec.title) +
+            "</b><p>" +
+            escapeText(spec.labels.join(" · ")) +
+            "</p>" +
+            escapeText(spec.expr + " " + spec.unit) +
+            "</article>" +
+            (signed
+              ? btn(
+                  "publish",
+                  role === "admin" ? "Опубликовать" : "Предложить редакции",
+                )
+              : loginButtons()),
+        );
+        return;
+      }
       const link = "https://ideav.ru/aesli/#" + code();
       open(
         "Поделиться версией",
@@ -1072,22 +1569,81 @@ summary{cursor:pointer}
       const el = e.target.closest("button[data-a]");
       if (!el) return;
       const a = el.dataset.a;
+      if (a.startsWith("pick")) {
+        const row = [...publicItems, ...editorial].find(
+          (x) => x.id === +a.slice(4),
+        );
+        if (row) useTool(row);
+        return;
+      }
+      if (a.startsWith("inspect")) {
+        try {
+          useTool(
+            reviews.find((x) => x.id === +a.slice(7)),
+            true,
+          );
+        } catch {
+          el.textContent = "Ошибочная формула. Отклоните заявку.";
+        }
+        return;
+      }
+      if (/^(approve|reject)[0-9]+$/.test(a)) {
+        const id = Number(a.replace(/[^0-9]/g, ""));
+        try {
+          await service(a.startsWith("approve") ? "approve" : "reject", {
+            id: id,
+          });
+          goto(0);
+          community();
+          creatorPanel(true);
+        } catch {
+          el.textContent = "Не удалось обработать";
+        }
+        return;
+      }
       if (a.startsWith("toggle")) modify(i, m ^ (1 << +a.slice(6)));
       else if (a.startsWith("review")) {
         const row = pending[+a.slice(6)];
         goto(+row[3], +row[5]);
         parent = row.length === 8 ? +row[7] : null;
       } else if (a.startsWith("rev")) {
+        activeId = 0;
         modify(i, +a.slice(3));
         parent = online.includes(code()) ? m : null;
         window.scrollTo(0, 0);
-      } else if (a.startsWith("tool")) goto(+a.slice(4));
-      else if (a.startsWith("saved")) {
+      } else if (a.startsWith("tool")) {
+        goto(+a.slice(4));
+        like({ code: code() });
+      } else if (a.startsWith("saved")) {
         const s = history[+a.slice(5)];
         goto(s.i, s.m, s.v, s);
         track("вернулся");
       } else
         switch (a) {
+          case "author":
+            creatorPanel();
+            break;
+          case "creatorQueue":
+            creatorPanel(true);
+            break;
+          case "resetLikes":
+            pageOffset = 0;
+            write("likes", {});
+            recommend();
+            break;
+          case "more":
+            pageOffset++;
+            recommend();
+            break;
+          case "editFormula":
+            editFormula();
+            break;
+          case "generateAI":
+            await generateFormula(el.closest("form"));
+            break;
+          case "downloadAI":
+            await generateFormula(el.closest("form"), true);
+            break;
           case "prev":
             goto((i + 7) % 8);
             break;
@@ -1103,7 +1659,7 @@ summary{cursor:pointer}
           case "ask":
             open(
               "Свой вопрос",
-              '<form id="ask"><input required maxlength="180" aria-label="Вопрос" placeholder="А если удалёнка?"><p>Например, «сколько часов работать ради телефона за 60 000».</p><button>Рассчитать</button></form>',
+              '<form id="ask"><input required maxlength="180" aria-label="Вопрос" placeholder="А если удалёнка?"><p>Например, «сколько часов работать ради телефона за 60 000».</p><button>Рассчитать</button><button type="button" data-a="generateAI">Создать с ИИ</button><button type="button" data-a="editFormula">Ввести формулу</button></form>',
             );
             break;
           case "all":
@@ -1157,10 +1713,20 @@ summary{cursor:pointer}
             }
             break;
           case "mine":
+            let partial = false;
             if (signed) {
               open("Мои расчёты", "<p>Загружаем из базы…</p>");
               try {
                 const records = await recent();
+                try {
+                  const extra = await service("history");
+                  records.push(...extra.items.filter(validSheet));
+                  records.sort((a, b) => b.date - a.date);
+                  records.splice(50);
+                } catch {
+                  partial = true;
+                }
+
                 if (
                   !dialog.open ||
                   $("dialog h2").textContent !== "Мои расчёты"
@@ -1181,7 +1747,10 @@ summary{cursor:pointer}
             open(
               "Мои расчёты",
               (signed
-                ? "<p>Последние 50 расчётов из базы. " +
+                ? (partial
+                    ? "<p>Не удалось загрузить свои формулы. Попробуйте снова.</p>"
+                    : "") +
+                  "<p>Последние 50 расчётов из базы. " +
                   (history.length
                     ? ""
                     : "Здесь появятся сохранённые расчёты.") +
@@ -1193,16 +1762,22 @@ summary{cursor:pointer}
                   .map((s, k) =>
                     btn(
                       "saved" + k,
-                      `<span><small>${new Date(s.date).toLocaleString("ru-RU")}</small>${tools[s.i][0]}</span>${fmt(calc(s.i, s.m, s.v), s.i, s.m)}`,
+                      s.spec
+                        ? escapeText(s.spec.title) +
+                            " · " +
+                            escapeText(resultOf(s))
+                        : `<span><small>${new Date(s.date).toLocaleString("ru-RU")}</small>${tools[s.i][0]}</span>${fmt(calc(s.i, s.m, s.v), s.i, s.m)}`,
                     ),
                   )
                   .join("") +
                 "</div>" +
+                (signed ? btn("author", "Мои публикации") : "") +
                 btn("export", "Скачать историю и метрики") +
                 (signed ? btn("logout", "Выйти") : btn("clear", "Очистить")) +
                 (role === "admin"
                   ? '<p><a href="/aesli/tables">Таблицы</a> ' +
-                    btn("moderate", "На проверке") +
+                    btn("creatorQueue", "Заявки авторов") +
+                    btn("moderate", "Старая очередь") +
                     btn("stats", "Общая аналитика") +
                     "</p>"
                   : ""),
@@ -1213,7 +1788,7 @@ summary{cursor:pointer}
               confirm("Удалить историю, черновик и счётчики в этом браузере?")
             ) {
               clearReturn();
-              for (const k of ["history", "draft", "events"])
+              for (const k of ["history", "draft", "events", "likes"])
                 localStorage.removeItem(storage + k);
               location.replace(location.pathname);
               location.reload();
@@ -1259,7 +1834,9 @@ summary{cursor:pointer}
             }
             break;
           case "publish":
-            publish(el);
+            if (!sheet && role === "admin" && pending.includes(submission()))
+              publish(el);
+            else sendTool(el);
             break;
         }
     });
@@ -1313,6 +1890,11 @@ summary{cursor:pointer}
     } catch {}
     track("открыл");
     loadFeed();
+    community();
+    dialog.addEventListener("close", recommend);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) recommend();
+    });
     window.addEventListener("pageshow", (e) => {
       if (e.persisted) location.reload();
     });
