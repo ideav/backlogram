@@ -21,7 +21,7 @@
   }
 </style>
 <div id="whatif"></div>
-<script src="/aesli-formula-v1.js"></script>
+<script src="/aesli-formula-v2.js"></script>
 <script>
   (() => {
     const host = document.getElementById("whatif");
@@ -880,15 +880,38 @@ button:disabled{opacity:.55;cursor:wait}
           response = await session.prompt(prompt);
         }
         if (download) localModelReady = true;
-        const spec = Formula.parse(response);
-        if (form.isConnected && (!dialog.contains(form) || dialog.open)) {
+        let spec;
+        try {
+          spec = Formula.parse(response, text);
+        } catch (error) {
+          if (!form.isConnected || (dialog.contains(form) && !dialog.open))
+            return;
+          note.textContent = "Проверяем поля и уточняем формулу…";
+          const instruction =
+            error.message.includes("тариф") ||
+            error.message.includes("коэффициент")
+              ? "\nInclude the missing price or tariff as a separate field in labels. Multiply by this field. Use every input in expr."
+              : "\nCorrect the calculation. Use all the fields in expr with variables a,b,c,d,e,f in label order. Return only valid JSON.";
+          response = session
+            ? await session.prompt(prompt + instruction)
+            : await (
+                await import("/aesli-ai-v1.js")
+              ).generate(prompt + instruction, () => {});
+          spec = Formula.parse(response, text);
+        }
+        if (
+          form.isConnected &&
+          form.querySelector("input").value.trim() === text &&
+          (!dialog.contains(form) || dialog.open)
+        ) {
           openSheet(spec);
           track("написал");
         }
       } catch {
-        note.textContent = (download || localModelReady)
-          ? "Не удалось загрузить модель или проверить её ответ. Уточните вопрос или введите выражение."
-          : "Встроенный ИИ недоступен или ответ не прошёл проверку. Можно ввести выражение или загрузить локальную модель.";
+        note.textContent =
+          download || localModelReady
+            ? "Не удалось загрузить модель или проверить её ответ. Уточните вопрос или введите выражение."
+            : "Встроенный ИИ недоступен или ответ не прошёл проверку. Можно ввести выражение или загрузить локальную модель.";
         if (!download && !form.querySelector('[data-a="downloadAI"]')) {
           note.insertAdjacentHTML(
             "afterend",
